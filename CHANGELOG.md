@@ -9,6 +9,18 @@ versions keep their upstream numbers.
 
 ### Added
 
+- Full English console UI: navigation, pages, plan panel and the visible
+  backend catalogs (domains, resource types, remediation actions) translated;
+  console language is now English end to end.
+- Lens-style theme: Kubernetes-blue accent, navy dark surfaces, cleaner
+  contrast in both light and dark modes.
+- Executable security guarantees (tests/test_security_invariants.py):
+  redaction, approval chain, typed action catalog and recovery-proof rules
+  asserted in CI, replacing documented-only rules.
+- CI verifies requirements.lock is current by recompiling it with uv and
+  diffing against the committed file.
+- Roadmap response to the first independent engineering review, with adopted,
+  rejected and planned items.
 - Linux host integration, the first OpsForge domain plugin
   (plugins/host-linux): read-only host agent with CPU, memory, disk and
   inode, ZFS pool, SMART, systemd, journal, network and backup evidence,
@@ -31,6 +43,11 @@ versions keep their upstream numbers.
 
 ### Changed
 
+- Container base images standardized on Python 3.11 to match the lock file
+  generation target (previously 3.13 images against a 3.11 lock).
+- Fixed an upstream redaction bug: the credential-scrubbing regex used
+  double-escaped classes and replacements inside raw strings, so passwords and
+  tokens in evidence strings were only partially masked.
 - Full rebrand from CISRE/Flawless to OpsForge across manifests, Helm chart,
   compose, scripts (OPSFORGE_ environment prefix), frontend, docs, tests and
   CI image names. Upstream attribution stays in LICENSE and NOTICE.

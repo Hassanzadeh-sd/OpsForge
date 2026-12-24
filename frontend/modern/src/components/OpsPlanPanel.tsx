@@ -30,7 +30,7 @@ const ACTIVE_EVENT_STAGES = new Set([
   "change_approval_received", "verifying", "replanning", "summarizing", "strategy_switch",
   "continuation_wait", "resume_pending",
 ]);
-const EXECUTION_PHASES = ["采集证据", "根因诊断", "提交变更", "恢复验证"];
+const EXECUTION_PHASES = ["Collect evidence", "Root cause diagnosis", "Submit change", "Recovery Verification"];
 const HIGH_RISK_ACTIONS = new Set([
   "apply_manifest", "patch_resource", "delete_resource", "run_shell", "exec_pod", "exec_node",
   "create_workload", "expand_pvc", "create_pvc", "create_pv", "patch_workload_volume",
@@ -49,69 +49,69 @@ function formatTime(value: unknown) {
 function stageLabel(stage: unknown) {
   const key = String(stage || "");
   const labels: Record<string, string> = {
-    apply_manifest: "应用 Kubernetes YAML", patch_resource: "修改 Kubernetes 资源", delete_resource: "删除 Kubernetes 资源",
-    run_shell: "执行平台 Shell", exec_pod: "执行 Pod 命令", exec_node: "执行节点命令",
-    queued: "排队",
-    starting: "启动",
-    attempt: "策略尝试",
-    release_gate: "风险门禁",
-    release_blocked: "门禁阻断",
-    collecting_priority_logs: "优先读取 Pod 日志",
-    pod_logs_collected: "Pod 日志已读取",
-    pod_logs_unavailable: "Pod 日志读取失败",
-    collecting_evidence: "采集证据",
-    collecting_evidence_done: "证据完成",
-    log_triage_done: "日志分级完成",
-    diagnosing: "根因诊断",
-    diagnosis_waiting: "根因诊断进行中",
-    root_cause_diagnosing: "根因诊断进行中",
-    llm_planning: "LLM 根因规划",
-    llm_planning_done: "LLM 诊断已返回",
-    llm_planning_failed: "LLM 诊断已降级",
-    skill_router_processing: "Skill Router 处理中",
-    skill_router_done: "Skill Router 已完成",
-    skill_router_timeout: "Skill Router 已熔断",
-    skill_router_failed: "Skill Router 异常终止",
-    deterministic_replan_start: "确定性根因规划",
-    deterministic_replan: "确定性根因规划",
-    deterministic_replan_done: "确定性根因规划完成",
-    deterministic_replan_timeout: "确定性根因规划已熔断",
-    deterministic_replan_failed: "确定性根因规划异常终止",
-    root_cause_diagnosed: "根因诊断完成",
-    diagnosis_done: "根因诊断完成",
-    skill_routed: "Skill 动态路由",
-    evidence_plan_ready: "渐进取证计划",
-    skill_evidence_refreshed: "Skill 证据已补采",
-    skill_chain_ready: "Skill 执行链",
-    step_waiting: "诊断进行中",
-    step_start: "诊断开始",
-    step_done: "诊断完成",
-    execution_preflight: "执行权限预检",
-    execution_preflight_done: "执行权限已确认",
-    execution_permission_blocked: "执行权限阻断",
-    change_waiting: "等待变更回执",
-    change_start: "提交变更",
-    change_done: "变更回执",
-    awaiting_change_approval: "等待逐步确认",
-    change_approval_received: "确认已收到",
-    change_approved: "步骤已批准",
-    stage_timeout: "阶段超时",
-    verifying: "恢复验证",
-    verification_done: "验证完成",
-    replanning: "失败后根因重诊断",
-    summarizing: "生成结论",
-    strategy_switch: "切换策略",
-    continuation_wait: "等待持续复检",
-    resume_pending: "恢复故障会话",
-    recovered: "恢复完成",
-    needs_operator: "等待人工",
-    execution_failed: "执行失败",
-    failed: "异常终止",
-    cancelled: "已中断",
-    exhausted: "尝试耗尽",
-    deduplicated: "重复策略",
+    apply_manifest: "Apply Kubernetes YAML", patch_resource: "Modify Kubernetes Resources", delete_resource: "Delete Kubernetes Resources",
+    run_shell: "Run platform Shell", exec_pod: "Execute Pod Command", exec_node: "Run node command",
+    queued: "Queued",
+    starting: "Starting",
+    attempt: "Strategy attempt",
+    release_gate: "Risk gate",
+    release_blocked: "Gate blocked",
+    collecting_priority_logs: "Priority read Pod Log",
+    pod_logs_collected: "Pod logs read",
+    pod_logs_unavailable: "Pod log read failed",
+    collecting_evidence: "Collect evidence",
+    collecting_evidence_done: "Evidence complete",
+    log_triage_done: "Log triage complete",
+    diagnosing: "Root cause diagnosis",
+    diagnosis_waiting: "Root cause diagnosis in progress",
+    root_cause_diagnosing: "Root cause diagnosis in progress",
+    llm_planning: "LLM Root cause planning",
+    llm_planning_done: "LLM diagnosis returned",
+    llm_planning_failed: "LLM diagnosis degraded",
+    skill_router_processing: "Skill Router In progress",
+    skill_router_done: "Skill Router Completed",
+    skill_router_timeout: "Skill Router Tripped",
+    skill_router_failed: "Skill Router Abnormal termination",
+    deterministic_replan_start: "Deterministic root cause planning",
+    deterministic_replan: "Deterministic root cause planning",
+    deterministic_replan_done: "Deterministic root cause planning complete",
+    deterministic_replan_timeout: "Deterministic root cause planning tripped",
+    deterministic_replan_failed: "Deterministic root cause planning abnormally terminated",
+    root_cause_diagnosed: "Root cause diagnosis complete",
+    diagnosis_done: "Root cause diagnosis complete",
+    skill_routed: "Skill Dynamic routing",
+    evidence_plan_ready: "Progressive evidence plan",
+    skill_evidence_refreshed: "Skill evidence re-collected",
+    skill_chain_ready: "Skill execution chain",
+    step_waiting: "Diagnosis in progress",
+    step_start: "Diagnosis started",
+    step_done: "Diagnosis complete",
+    execution_preflight: "Execution permission precheck",
+    execution_preflight_done: "Execution permission confirmed",
+    execution_permission_blocked: "Execution permission blocked",
+    change_waiting: "Waiting for change receipt",
+    change_start: "Submit change",
+    change_done: "Change receipt",
+    awaiting_change_approval: "Waiting for step-by-step confirmation",
+    change_approval_received: "Confirmation received",
+    change_approved: "Step approved",
+    stage_timeout: "Stage timeout",
+    verifying: "Recovery Verification",
+    verification_done: "Verification complete",
+    replanning: "Root cause re-diagnosis after failure",
+    summarizing: "Generate conclusion",
+    strategy_switch: "Switch strategy",
+    continuation_wait: "Waiting for continuous recheck",
+    resume_pending: "Resume failure session",
+    recovered: "Recovery complete",
+    needs_operator: "Waiting for human",
+    execution_failed: "Execution failed",
+    failed: "Abnormal termination",
+    cancelled: "Aborted",
+    exhausted: "Attempts exhausted",
+    deduplicated: "Duplicate strategy",
   };
-  return labels[key] || key || "运行中";
+  return labels[key] || key || "Running";
 }
 
 function statusTone(status: unknown) {
@@ -195,31 +195,31 @@ function permissionGuidance(value: any) {
 
 function changeLabel(change: any) {
   const labels: Record<string, string> = {
-    create_pvc: "创建缺失 PVC", create_pv: "创建静态 PV", expand_pvc: "扩容 PVC",
-    patch_workload_volume: "修正存储卷引用", patch_workload: "修改 Workload 配置",
-    recreate_pod: "重建异常 Pod", restart: "滚动重启", cordon_node: "隔离节点",
-    patch_workload_runtime_security: "修复运行时权限",
-    patch_service_account: "修正 ServiceAccount", create_configmap: "恢复 ConfigMap",
-    db_restart_instance: "重启数据库实例", db_kill_session: "终止数据库会话",
-    db_expand_storage: "扩容数据库存储", db_failover: "数据库主备切换",
-    db_apply_parameter: "调整数据库参数", vm_restart_service: "重启主机服务",
-    vm_reboot: "重启虚拟机", vm_expand_disk: "扩容虚拟机磁盘",
-    vm_run_approved_script: "执行批准主机脚本", vm_snapshot: "创建虚拟机快照",
-    middleware_rebalance: "中间件重平衡", storage_expand_volume: "扩容企业存储卷",
-    network_apply_policy: "调整网络策略", network_switch_route: "切换网络路由",
-    network_update_load_balancer: "调整负载均衡 / DNS", network_restore_interface: "恢复接口 / 链路",
-    infra_run_approved_action: "基础设施批准动作",
+    create_pvc: "Create missing PVC", create_pv: "Create static PV", expand_pvc: "Expand PVC",
+    patch_workload_volume: "Fix volume references", patch_workload: "Modify Workload Config",
+    recreate_pod: "Recreate abnormal Pod", restart: "Rolling restart", cordon_node: "Cordon node",
+    patch_workload_runtime_security: "Fix runtime permissions",
+    patch_service_account: "Correct ServiceAccount", create_configmap: "Recover ConfigMap",
+    db_restart_instance: "Restart database instance", db_kill_session: "Terminate database session",
+    db_expand_storage: "Expand database storage", db_failover: "Database primary/standby failover",
+    db_apply_parameter: "Adjust database parameters", vm_restart_service: "Restart host service",
+    vm_reboot: "Restart VM", vm_expand_disk: "Expand VM disk",
+    vm_run_approved_script: "Run approved host script", vm_snapshot: "Create VM snapshot",
+    middleware_rebalance: "Middleware rebalance", storage_expand_volume: "Expand enterprise storage volume",
+    network_apply_policy: "Adjust network policy", network_switch_route: "Switch network route",
+    network_update_load_balancer: "Adjust load balancer / DNS", network_restore_interface: "Restore interface / link",
+    infra_run_approved_action: "Run approved infrastructure action",
   };
-  return labels[String(change?.type || "")] || change?.type || "基础设施变更";
+  return labels[String(change?.type || "")] || change?.type || "Infrastructure change";
 }
 
 function PermissionCard({ guidance }: { guidance: any }) {
   if (!guidance) return null;
   return <div className="ops-permission-card">
-    <b>权限阻断，不是诊断卡死</b>
-    <p>{guidance.summary || "当前身份缺少提交该 Kubernetes 变更所需的权限。"}</p>
+    <b>Permission block, not a stuck diagnosis</b>
+    <p>{guidance.summary || "The current identity lacks permission to submit this Kubernetes change."}</p>
     {asList(guidance.do_this).map((item: any, index: number) => <span key={`${item}-${index}`}><i>{index + 1}</i>{String(item)}</span>)}
-    {asList(guidance.minimal_resources).length > 0 && <small>最小资源范围：{asList(guidance.minimal_resources).join("、")}</small>}
+    {asList(guidance.minimal_resources).length > 0 && <small>Minimal resource scope: {asList(guidance.minimal_resources).join(", ")}</small>}
   </div>;
 }
 
@@ -260,19 +260,19 @@ function renderEventDetails(event: any) {
         <div className="ops-event-chips">
           <span>logs {evidence.logs ?? 0}</span><span>events {evidence.events ?? 0}</span><span>svc {evidence.services ?? 0}</span><span>storage {evidence.storage ?? 0}</span>
           {evidence.selected_pod && <span>Pod {evidence.selected_pod}</span>}
-          {evidence.transport && <span>通道 {evidence.transport}</span>}
+          {evidence.transport && <span>Channel {evidence.transport}</span>}
           {Number(evidence.priority_log_errors || 0) > 0 && <span className="hot">ERROR {evidence.priority_log_errors}</span>}
           {Number(evidence.priority_log_warnings || 0) > 0 && <span>WARNING {evidence.priority_log_warnings}</span>}
           {evidence.node && <span>node {evidence.node}</span>}
-          {evidence.error && <span className="hot">证据异常</span>}
-          {evidence.enrichment_error && <span>补充证据部分失败</span>}
+          {evidence.error && <span className="hot">Evidence error</span>}
+          {evidence.enrichment_error && <span>Supplementary evidence partially failed</span>}
         </div>
       )}
       {(event?.selected_pod || event?.transport || event?.log_content_bytes) && (
         <div className="ops-event-chips">
           {event.selected_pod && <span>Pod {event.selected_pod}</span>}
-          {event.transport && <span>通道 {event.transport}</span>}
-          {event.log_content_bytes > 0 && <span>日志 {event.log_content_bytes} bytes</span>}
+          {event.transport && <span>Channel {event.transport}</span>}
+          {event.log_content_bytes > 0 && <span>Log {event.log_content_bytes} bytes</span>}
           {event.error_count > 0 && <span className="hot">ERROR {event.error_count}</span>}
           {event.warning_count > 0 && <span>WARNING {event.warning_count}</span>}
         </div>
@@ -286,27 +286,27 @@ function renderEventDetails(event: any) {
                 {Number(item?.error_count || 0) > 0 ? ` · ERROR ${item.error_count}` : ""}
                 {Number(item?.warning_count || 0) > 0 ? ` · WARNING ${item.warning_count}` : ""}
               </summary>
-              <pre>{String(item?.excerpt || "没有可显示的日志片段")}</pre>
+              <pre>{String(item?.excerpt || "No log excerpt to display")}</pre>
             </details>
           ))}
         </div>
       )}
       {logErrors.length > 0 && (
         <div className="ops-event-details">
-          <small className="danger-text">日志接口错误</small>
+          <small className="danger-text">Log API error</small>
           <pre>{compactJson(Object.fromEntries(logErrors), 1800)}</pre>
         </div>
       )}
       {releaseGate && (
         <div className="ops-event-chips">
-          <span>风险 {releaseGate.risk_score ?? releaseGate.risk_level ?? "-"}</span>
-          <span>{releaseGate.allowed === false ? "门禁拦截" : "门禁通过"}</span>
+          <span>Risk {releaseGate.risk_score ?? releaseGate.risk_level ?? "-"}</span>
+          <span>{releaseGate.allowed === false ? "Blocked by gate" : "Gate passed"}</span>
         </div>
       )}
       {stepResult && (
         <div className="ops-event-details">
-          <span>{stepResult.status || "completed"} · {stepResult.finished_at ? formatTime(stepResult.finished_at) : "刚刚"}</span>
-          {asList(stepResult.artifacts).length > 0 && <small>证据：{asList(stepResult.artifacts).join(" / ")}</small>}
+          <span>{stepResult.status || "completed"} · {stepResult.finished_at ? formatTime(stepResult.finished_at) : "just now"}</span>
+          {asList(stepResult.artifacts).length > 0 && <small>Evidence: {asList(stepResult.artifacts).join(" / ")}</small>}
           {logs.length > 0 && <pre>{logs.join("\n")}</pre>}
         </div>
       )}
@@ -323,32 +323,32 @@ function renderEventDetails(event: any) {
           <span>{changeResult.status || "completed"}</span>
           {changeResult.error && <small className="danger-text">{changeResult.error}</small>}
           <PermissionCard guidance={guidance} />
-          {changeResult.result_preview && <details><summary>查看原始 API 回执</summary><pre>{changeResult.result_preview}</pre></details>}
+          {changeResult.result_preview && <details><summary>View raw API Receipt</summary><pre>{changeResult.result_preview}</pre></details>}
         </div>
       )}
       {verification && (
         <div className="ops-event-details">
-          <span>{verification.status || "verified"} · {verification.recovered === true ? "已恢复" : verification.recovered === false ? "未恢复" : "尚未证明恢复"}</span>
-          <small>{verification.message || verification.proof || "验证完成"}</small>
+          <span>{verification.status || "verified"} · {verification.recovered === true ? "Recovered" : verification.recovered === false ? "Not recovered" : "Recovery not yet proven"}</span>
+          <small>{verification.message || verification.proof || "Verification complete"}</small>
         </div>
       )}
-      {event?.alternative_plan_count !== undefined && <div className="ops-event-chips"><span>候选策略 {event.alternative_plan_count}</span></div>}
+      {event?.alternative_plan_count !== undefined && <div className="ops-event-chips"><span>Candidate strategies {event.alternative_plan_count}</span></div>}
       {event?.waiting_on && (
         <div className="ops-event-chips">
-          <span>等待：{event.waiting_on}</span>
+          <span>Waiting: {event.waiting_on}</span>
           {hasDeadlineProgress ? (
             <>
-              <span>已用 {Math.max(0, Math.round(elapsedSeconds))} 秒</span>
-              <span>剩余 {Math.max(0, Math.ceil(remainingSeconds))} 秒后熔断</span>
+              <span>Elapsed {Math.max(0, Math.round(elapsedSeconds))} s</span>
+              <span>Remaining {Math.max(0, Math.ceil(remainingSeconds))} s until breaker trips</span>
             </>
           ) : Number.isFinite(timeoutSeconds) ? (
-            <span>硬超时上限 {Math.max(1, Math.round(timeoutSeconds))} 秒</span>
+            <span>Hard timeout cap {Math.max(1, Math.round(timeoutSeconds))} s</span>
           ) : (
-            <span>等待后端阶段回执</span>
+            <span>Waiting for backend stage receipt</span>
           )}
         </div>
       )}
-      {event?.timed_out_stage && <div className="ops-event-chips"><span className="danger-text">已终止慢调用：{event.timed_out_stage}</span></div>}
+      {event?.timed_out_stage && <div className="ops-event-chips"><span className="danger-text">Terminated slow call: {event.timed_out_stage}</span></div>}
     </>
   );
 }
@@ -441,13 +441,13 @@ export function OpsJobProgress({
           if (next === 3) {
             setLiveJob((current: any) => ({
               ...current,
-              message: `状态接口暂时不可达，仍会继续重试：${error.message}`,
+              message: `Status API temporarily unreachable; will keep retrying: ${error.message}`,
               updated_at: new Date().toISOString(),
               events: [...asList(current?.events), {
                 timestamp: new Date().toISOString(),
                 stage: "poll_retry",
                 level: "warning",
-                message: `任务状态接口连续读取失败，前端保持故障会话并退避重试：${error.message}`,
+                message: `Failed to read the job status API repeatedly; keeping the failure session and retrying with backoff: ${error.message}`,
               }],
             }));
           }
@@ -471,7 +471,7 @@ export function OpsJobProgress({
       high_risk_confirmed: highRisk ? Boolean(followupApprovals[approvalKey]) : Boolean(plan.high_risk_confirmed),
       operator_force_execute: true,
       stepwise_confirmation: followupChanges.length > 0,
-      operator_override_reason: highRisk ? "操作员已核对替代策略，并明确确认即使高风险也执行" : "操作员在执行结果中确认替代策略",
+      operator_override_reason: highRisk ? "Operator reviewed the alternative strategy and explicitly confirmed execution despite high risk" : "Operator confirmed the alternative strategy in execution results",
       continuation_context: plan.continuation_context || result.continuation_context || {},
     };
     try {
@@ -483,7 +483,7 @@ export function OpsJobProgress({
         operator_force_execute: true,
         allow_high_risk_after_confirmation: true,
         stepwise_confirmation: followupChanges.length > 0,
-        operator_override_reason: enrichedPlan.operator_override_reason || "操作员确认执行替代策略",
+        operator_override_reason: enrichedPlan.operator_override_reason || "Operator confirmed executing the alternative strategy",
       }));
     } catch (error: any) {
       setFollowupError(error.message);
@@ -500,7 +500,7 @@ export function OpsJobProgress({
         approval_id: pendingApproval.approval_id,
         change_fingerprint: pendingApproval.change_fingerprint,
         confirm: true,
-        comment: "操作员已核对本步骤目标、差异、风险与回滚方式",
+        comment: "Operator reviewed this step's target, diff, risk, and rollback method",
       }));
     } catch (error: any) {
       setStepApprovalError(error.message);
@@ -515,14 +515,14 @@ export function OpsJobProgress({
         <span className={classNames("job-dot", active && "active", statusClass)} />
         <div>
           <strong>{currentJob?.message || stageLabel(currentJob?.stage)}</strong>
-          <small>{currentJob?.status || "running"} · {stageLabel(currentJob?.stage)} · 后端 {currentJob?.worker_build_version || "unknown"} · 故障链第 {currentJob?.lineage_attempt || currentJob?.attempt || 0} 轮 · {currentJob?.continuous_until_recovered ? "持续到恢复验证成功或人工中断" : `本任务上限 ${currentJob?.max_attempts || 1} 轮`}</small>
+          <small>{currentJob?.status || "running"} · {stageLabel(currentJob?.stage)} · Backend {currentJob?.worker_build_version || "unknown"} · Failure chain {currentJob?.lineage_attempt || currentJob?.attempt || 0} rounds · {currentJob?.continuous_until_recovered ? "Until recovery verification succeeds or a human aborts" : `Task attempt cap ${currentJob?.max_attempts || 1} rounds`}</small>
         </div>
-        {active && onCancel && <button className="ghost tiny" onClick={onCancel}><Square size={13} />中断</button>}
+        {active && onCancel && <button className="ghost tiny" onClick={onCancel}><Square size={13} />Abort</button>}
       </div>
-      <div className="ops-live-progress" aria-label={`执行进度 ${percent}%`}>
+      <div className="ops-live-progress" aria-label={`Execution progress ${percent}%`}>
         <i style={{ width: `${percent}%` }} />
       </div>
-      <div className="ops-phase-track" aria-label="运维执行阶段">
+      <div className="ops-phase-track" aria-label="Ops execution phases">
         {EXECUTION_PHASES.map((label, index) => {
           const finished = index < currentPhase || index <= completedThrough || (TERMINAL_STATUSES.has(String(currentJob?.status)) && index <= currentPhase);
           return <div className={classNames(finished && "done", index === currentPhase && active && "active")} key={label}>
@@ -531,36 +531,36 @@ export function OpsJobProgress({
         })}
       </div>
       {pendingApproval && currentJob?.status === "awaiting_approval" && <div className="ops-step-approval-card">
-        <header><span>故障链第 {pendingApproval.lineage_attempt || currentJob?.lineage_attempt || 1} 轮 · 第 {pendingApproval.change_index}/{pendingApproval.changes_total} 步</span><strong>{changeLabel({ type: pendingApproval.action })}</strong><em>{pendingApproval.risk || "medium"}</em></header>
-        <div className="ops-step-approval-target"><span>将要修改</span><b>{targetLabel(pendingApproval.target)}</b></div>
-        <p>{pendingApproval.reason || "等待操作员确认本步骤。"}</p>
-        <div className="ops-step-rollback"><span>回滚方式</span><b>{pendingApproval.rollback || "恢复变更前配置"}</b></div>
-        {(pendingApproval.patch || pendingApproval.manifest) && <details open><summary>查看本步骤配置差异</summary><pre>{compactJson(pendingApproval.patch || pendingApproval.manifest, 5000)}</pre></details>}
-        {pendingApproval.command && <details open><summary>待执行完整命令</summary><pre>{compactJson(pendingApproval.command, 20000)}</pre><small>目标：{pendingApproval.node_name ? `Node/${pendingApproval.node_name}` : pendingApproval.pod_name ? `Pod/${pendingApproval.pod_name}${pendingApproval.container_name ? `/${pendingApproval.container_name}` : ""}` : "OpsForge runtime"} · 超时 {pendingApproval.timeout_seconds || 120}s</small></details>}
-        <small>审批凭据 {String(pendingApproval.approval_id || "").slice(-12)} · 变更指纹 {pendingApproval.change_fingerprint}</small>
-        <label><input type="checkbox" checked={stepApprovalChecked} onChange={(event) => setStepApprovalChecked(event.target.checked)} />我已核对本步骤的目标、差异、风险和回滚方式</label>
-        <button className="primary" onClick={approveStep} disabled={!stepApprovalChecked || stepApprovalBusy}><ShieldCheck size={14} />{stepApprovalBusy ? "正在提交确认..." : `确认执行第 ${pendingApproval.change_index} 步`}</button>
+        <header><span>Failure chain {pendingApproval.lineage_attempt || currentJob?.lineage_attempt || 1} rounds · Step {pendingApproval.change_index}/{pendingApproval.changes_total} </span><strong>{changeLabel({ type: pendingApproval.action })}</strong><em>{pendingApproval.risk || "medium"}</em></header>
+        <div className="ops-step-approval-target"><span>Will modify</span><b>{targetLabel(pendingApproval.target)}</b></div>
+        <p>{pendingApproval.reason || "Waiting for operator to confirm this step."}</p>
+        <div className="ops-step-rollback"><span>Rollback method</span><b>{pendingApproval.rollback || "Restore pre-change configuration"}</b></div>
+        {(pendingApproval.patch || pendingApproval.manifest) && <details open><summary>View this step's config diff</summary><pre>{compactJson(pendingApproval.patch || pendingApproval.manifest, 5000)}</pre></details>}
+        {pendingApproval.command && <details open><summary>Full command to execute</summary><pre>{compactJson(pendingApproval.command, 20000)}</pre><small>Target: {pendingApproval.node_name ? `Node/${pendingApproval.node_name}` : pendingApproval.pod_name ? `Pod/${pendingApproval.pod_name}${pendingApproval.container_name ? `/${pendingApproval.container_name}` : ""}` : "OpsForge runtime"} · Timeout {pendingApproval.timeout_seconds || 120}s</small></details>}
+        <small>Approval credential {String(pendingApproval.approval_id || "").slice(-12)} · Change fingerprint {pendingApproval.change_fingerprint}</small>
+        <label><input type="checkbox" checked={stepApprovalChecked} onChange={(event) => setStepApprovalChecked(event.target.checked)} />I have reviewed this step's target, diff, risk, and rollback method</label>
+        <button className="primary" onClick={approveStep} disabled={!stepApprovalChecked || stepApprovalBusy}><ShieldCheck size={14} />{stepApprovalBusy ? "Submitting confirmation..." : `Confirm execution of step ${pendingApproval.change_index} `}</button>
         {stepApprovalError && <div className="error-box">{stepApprovalError}</div>}
       </div>}
       <div className="ops-live-grid">
-        <div><span>目标</span><strong>{targetLabel(currentJob?.target, currentJob?.id || "-")}</strong></div>
-        <div><span>集群/命名空间</span><strong>{currentJob?.cluster || "-"} / {currentJob?.namespace || "-"}</strong></div>
-        <div><span>操作员</span><strong>{currentJob?.operator || "system"}</strong></div>
-        <div><span>更新时间</span><strong>{formatTime(currentJob?.updated_at)}</strong></div>
-        <div><span>执行 Harness</span><strong>{harness.version || "legacy"} · checkpoint {harness.checkpoint_seq || 0}</strong></div>
-        <div><span>完成判定</span><strong>{harness.completion?.recovered === true ? "已验证恢复" : harness.stuck_detected ? "停滞已换路" : "持续验证"}</strong></div>
+        <div><span>Target</span><strong>{targetLabel(currentJob?.target, currentJob?.id || "-")}</strong></div>
+        <div><span>Cluster/Namespace</span><strong>{currentJob?.cluster || "-"} / {currentJob?.namespace || "-"}</strong></div>
+        <div><span>Operator</span><strong>{currentJob?.operator || "system"}</strong></div>
+        <div><span>Updated</span><strong>{formatTime(currentJob?.updated_at)}</strong></div>
+        <div><span>Execute Harness</span><strong>{harness.version || "legacy"} · checkpoint {harness.checkpoint_seq || 0}</strong></div>
+        <div><span>Completion verdict</span><strong>{harness.completion?.recovered === true ? "Verified recovery" : harness.stuck_detected ? "Stalled; strategy switched" : "Continuous verification"}</strong></div>
       </div>
       {!active && result?.verification && result.verification.recovered !== true && <div className="ops-blocked-guidance">
-        <b>故障闭环仍然打开</b>
-        <p>当前没有取得明确恢复证据。系统不会把未知状态当成功；请继续执行下方差异化方案或外部处理步骤，直到恢复验证明确通过。</p>
+        <b>Failure closed loop still open</b>
+        <p>No clear recovery evidence has been obtained. The system never treats unknown status as success; continue with the differentiated plans below or the external steps until recovery verification clearly passes.</p>
       </div>}
       {lineageAttempts.length > 0 && <details className="ops-lineage-history">
-        <summary>同一故障链已执行 {lineageAttempts.length} 轮，查看失败方案与换路依据</summary>
+        <summary>Same failure chain executed {lineageAttempts.length} rounds, view failed plans and switch rationale</summary>
         <div>{lineageAttempts.map((attempt: any, index: number) => <span key={`${attempt.fingerprint || attempt.strategy}-${index}`}>
           <i>{attempt.attempt || index + 1}</i>
-          <b>{attempt.strategy || `策略 ${index + 1}`}</b>
-          <em className={statusTone(attempt.recovered === true ? "completed" : attempt.status)}>{attempt.recovered === true ? "已恢复" : attempt.status || "未恢复"}</em>
-          <small>{attempt.outcome || "本轮没有取得恢复证据。"}</small>
+          <b>{attempt.strategy || `Strategy ${index + 1}`}</b>
+          <em className={statusTone(attempt.recovered === true ? "completed" : attempt.status)}>{attempt.recovered === true ? "Recovered" : attempt.status || "Not recovered"}</em>
+          <small>{attempt.outcome || "No recovery evidence was obtained this round."}</small>
           {asList(attempt.actions).length > 0 && <code>{asList(attempt.actions).join(" · ")}</code>}
         </span>)}</div>
       </details>}
@@ -585,10 +585,10 @@ export function OpsJobProgress({
         <div className="ops-result-grid">
           {steps.length > 0 && (
             <section className="ops-result-section">
-              <h4><TerminalSquare size={13} />诊断证据</h4>
+              <h4><TerminalSquare size={13} />Diagnostic evidence</h4>
               {steps.map((step: any, index: number) => (
                 <article key={`${step.id || step.title}-${index}`}>
-                  <b>{step.title || step.name || `步骤 ${index + 1}`}</b><span className={statusTone(step.status)}>{step.status || "completed"}</span>
+                  <b>{step.title || step.name || `Step ${index + 1}`}</b><span className={statusTone(step.status)}>{step.status || "completed"}</span>
                   {asList(step.logs).length > 0 && <pre>{asList(step.logs).slice(-8).join("\n")}</pre>}
                 </article>
               ))}
@@ -596,66 +596,66 @@ export function OpsJobProgress({
           )}
           {changes.length > 0 && (
             <section className="ops-result-section">
-              <h4><FileText size={13} />变更回执</h4>
+              <h4><FileText size={13} />Change receipt</h4>
               {changes.map((item: any, index: number) => (
                 <article key={`${item.status || "change"}-${index}`}>
                   <b>{changeLabel(item.change)} · {item.change?.workload_type || item.change?.kind || "resource"}/{item.change?.workload_name || item.change?.name || item.change?.pvc_name || "-"}</b>
                   <span className={statusTone(item.status)}>{item.status || "completed"}</span>
-                  <p>{item.change?.reason || (item.status === "failed" ? "Kubernetes API 未接受该变更。" : "Kubernetes API 已返回变更回执。")}</p>
+                  <p>{item.change?.reason || (item.status === "failed" ? "Kubernetes API did not accept the change." : "Kubernetes API returned the change receipt.")}</p>
                   <PermissionCard guidance={permissionGuidance(item)} />
-                  {item.result && <details><summary>查看原始 API 回执</summary><pre>{compactJson(item.result, 1100)}</pre></details>}
+                  {item.result && <details><summary>View raw API Receipt</summary><pre>{compactJson(item.result, 1100)}</pre></details>}
                 </article>
               ))}
             </section>
           )}
           {result.verification && (
             <section className="ops-result-section ops-verification">
-              <h4><CheckCircle2 size={13} />恢复验证</h4>
+              <h4><CheckCircle2 size={13} />Recovery Verification</h4>
               <article>
                 <b>{result.verification.status || "verified"}</b>
-                <span className={result.verification.recovered === true ? "success" : "warning"}>{result.verification.recovered === true ? "已恢复" : result.verification.recovered === false ? "未恢复" : "尚未证明"}</span>
-                <p>{result.verification.message || result.verification.proof || "验证完成"}</p>
+                <span className={result.verification.recovered === true ? "success" : "warning"}>{result.verification.recovered === true ? "Recovered" : result.verification.recovered === false ? "Not recovered" : "Not yet proven"}</span>
+                <p>{result.verification.message || result.verification.proof || "Verification complete"}</p>
                 {asList(result.verification?.criteria?.evaluations).length > 0 && <div className="ops-verification-proof">
                   {asList(result.verification.criteria.evaluations).map((criterion: any, index: number) => <span className={criterion.passed === true ? "passed" : criterion.passed === false ? "failed" : "unknown"} key={`${criterion.criterion}-${index}`}><i>{criterion.passed === true ? "✓" : criterion.passed === false ? "×" : "?"}</i><b>{criterion.criterion}</b><small>{criterion.proof}</small></span>)}
                 </div>}
-                <small className="ops-verification-meta">{result.verification.new_pod_lineage_verified === false ? "未证明新 Pod 身份" : "新 Pod / 当前 revision 已核对"} · {result.verification.stability_verified ? `稳定窗 ${result.verification.stability_seconds || 0}s 已通过` : `已验证 ${result.verification.attempts || 1} 次`}</small>
+                <small className="ops-verification-meta">{result.verification.new_pod_lineage_verified === false ? "Not yet proven: new Pod identity" : "New Pod / Current revision verified"} · {result.verification.stability_verified ? `Stability window ${result.verification.stability_seconds || 0}s passed` : `Verified ${result.verification.attempts || 1} times`}</small>
               </article>
             </section>
           )}
         </div>
       )}
-      {result?.ai_summary?.content && <div className="ops-conclusion"><b>AI 执行结论</b><p>{result.ai_summary.content}</p></div>}
+      {result?.ai_summary?.content && <div className="ops-conclusion"><b>AI execution conclusion</b><p>{result.ai_summary.content}</p></div>}
       {nextSteps.length > 0 && (
         <div className="ops-next-steps">
-          <b>下一步应该怎么做</b>
+          <b>What to do next</b>
           {nextSteps.map((item, index) => <span key={`${item}-${index}`}><i>{index + 1}</i>{item}</span>)}
         </div>
       )}
       {(result?.blocked_reason || asList(result?.operator_steps).length > 0) && (
         <div className="ops-blocked-guidance">
-          <b>{result.executed ? "为什么本轮还没恢复" : "为什么本轮没有执行变更"}</b>
-          <p>{result.blocked_reason || result?.verification?.blocked_reason || "没有形成满足安全门禁的变更证据。"}</p>
+          <b>{result.executed ? "Why this round has not recovered" : "Why no change was executed this round"}</b>
+          <p>{result.blocked_reason || result?.verification?.blocked_reason || "No change evidence satisfying the safety gate was produced."}</p>
           {asList(result.operator_steps || result?.verification?.operator_steps).map((item: any, index: number) => <span key={`${item}-${index}`}><i>{index + 1}</i>{String(item)}</span>)}
         </div>
       )}
       {followups.length > 0 && !followupJob && (
         <div className="ops-followups">
-          <b>可确认的下一步策略</b>
+          <b>Confirmable next-step strategies</b>
 	          {followups.map((plan: any, index: number) => {
 	            const planChanges = asList(plan.changes);
 	            const highRisk = planChanges.some((change: any) => change.risk === "high" || change.auto_allowed === false || change.requires_high_risk_confirmation);
-	            const risk = planChanges.length ? highRisk ? "高风险" : "受控" : "只读诊断";
+	            const risk = planChanges.length ? highRisk ? "High risk" : "Controlled" : "Read-only diagnosis";
 	            const approvalKey = String(plan.id || plan.title || index);
 	            const previousAttempt = plan.previous_attempt || plan.continuation_context?.last_failure || continuation?.last_failure;
 	            return (
 	              <article key={`${plan.title || "followup"}-${index}`}>
-	                <div><strong>{plan.title || `替代策略 ${index + 1}`}</strong><span>{risk} · {planChanges.length} 项变更</span></div>
-	                <p>{plan.summary || plan.reason || "基于上一轮证据生成的差异化修复策略。"}</p>
-	                {previousAttempt && <div className="ops-followup-difference"><b>为什么换方案</b><span>上一轮：{previousAttempt.strategy || "上一策略"}</span><small>{previousAttempt.outcome || "恢复验证未通过；本轮必须更换动作、目标参数或根因假设。"}</small></div>}
-	                {planChanges.length > 0 ? <div className="ops-followup-change-list">{planChanges.map((change: any, changeIndex: number) => <span key={`${change.type}-${changeIndex}`}><i>{changeIndex + 1}</i><b>{changeLabel(change)}</b><em>{change.workload_type || change.kind || "resource"}/{change.workload_name || change.name || change.pvc_name || targetLabel(plan.target)}</em><small>{change.reason || "执行后按恢复判据验证。"}</small></span>)}</div> : <div className="ops-followup-verification"><b>下一步诊断</b>{asList(plan.steps || plan.operator_steps).slice(0, 4).map((step: any, stepIndex: number) => <span key={`${step?.title || step}-${stepIndex}`}><i>{stepIndex + 1}</i>{String(step?.description || step?.title || step)}</span>)}</div>}
-	                {asList(plan.verification_plan).length > 0 && <div className="ops-followup-verification"><b>执行后验证</b>{asList(plan.verification_plan).slice(0, 4).map((item: any, verifyIndex: number) => <span key={`${item}-${verifyIndex}`}><i>{verifyIndex + 1}</i>{String(item)}</span>)}</div>}
-	                {highRisk && <label className="toggle danger-toggle"><input type="checkbox" checked={Boolean(followupApprovals[approvalKey])} onChange={(event) => setFollowupApprovals((current) => ({ ...current, [approvalKey]: event.target.checked }))} />即使高风险也确认执行</label>}
-	                <button className="primary" onClick={() => runFollowup(plan, highRisk, approvalKey)} disabled={highRisk && !followupApprovals[approvalKey]}><ShieldCheck size={13} />{planChanges.length ? "确认并执行" : "开始下一轮诊断"}</button>
+	                <div><strong>{plan.title || `Alternative strategy ${index + 1}`}</strong><span>{risk} · {planChanges.length} changes</span></div>
+	                <p>{plan.summary || plan.reason || "Differentiated remediation strategy generated from the previous round's evidence."}</p>
+	                {previousAttempt && <div className="ops-followup-difference"><b>Why the plan changed</b><span>Previous round: {previousAttempt.strategy || "Previous strategy"}</span><small>{previousAttempt.outcome || "Recovery verification failed; this round must change the action, target parameters, or root cause hypothesis."}</small></div>}
+	                {planChanges.length > 0 ? <div className="ops-followup-change-list">{planChanges.map((change: any, changeIndex: number) => <span key={`${change.type}-${changeIndex}`}><i>{changeIndex + 1}</i><b>{changeLabel(change)}</b><em>{change.workload_type || change.kind || "resource"}/{change.workload_name || change.name || change.pvc_name || targetLabel(plan.target)}</em><small>{change.reason || "Verified against the recovery criteria after execution."}</small></span>)}</div> : <div className="ops-followup-verification"><b>Next diagnosis</b>{asList(plan.steps || plan.operator_steps).slice(0, 4).map((step: any, stepIndex: number) => <span key={`${step?.title || step}-${stepIndex}`}><i>{stepIndex + 1}</i>{String(step?.description || step?.title || step)}</span>)}</div>}
+	                {asList(plan.verification_plan).length > 0 && <div className="ops-followup-verification"><b>Post-execution verification</b>{asList(plan.verification_plan).slice(0, 4).map((item: any, verifyIndex: number) => <span key={`${item}-${verifyIndex}`}><i>{verifyIndex + 1}</i>{String(item)}</span>)}</div>}
+	                {highRisk && <label className="toggle danger-toggle"><input type="checkbox" checked={Boolean(followupApprovals[approvalKey])} onChange={(event) => setFollowupApprovals((current) => ({ ...current, [approvalKey]: event.target.checked }))} />Confirm execution even at high risk</label>}
+	                <button className="primary" onClick={() => runFollowup(plan, highRisk, approvalKey)} disabled={highRisk && !followupApprovals[approvalKey]}><ShieldCheck size={13} />{planChanges.length ? "Confirm and execute" : "Start next diagnosis round"}</button>
 	              </article>
 	            );
 	          })}
@@ -690,24 +690,24 @@ export function OpsPlanPanel({ plan, autonomous = false }: { plan: OpsPlan; auto
   const skillChain = useMemo(() => asList(plan?.skill_execution_chain?.steps), [plan]);
   const skillEvidenceStages = useMemo(() => asList(plan?.skill_evidence_plan), [plan]);
   const strategyDecision = plan?.permission_strategy_decision || {};
-  const planTarget = targetLabel(plan?.target, "目标对象");
+  const planTarget = targetLabel(plan?.target, "Target object");
   const requiresHighRisk = useMemo(
     () => serverRequiresHighRisk || Boolean(plan?.requires_high_risk_confirmation) || changes.some((change: any) => change.risk === "high" || change.auto_allowed === false || change.requires_high_risk_confirmation || HIGH_RISK_ACTIONS.has(String(change.type || change.action || ""))),
     [changes, plan?.requires_high_risk_confirmation, serverRequiresHighRisk],
   );
-  const evidenceReason = plan?.evidence_gap || plan?.reason || plan?.message || "当前缺少能证明某个 Kubernetes 变更一定优于其他方案的直接证据。";
+  const evidenceReason = plan?.evidence_gap || plan?.reason || plan?.message || "Currently missing direct evidence that a Kubernetes change definitively beats the alternatives.";
   const riskPreview = changes.length
-    ? `${changes.length} 项变更；最高风险 ${requiresHighRisk ? "high，需要人工二次确认" : "medium/low，可受控执行"}`
-    : "本轮不直接修改集群，会先采集日志、Events、Workload、Service、存储和节点证据，再重新规划。";
+    ? `${changes.length} changes; highest risk ${requiresHighRisk ? "high, requires manual double confirmation" : "medium/low, controlled execution allowed"}`
+    : "This round does not modify the cluster directly; it first collects logs, Events, Workload, Service, storage and node evidence, then replans.";
 
   async function execute() {
     setError("");
     if (!reviewed) {
-      setError("请先完成第 1 步：核对目标、诊断步骤和拟变更内容。");
+      setError("First complete step 1 : review the target, diagnostic steps, and proposed changes.");
       return;
     }
     if (requiresHighRisk && !forceApproved) {
-      setError("该计划包含高风险动作。请完成第 2 步，勾选红色的“即使高风险也确认执行”。");
+      setError("This plan contains high-risk actions. Complete step 2, then check the red 'Confirm execution even at high risk' box.");
       return;
     }
     setSubmitting(true);
@@ -717,7 +717,7 @@ export function OpsPlanPanel({ plan, autonomous = false }: { plan: OpsPlan; auto
       stepwise_confirmation: changes.length > 0,
       high_risk_confirmed: requiresHighRisk ? forceApproved : Boolean(plan?.high_risk_confirmed),
       operator_force_execute: true,
-      operator_override_reason: requiresHighRisk && forceApproved ? "操作员已阅读风险预览并确认执行" : plan?.operator_override_reason,
+      operator_override_reason: requiresHighRisk && forceApproved ? "Operator read the risk preview and confirmed execution" : plan?.operator_override_reason,
     };
     try {
       setJob(await apiPost("/api/ops/jobs", {
@@ -732,11 +732,11 @@ export function OpsPlanPanel({ plan, autonomous = false }: { plan: OpsPlan; auto
       }));
     }
     catch (executeError: any) {
-      const message = executeError.message || "提交运维任务失败";
-      if (/高风险|二次确认|high.risk/i.test(message)) {
+      const message = executeError.message || "Failed to submit ops task";
+      if (/High risk|Double confirmation|high.risk/i.test(message)) {
         setServerRequiresHighRisk(true);
         setForceApproved(false);
-        setError("后端风险门禁已识别出高风险动作。请在下方完成红色的第 2 步确认，再点击“二次确认并执行变更”。");
+        setError('The backend risk gate identified high-risk actions. Complete the red step 2 confirmation, then click "Double-confirm and execute changes".');
       } else setError(message);
     } finally { setSubmitting(false); }
   }
@@ -748,54 +748,54 @@ export function OpsPlanPanel({ plan, autonomous = false }: { plan: OpsPlan; auto
   }
 
   return <div className="ops-plan-card">
-    <div className="ops-plan-heading"><div><span>受控运维计划</span><strong>{plan.title || planTarget}</strong>{plan.planning_engine && <small>{plan.step_source === "llm_evidence_expert" ? "AI 专家动态路径" : "确定性 Runbook 兜底"} · {plan.planning_engine}</small>}</div><span className={classNames("severity", changes.length ? "hot" : "")}>{changes.length ? `${changes.length} 项变更` : "只读诊断"}</span></div>
+    <div className="ops-plan-heading"><div><span>Controlled ops plan</span><strong>{plan.title || planTarget}</strong>{plan.planning_engine && <small>{plan.step_source === "llm_evidence_expert" ? "AI expert dynamic path" : "Deterministic Runbook fallback"} · {plan.planning_engine}</small>}</div><span className={classNames("severity", changes.length ? "hot" : "")}>{changes.length ? `${changes.length} changes` : "Read-only diagnosis"}</span></div>
     <p className="ops-plan-summary">{plan.summary}</p>
     {plan.preview_mode === "live_evidence_ai" && <div className="ops-live-preview-proof">
-      <div><span>预演来源</span><strong>实时证据 + AI 动态规划 + Skill 记忆</strong></div>
-      <div><span>证据覆盖</span><strong>{Number(plan.evidence_summary?.events || 0)} Events · {Number(plan.evidence_summary?.log_streams || 0)} 日志流 · {Number(plan.evidence_summary?.storage_objects || 0)} 存储对象</strong></div>
-      <div><span>首要根因</span><strong>{asList(plan.root_cause_hypotheses)[0]?.title || plan.planning?.selected_runbook || "仍在收敛证据"}</strong></div>
-      <div><span>目标锁</span><strong>{planTarget} · 不允许跨对象变更</strong></div>
+      <div><span>Dry Run source</span><strong>Live evidence + AI dynamic planning + Skill memory</strong></div>
+      <div><span>Evidence coverage</span><strong>{Number(plan.evidence_summary?.events || 0)} Events · {Number(plan.evidence_summary?.log_streams || 0)} log streams · {Number(plan.evidence_summary?.storage_objects || 0)} storage objects</strong></div>
+      <div><span>Primary root cause</span><strong>{asList(plan.root_cause_hypotheses)[0]?.title || plan.planning?.selected_runbook || "Evidence still converging"}</strong></div>
+      <div><span>Target lock</span><strong>{planTarget} · Cross-object changes not allowed</strong></div>
     </div>}
     <div className={classNames("ops-risk-note", requiresHighRisk && "hot")}>
-      <b>{changes.length ? "算法变更预览" : "为什么暂不直接变更"}</b>
-      <span>{changes.length ? `将修改 ${changes.map((change: any) => `${change.workload_type || change.kind || "resource"}/${change.workload_name || change.name || planTarget}`).join("、")}。${riskPreview}。执行后会继续验证 Ready、重启次数、Events 和错误率。` : `${evidenceReason} 原理：SRE 门禁要求“根因证据 -> 最小变更 -> 可回滚 -> 可验证”闭环；证据不足时直接改配置会扩大故障半径，所以先执行深度诊断并让系统重规划。`}</span>
+      <b>{changes.length ? "Algorithm change preview" : "Why no direct change yet"}</b>
+      <span>{changes.length ? `Will modify ${changes.map((change: any) => `${change.workload_type || change.kind || "resource"}/${change.workload_name || change.name || planTarget}`).join(", ")}. ${riskPreview}. Will continue verifying after execution Ready, restart count, Events and error rate.` : `${evidenceReason} Rationale: SRE gate requires "root cause evidence -> Minimal change -> rollback-capable -> verifiable" closed loop; changing configuration directly with insufficient evidence expands the blast radius, so run deep diagnosis first and let the system replan.`}</span>
     </div>
     {operatorSkills.length > 0 && <div className="ops-skill-strip">
-      <b>Skill 候选排序 · 实际采用 {plan?.skill_execution_chain?.mode === "serial_dependency" ? "跨域串行链" : "单一主 Skill"}</b>
-      {operatorSkills.slice(0, 3).map((skill: any, index: number) => <span className={index === 0 ? "primary" : ""} key={skill.id}><strong>{index === 0 ? "主 Skill · " : `候选 ${index + 1} · `}{skill.name}</strong><small>{Math.round(Number(skill.confidence || 0) * 100)}% · {skill.category} · {skill.skill_type || "recovery"} · {skill.execution_authorized ? "证据已齐，可进入审批" : asList(skill.evidence_missing).length ? `仍缺 ${asList(skill.evidence_missing).join("、")}` : "只读诊断"}</small></span>)}
-      {skillChain.length > 1 && <div className="ops-skill-chain">{skillChain.map((item: any, index: number) => <span key={`${item.skill_id}-${index}`}><i>{index + 1}</i><strong>{item.skill_name}</strong><small>{item.role === "primary" ? "先执行主 Skill" : `依赖 ${item.depends_on} · ${item.start_when}`}</small></span>)}</div>}
-      {asList(plan?.skill_execution_chain?.ignored_secondary_skill_ids).length > 0 && <small className="ops-skill-ignored">未满足跨域依赖契约，未加载：{asList(plan.skill_execution_chain.ignored_secondary_skill_ids).join("、")}</small>}
+      <b>Skill candidate ranking · Adopted {plan?.skill_execution_chain?.mode === "serial_dependency" ? "Cross-domain serial chain" : "Single primary Skill"}</b>
+      {operatorSkills.slice(0, 3).map((skill: any, index: number) => <span className={index === 0 ? "primary" : ""} key={skill.id}><strong>{index === 0 ? "Primary Skill · " : `Candidate ${index + 1} · `}{skill.name}</strong><small>{Math.round(Number(skill.confidence || 0) * 100)}% · {skill.category} · {skill.skill_type || "recovery"} · {skill.execution_authorized ? "Evidence complete, ready for approval" : asList(skill.evidence_missing).length ? `Still missing ${asList(skill.evidence_missing).join(", ")}` : "Read-only diagnosis"}</small></span>)}
+      {skillChain.length > 1 && <div className="ops-skill-chain">{skillChain.map((item: any, index: number) => <span key={`${item.skill_id}-${index}`}><i>{index + 1}</i><strong>{item.skill_name}</strong><small>{item.role === "primary" ? "Run primary Skill" : `Depends on ${item.depends_on} · ${item.start_when}`}</small></span>)}</div>}
+      {asList(plan?.skill_execution_chain?.ignored_secondary_skill_ids).length > 0 && <small className="ops-skill-ignored">Cross-domain dependency contract not satisfied, not loaded: {asList(plan.skill_execution_chain.ignored_secondary_skill_ids).join(", ")}</small>}
     </div>}
     {skillEvidenceStages.length > 0 && <div className="ops-skill-evidence-plan">
-      <b>渐进式取证</b>
+      <b>Progressive evidence collection</b>
       {skillEvidenceStages.map((stage: any, index: number) => <span key={`${stage.stage}-${index}`} className={stage.status}><i>{index + 1}</i><strong>{stage.stage}</strong><small>{asList(stage.evidence).map((item: any) => `${item.collected ? "✓" : "○"} ${item.label || item.id}`).join(" · ")}</small>{stage.stop_when && <em>{stage.stop_when}</em>}</span>)}
     </div>}
     {strategyDecision.selected_strategy && <div className="ops-strategy-decision">
-      <b>智能策略选择</b>
-      <span><strong>{strategyDecision.selected_strategy}</strong><small>来源：{strategyDecision.source || "实时证据评分"} · root 证据闭合：{strategyDecision.root_evidence_closed ? "是" : "否"}</small></span>
+      <b>Intelligent strategy selection</b>
+      <span><strong>{strategyDecision.selected_strategy}</strong><small>Source: {strategyDecision.source || "Live evidence scoring"} · root Evidence closed: {strategyDecision.root_evidence_closed ? "Yes" : "No"}</small></span>
       {strategyDecision.guardrail && <p>{strategyDecision.guardrail}</p>}
-      {strategyDecision.verified_memory?.record_id && <small>参考已验证恢复记录 {strategyDecision.verified_memory.record_id}；只复用策略，不复用旧审批或旧 YAML。</small>}
+      {strategyDecision.verified_memory?.record_id && <small>Reference verified recovery record {strategyDecision.verified_memory.record_id}; reuse the strategy only, not previous approvals or previous YAML. </small>}
     </div>}
     {hypotheses.length > 0 && <div className="ops-decision-basis">
-      <b>可审计决策依据</b>
-      <small>展示证据、置信度和动作依据，不展示或伪造模型内部思维链。</small>
+      <b>Auditable decision basis</b>
+      <small>Shows evidence, confidence, and action rationale; does not show or fabricate the model's internal chain of thought.</small>
       {hypotheses.map((hypothesis: any, index: number) => <div key={`${hypothesis.id || hypothesis.title || "hypothesis"}-${index}`}>
-        <i>{index + 1}</i><span><strong>{hypothesis.hypothesis || hypothesis.title || hypothesis.root_cause || hypothesis.name || "候选根因"}</strong><small>{hypothesis.reason || asList(hypothesis.supporting_evidence || hypothesis.matched_evidence).join(" · ") || "由当前日志、Events 和资源状态共同支持。"}{asList(hypothesis.contradicting_evidence).length ? `；反证：${asList(hypothesis.contradicting_evidence).join(" · ")}` : ""}</small></span><em>{Math.round(Number(hypothesis.confidence || 0) * 100)}%</em>
+        <i>{index + 1}</i><span><strong>{hypothesis.hypothesis || hypothesis.title || hypothesis.root_cause || hypothesis.name || "Candidate root cause"}</strong><small>{hypothesis.reason || asList(hypothesis.supporting_evidence || hypothesis.matched_evidence).join(" · ") || "Supported by current logs, Events and resource state."}{asList(hypothesis.contradicting_evidence).length ? `; Counter-evidence: ${asList(hypothesis.contradicting_evidence).join(" · ")}` : ""}</small></span><em>{Math.round(Number(hypothesis.confidence || 0) * 100)}%</em>
       </div>)}
     </div>}
     <div className="ops-plan-columns">
-      <div><b>执行流程</b>{asList(plan.steps).map((step: any, index: number) => <div className="ops-plan-step" key={`${step.id || "step"}-${index}`}><i>{index + 1}</i><span><strong>{step.title || step.name || step}</strong><small>{step.description || step.detail || "收集证据并记录结果"}</small>{step.probe && <em>证据探针 · {step.probe}</em>}{step.decision_rule && <small className="ops-step-decision">判断：{step.decision_rule}</small>}</span></div>)}</div>
-      <div><b>拟变更内容</b>{changes.length ? changes.map((change: any, index: number) => <div className="change-preview" key={`${change.type}-${index}`}><strong>{changeLabel(change)}</strong><span>{change.node_name ? `Node/${change.node_name}` : change.pod_name ? `Pod/${change.pod_name}` : `${change.workload_type || change.kind || "resource"}/${change.workload_name || change.name || planTarget}`}</span><code>{typeof change.command === "string" ? change.command : JSON.stringify(change.patch || change.manifest || change.value || change.storage || change.replicas || {}, null, 2)}</code>{change.skill_id && <small>动态 Skill：{change.skill_id}</small>}</div>) : <div className="quiet-empty">本轮先采集日志、事件和配置证据，不修改集群。</div>}</div>
+      <div><b>Execution flow</b>{asList(plan.steps).map((step: any, index: number) => <div className="ops-plan-step" key={`${step.id || "step"}-${index}`}><i>{index + 1}</i><span><strong>{step.title || step.name || step}</strong><small>{step.description || step.detail || "Collect evidence and record results"}</small>{step.probe && <em>Evidence probe · {step.probe}</em>}{step.decision_rule && <small className="ops-step-decision">Decision: {step.decision_rule}</small>}</span></div>)}</div>
+      <div><b>Proposed changes</b>{changes.length ? changes.map((change: any, index: number) => <div className="change-preview" key={`${change.type}-${index}`}><strong>{changeLabel(change)}</strong><span>{change.node_name ? `Node/${change.node_name}` : change.pod_name ? `Pod/${change.pod_name}` : `${change.workload_type || change.kind || "resource"}/${change.workload_name || change.name || planTarget}`}</span><code>{typeof change.command === "string" ? change.command : JSON.stringify(change.patch || change.manifest || change.value || change.storage || change.replicas || {}, null, 2)}</code>{change.skill_id && <small>Dynamic Skill: {change.skill_id}</small>}</div>) : <div className="quiet-empty">This round first collects log, event, and config evidence; it does not modify the cluster.</div>}</div>
     </div>
-    {asList(plan.success_criteria).length > 0 && <div className="success-criteria"><b>恢复判据</b>{asList(plan.success_criteria).map((item: any) => <span key={String(item)}><CheckCircle2 size={13} />{typeof item === "string" ? item : item.description || item.name}</span>)}</div>}
+    {asList(plan.success_criteria).length > 0 && <div className="success-criteria"><b>Recovery criteria</b>{asList(plan.success_criteria).map((item: any) => <span key={String(item)}><CheckCircle2 size={13} />{typeof item === "string" ? item : item.description || item.name}</span>)}</div>}
     {!job && <div className="ops-approval">
       <div className="ops-approval-steps">
-        <label className={classNames("ops-approval-step", reviewed && "checked")}><i>1</i><input type="checkbox" checked={reviewed} onChange={(event) => { setReviewed(event.target.checked); setError(""); }} /><span><b>确认目标与变更</b><small>我已核对 {planTarget}、执行步骤、配置差异和恢复判据。</small></span></label>
-        {requiresHighRisk && <label className={classNames("ops-approval-step high-risk", forceApproved && "checked")}><i>2</i><input type="checkbox" checked={forceApproved} onChange={(event) => { setForceApproved(event.target.checked); setError(""); }} /><span><b>高风险二次确认</b><small>我理解该动作可能触发滚动、存储或流量影响，即使高风险也确认执行。</small></span></label>}
+        <label className={classNames("ops-approval-step", reviewed && "checked")}><i>1</i><input type="checkbox" checked={reviewed} onChange={(event) => { setReviewed(event.target.checked); setError(""); }} /><span><b>Confirm target and changes</b><small>I have reviewed {planTarget}, execution steps, config diff, and recovery criteria.</small></span></label>
+        {requiresHighRisk && <label className={classNames("ops-approval-step high-risk", forceApproved && "checked")}><i>2</i><input type="checkbox" checked={forceApproved} onChange={(event) => { setForceApproved(event.target.checked); setError(""); }} /><span><b>High-risk double confirmation</b><small>I understand this action may cause rolling, storage, or traffic impact; I confirm execution even at high risk.</small></span></label>}
       </div>
-      {changes.length > 0 && <label className="ops-stepwise-option"><input type="checkbox" checked readOnly /><span><b>逐步确认模式（强制）</b><small>只读诊断自动完成；每项真实 Kubernetes 写操作提交前都会暂停，逐项展示目标、差异、风险、指纹和回滚方式，由我确认后继续。</small></span></label>}
+      {changes.length > 0 && <label className="ops-stepwise-option"><input type="checkbox" checked readOnly /><span><b>Step-by-step confirmation mode (Mandatory)</b><small>Read-only diagnosis completes automatically; every real Kubernetes write pauses before submission, showing target, diff, risk, fingerprint, and rollback method for each item; I confirm before it continues.</small></span></label>}
       {error && <div className="ops-submit-error"><AlertTriangle size={14} /><span>{error}</span></div>}
-      <button className="primary ops-execute-button" onClick={execute} disabled={submitting}><ShieldCheck size={15} />{submitting ? "正在提交运维任务..." : changes.length ? requiresHighRisk ? "二次确认并执行变更" : "确认执行变更" : "开始深度诊断并重规划"}</button>
+      <button className="primary ops-execute-button" onClick={execute} disabled={submitting}><ShieldCheck size={15} />{submitting ? "Submitting ops task..." : changes.length ? requiresHighRisk ? "Double-confirm and execute changes" : "Confirm change execution" : "Start deep diagnosis and replanning"}</button>
     </div>}
     {job && <OpsJobProgress job={job} onCancel={active ? cancel : undefined} />}
     {job && error && <div className="error-box">{error}</div>}

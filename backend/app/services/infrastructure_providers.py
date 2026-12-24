@@ -1,8 +1,8 @@
-"""全栈基础设施资源适配器。
+"""Full-stack infrastructure resource adapter.
 
-这里定义 Kubernetes 之外的资源入口：数据库、虚拟机、中间件、存储、云资源和网络。
-适配器只负责发现资源、采集低风险健康证据和生成标准化 finding；真实变更必须
-继续经过 OpsJob、动作目录、外部受控执行器、人工确认和审计。
+Besides the Kubernetes resource entry points, this file covers: databases, virtual machines, middleware, storage, cloud resources, and networks.
+Adapters are only responsible for discovering resources, collecting low-risk health evidence, and generating standardized finding; ; real changes must
+still go through OpsJob, the action catalog, external controlled executors, human confirmation, and audit.
 """
 
 from __future__ import annotations
@@ -29,43 +29,43 @@ from backend.app.adapters import ADAPTER_REGISTRY, adapter_contract_payload
 RESOURCE_TYPE_CATALOG: list[dict[str, Any]] = [
     {
         "id": "database",
-        "name": "数据库",
-        "description": "MySQL、PostgreSQL、Oracle、Redis、MongoDB、Elasticsearch 等数据服务。",
+        "name": "Database",
+        "description": "MySQL, PostgreSQL, Oracle, Redis, MongoDB, Elasticsearch and other data services.",
         "evidence": ["db_connectivity", "db_slow_queries", "db_locks", "db_replication", "db_capacity", "db_backup_status"],
         "typical_actions": ["db_restart_instance", "db_kill_session", "db_expand_storage", "db_failover", "db_apply_parameter"],
     },
     {
         "id": "virtual_machine",
-        "name": "虚拟机 / 主机",
-        "description": "VMware、OpenStack、Harvester、ECS、裸机 Linux/Windows 等计算节点。",
+        "name": "Virtual Machine / Host",
+        "description": "VMware, OpenStack, Harvester, ECS, bare-metal Linux/Windows and other compute nodes.",
         "evidence": ["vm_agent_status", "vm_system_metrics", "vm_service_status", "vm_disk_usage", "vm_security_baseline"],
         "typical_actions": ["vm_restart_service", "vm_reboot", "vm_expand_disk", "vm_run_approved_script", "vm_snapshot"],
     },
     {
         "id": "middleware",
-        "name": "中间件",
-        "description": "Kafka、RabbitMQ、Nacos、Redis Cluster、ELK 等跨系统依赖。",
+        "name": "Middleware",
+        "description": "Kafka, RabbitMQ, Nacos, Redis Cluster, ELK and other cross-system dependencies.",
         "evidence": ["middleware_cluster_health", "middleware_lag", "middleware_topic_status", "middleware_client_errors"],
         "typical_actions": ["middleware_rebalance", "middleware_restart_broker", "middleware_expand_partition"],
     },
     {
         "id": "storage",
-        "name": "企业存储",
-        "description": "Generic CSI Storage、Virtualization Platform、NFS、SAN、NAS、Ceph 等存储后端。",
+        "name": "Enterprise Storage",
+        "description": "Generic CSI Storage, Virtualization Platform, NFS, SAN, NAS, Ceph and other storage backends.",
         "evidence": ["storage_pool_capacity", "storage_latency", "storage_snapshot", "storage_path_acl"],
         "typical_actions": ["storage_expand_volume", "storage_fix_acl", "storage_restore_snapshot"],
     },
     {
         "id": "cloud_service",
-        "name": "云资源",
-        "description": "阿里云、通用云、私有云和组织云服务资源。",
+        "name": "Cloud Resources",
+        "description": "Alibaba Cloud, generic cloud, private cloud, and organization cloud service resources.",
         "evidence": ["cloud_instance_status", "cloud_quota", "cloud_security_group", "cloud_billing_risk"],
         "typical_actions": ["cloud_scale_instance", "cloud_attach_disk", "cloud_adjust_security_group"],
     },
     {
         "id": "network",
-        "name": "网络",
-        "description": "交换/路由、链路、DNS、负载均衡、ACL 与安全策略等网络资源。",
+        "name": "Network",
+        "description": "Switching/routing, links,DNS, load balancing,ACL and security policies, among other network resources.",
         "evidence": ["network_topology", "network_interface_state", "network_latency", "network_packet_loss", "network_routing", "network_dns", "network_load_balancer", "network_policy", "network_recent_changes"],
         "typical_actions": ["network_apply_policy", "network_switch_route", "network_update_load_balancer", "network_restore_interface"],
     },
@@ -73,36 +73,36 @@ RESOURCE_TYPE_CATALOG: list[dict[str, Any]] = [
 
 DOMESTIC_PROVIDER_CATALOG: list[dict[str, Any]] = [
     {
-        "id": "aliyun", "name": "阿里云", "kind": "public_cloud", "recommended": True,
+        "id": "aliyun", "name": "Alibaba Cloud", "kind": "public_cloud", "recommended": True,
         "products": ["ECS", "ACK", "RDS", "PolarDB", "OceanBase", "SLB", "NAS", "OSS", "SLS", "ARMS", "CloudMonitor", "RocketMQ"],
     },
     {
-        "id": "huawei-cloud", "name": "华为云", "kind": "public_cloud",
+        "id": "huawei-cloud", "name": "Huawei Cloud", "kind": "public_cloud",
         "products": ["ECS", "CCE", "RDS", "GaussDB", "DCS", "ELB", "OBS", "Cloud Eye", "LTS"],
     },
     {
-        "id": "tencent-cloud", "name": "腾讯云", "kind": "public_cloud",
+        "id": "tencent-cloud", "name": "Tencent Cloud", "kind": "public_cloud",
         "products": ["CVM", "TKE", "CDB", "TDSQL", "CLB", "CFS", "COS", "CLS", "Cloud Monitor"],
     },
     {
-        "id": "domestic-database", "name": "国产数据库", "kind": "database",
-        "products": ["OceanBase", "GaussDB", "TiDB", "达梦", "人大金仓", "GBase"],
+        "id": "domestic-database", "name": "Domestic Databases", "kind": "database",
+        "products": ["OceanBase", "GaussDB", "TiDB", "Dameng", "KingbaseES", "GBase"],
     },
     {
-        "id": "domestic-middleware", "name": "国产中间件", "kind": "middleware",
-        "products": ["RocketMQ", "Kafka", "Redis", "Nacos", "Sentinel", "TongLINK/Q", "东方通 TongRDS"],
+        "id": "domestic-middleware", "name": "Domestic Middleware", "kind": "middleware",
+        "products": ["RocketMQ", "Kafka", "Redis", "Nacos", "Sentinel", "TongLINK/Q", "TongTech TongRDS"],
     },
     {
-        "id": "domestic-storage", "name": "国产存储", "kind": "storage",
-        "products": ["华为 OceanStor/Dorado", "深信服 aSAN/HCI", "浪潮 AS13000", "Ceph", "NFS", "通用 CSI"],
+        "id": "domestic-storage", "name": "Domestic Storage", "kind": "storage",
+        "products": ["Huawei OceanStor/Dorado", "Sangfor aSAN/HCI", "Inspur AS13000", "Ceph", "NFS", "Generic CSI"],
     },
     {
-        "id": "private-compute", "name": "私有云与虚拟化", "kind": "virtual_machine",
-        "products": ["OpenStack", "深信服 HCI", "华为 FusionCompute", "VMware", "Harvester", "裸金属"],
+        "id": "private-compute", "name": "Private Cloud and Virtualization", "kind": "virtual_machine",
+        "products": ["OpenStack", "Sangfor HCI", "Huawei FusionCompute", "VMware", "Harvester", "Bare Metal"],
     },
     {
-        "id": "domestic-network", "name": "国产网络与安全", "kind": "network",
-        "products": ["华为 CloudEngine", "新华三 Comware", "锐捷 RGOS", "深信服 AD/AF", "阿里云 CEN/SLB", "通用 SDN/OpenConfig"],
+        "id": "domestic-network", "name": "Domestic Network and Security", "kind": "network",
+        "products": ["Huawei CloudEngine", "H3C Comware", "Ruijie RGOS", "Sangfor AD/AF", "Alibaba Cloud CEN/SLB", "Generic SDN/OpenConfig"],
     },
 ]
 
@@ -170,7 +170,7 @@ def redact_sensitive(value: Any) -> Any:
     if isinstance(value, list):
         return [redact_sensitive(item) for item in value]
     if isinstance(value, str):
-        value = re.sub(r"(?i)(password|token|secret|api[_-]?key)=([^\\s&]+)", r"\\1=***", value)
+        value = re.sub(r"(?i)(password|token|secret|api[_-]?key)=([^\s&]+)", r"\1=***", value)
         return value[:3000]
     return value
 
@@ -443,7 +443,7 @@ async def discover_adapter_resources(
 
 async def _tcp_probe(host: str, port: int | None, timeout: float = 2.5) -> dict[str, Any]:
     if not host or not port:
-        return {"status": "skipped", "message": "host/port 未配置"}
+        return {"status": "skipped", "message": "host/port not configured"}
     started = time.perf_counter()
     try:
         reader, writer = await asyncio.wait_for(asyncio.open_connection(host, int(port), family=socket.AF_UNSPEC), timeout=timeout)
@@ -456,7 +456,7 @@ async def _tcp_probe(host: str, port: int | None, timeout: float = 2.5) -> dict[
 
 async def _http_probe(url: str, timeout: float = 4.0) -> dict[str, Any]:
     if not url:
-        return {"status": "skipped", "message": "health_url 未配置"}
+        return {"status": "skipped", "message": "health_url not configured"}
     started = time.perf_counter()
     try:
         async with httpx.AsyncClient(timeout=timeout, verify=os.getenv("INFRASTRUCTURE_VERIFY_SSL", "true").lower() in {"1", "true", "yes", "on"}) as client:
@@ -486,44 +486,44 @@ def _metric_findings(resource: dict[str, Any]) -> list[dict[str, Any]]:
                     "category": category,
                     "severity": "P1" if float(value) >= float(threshold) * 1.15 else "P2",
                     "title": title,
-                    "summary": f"{resource['name']} {title}：{value}{unit}，阈值 {threshold}{unit}",
+                    "summary": f"{resource['name']} {title}: {value}{unit}, threshold {threshold}{unit}",
                     "evidence": {"metric": metric, "value": value, "threshold": threshold},
                 })
         except (TypeError, ValueError):
             return
 
     for metric in ("cpu_percent", "memory_percent", "disk_percent"):
-        add_if(metric, f"{resource['type']}_capacity", {"cpu_percent": "CPU 使用率过高", "memory_percent": "内存使用率过高", "disk_percent": "磁盘使用率过高"}[metric])
-    add_if("connections_percent", "database_connection", "数据库连接池接近耗尽")
-    add_if("replication_lag_seconds", "database_replication", "数据库复制延迟过高", "s")
-    add_if("slow_query_count", "database_slow_query", "慢 SQL 数量异常", "")
-    add_if("lock_wait_seconds", "database_lock", "锁等待时间过长", "s")
+        add_if(metric, f"{resource['type']}_capacity", {"cpu_percent": "CPU usage is too high", "memory_percent": "Memory usage is too high", "disk_percent": "Disk usage is too high"}[metric])
+    add_if("connections_percent", "database_connection", "Database connection pool is nearly exhausted")
+    add_if("replication_lag_seconds", "database_replication", "Database replication lag is too high", "s")
+    add_if("slow_query_count", "database_slow_query", "Slow SQL count anomaly", "")
+    add_if("lock_wait_seconds", "database_lock", "Lock wait time is too long", "s")
     return findings
 
 
 def _default_steps(resource: dict[str, Any], finding: dict[str, Any]) -> list[dict[str, Any]]:
     if resource["type"] == "database":
         return [
-            {"title": "读取数据库连接与实例状态", "description": "检查连接数、活跃会话、复制角色、只读状态、错误日志和最近变更。", "probe": "db_connectivity"},
-            {"title": "定位数据库热点", "description": "分析慢 SQL、锁等待、长事务、复制延迟、表空间和磁盘使用率。", "probe": "db_runtime_evidence"},
-            {"title": "评估业务影响和回滚条件", "description": "结合 CMDB 调用关系确认受影响应用、读写路径、主从切换风险和恢复判据。", "probe": "dependency_topology"},
+            {"title": "Read Database Connection and Instance State", "description": "Check connection count, active sessions, replication role, read-only state, error logs, and recent changes.", "probe": "db_connectivity"},
+            {"title": "Locate Database Hotspots", "description": "Analyze slow SQL, query issues: lock waits, long transactions, replication lag, tablespaces, and disk usage.", "probe": "db_runtime_evidence"},
+            {"title": "Assess Business Impact and Rollback Conditions", "description": "Combine CMDB call relationships to confirm affected applications, read/write paths, replication failover risk, and recovery criteria.", "probe": "dependency_topology"},
         ]
     if resource["type"] == "virtual_machine":
         return [
-            {"title": "读取主机健康证据", "description": "检查 Agent、CPU、内存、磁盘、IO、网络、系统日志和关键服务状态。", "probe": "vm_system_metrics"},
-            {"title": "定位进程与系统层根因", "description": "确认是否为服务异常、磁盘满、文件句柄耗尽、内核错误、网络不可达或安全基线变更。", "probe": "vm_runtime_evidence"},
-            {"title": "选择最小修复动作", "description": "优先选择重启故障服务、扩容磁盘或恢复配置；整机重启必须作为高风险动作二次确认。", "probe": "vm_change_guard"},
+            {"title": "Read Host Health Evidence", "description": "Check Agent, CPU, memory, disk,IO, network, system logs, and critical service status.", "probe": "vm_system_metrics"},
+            {"title": "Locate Process and System-Level Root Causes", "description": "Confirm whether it is a service failure, full disk, file handle exhaustion, kernel error, unreachable network, or security baseline change.", "probe": "vm_runtime_evidence"},
+            {"title": "Select the Minimal Remediation Action", "description": "Prefer restarting the faulty service, expanding the disk, or restoring configuration; a full machine reboot must be double-confirmed as a high-risk action.", "probe": "vm_change_guard"},
         ]
     if resource["type"] == "network":
         return [
-            {"title": "读取网络路径证据", "description": "检查拓扑、接口与链路状态、时延、丢包、路由、DNS、负载均衡成员和最近变更。", "probe": "network_path_evidence"},
-            {"title": "定位网络根因", "description": "区分物理/虚拟链路、路由收敛、DNS、负载均衡、ACL/安全策略和上游依赖故障。", "probe": "network_runtime_evidence"},
-            {"title": "评估爆炸半径和回退路径", "description": "计算受影响业务、冗余路径和回滚条件，只生成动作目录中的最小网络变更。", "probe": "network_change_guard"},
+            {"title": "Read Network Path Evidence", "description": "Check topology, interface and link state, latency, packet loss, routing,DNS, load balancer members, and recent changes.", "probe": "network_path_evidence"},
+            {"title": "Locate the Network Root Cause", "description": "Distinguish physical/virtual links, route convergence,DNS, load balancing,ACL/security policy and upstream dependency failures.", "probe": "network_runtime_evidence"},
+            {"title": "Assess Blast Radius and Rollback Path", "description": "Compute affected business services, redundant paths, and rollback conditions, and generate only the minimal network change from the action catalog.", "probe": "network_change_guard"},
         ]
     return [
-        {"title": "读取资源健康证据", "description": "检查状态、指标、日志、依赖和最近变更。", "probe": "infra_health"},
-        {"title": "判断影响范围", "description": "结合 CMDB、业务服务和上下游依赖评估爆炸半径。", "probe": "dependency_topology"},
-        {"title": "生成受控修复计划", "description": "只选择动作目录中可审计、可回滚、可验证的动作。", "probe": "infra_action_guard"},
+        {"title": "Read Resource Health Evidence", "description": "Check status, metrics, logs, dependencies, and recent changes.", "probe": "infra_health"},
+        {"title": "Assess the Impact Scope", "description": "Combine CMDB, business services, and upstream/downstream dependencies to assess the blast radius.", "probe": "dependency_topology"},
+        {"title": "Generate a Controlled Remediation Plan", "description": "Only select actions from the action catalog that are auditable, rollback-capable, and verifiable.", "probe": "infra_action_guard"},
     ]
 
 
@@ -540,30 +540,30 @@ def _candidate_changes(resource: dict[str, Any], finding: dict[str, Any]) -> lis
     }
     if rtype == "database":
         if "capacity" in category or "disk" in str(finding.get("title", "")).lower():
-            return [{**base, "type": "db_expand_storage", "risk": "high", "rollback": "存储扩容通常不可逆，执行前必须确认备份和容量策略。"}]
+            return [{**base, "type": "db_expand_storage", "risk": "high", "rollback": "Storage expansion is usually irreversible; backup and capacity policy must be confirmed before execution."}]
         if "connection" in category:
-            return [{**base, "type": "db_kill_session", "risk": "high", "rollback": "重新建立被终止会话；执行前必须确认会话来源和 SQL。"}]
+            return [{**base, "type": "db_kill_session", "risk": "high", "rollback": "Re-establish the terminated sessions; before execution, confirm the session source and SQL. "}]
         if "replication" in category:
-            return [{**base, "type": "db_failover", "risk": "high", "rollback": "按数据库 HA 预案回切或重新同步。"}]
+            return [{**base, "type": "db_failover", "risk": "high", "rollback": "Follow the database HA failback or resynchronization runbook."}]
         if "slow_query" in category or "lock" in category:
-            return [{**base, "type": "db_apply_parameter", "risk": "high", "rollback": "恢复参数快照或回滚变更窗口。"}]
-        return [{**base, "type": "db_restart_instance", "risk": "high", "rollback": "按数据库启动前快照和 HA 预案恢复。"}]
+            return [{**base, "type": "db_apply_parameter", "risk": "high", "rollback": "Restore the parameter snapshot or roll back the change window."}]
+        return [{**base, "type": "db_restart_instance", "risk": "high", "rollback": "Follow the pre-startup database snapshot and HA runbook to recover."}]
     if rtype == "virtual_machine":
         if "disk" in str(finding.get("summary", "")).lower() or category.endswith("capacity"):
-            return [{**base, "type": "vm_expand_disk", "risk": "high", "rollback": "磁盘扩容通常不可逆，执行前确认快照和文件系统扩容步骤。"}]
+            return [{**base, "type": "vm_expand_disk", "risk": "high", "rollback": "Disk expansion is usually irreversible; confirm snapshots and filesystem expansion steps before execution."}]
         if "connectivity" in category:
-            return [{**base, "type": "vm_reboot", "risk": "high", "rollback": "无法原地回滚，执行前必须确认业务冗余和窗口。"}]
-        return [{**base, "type": "vm_restart_service", "risk": "medium", "rollback": "恢复服务原启动参数或回退配置。"}]
+            return [{**base, "type": "vm_reboot", "risk": "high", "rollback": "No in-place rollback; business redundancy and a maintenance window must be confirmed before execution."}]
+        return [{**base, "type": "vm_restart_service", "risk": "medium", "rollback": "Restore the service's original startup parameters or revert the configuration."}]
     if rtype == "network":
         summary = str(finding.get("summary") or finding.get("title") or "").lower()
         if "dns" in category or "dns" in summary:
-            return [{**base, "type": "network_update_load_balancer", "risk": "high", "rollback": "恢复变更前 DNS/负载均衡配置快照并重新验证解析与健康检查。"}]
-        if "route" in category or "routing" in category or "路由" in summary:
-            return [{**base, "type": "network_switch_route", "risk": "high", "rollback": "恢复变更前路由表、优先级和下一跳快照。"}]
-        if "interface" in category or "link" in category or "链路" in summary:
-            return [{**base, "type": "network_restore_interface", "risk": "high", "rollback": "恢复接口管理状态、VLAN/聚合和链路参数快照。"}]
-        return [{**base, "type": "network_apply_policy", "risk": "high", "rollback": "恢复变更前 ACL/安全策略快照并复核命中计数。"}]
-    return [{**base, "type": "infra_run_approved_action", "risk": "high", "rollback": "按外部执行器返回的回滚计划处理。"}]
+            return [{**base, "type": "network_update_load_balancer", "risk": "high", "rollback": "Restore the pre-change DNS/load balancer configuration snapshot and re-validate resolution and health checks."}]
+        if "route" in category or "routing" in category or "route" in summary:
+            return [{**base, "type": "network_switch_route", "risk": "high", "rollback": "Restore the pre-change route table, priority, and next-hop snapshot."}]
+        if "interface" in category or "link" in category or "link" in summary:
+            return [{**base, "type": "network_restore_interface", "risk": "high", "rollback": "Restore the interface admin state,VLAN/aggregation, and link parameter snapshots."}]
+        return [{**base, "type": "network_apply_policy", "risk": "high", "rollback": "Restore the pre-change ACL/security policy snapshot and recheck hit counts."}]
+    return [{**base, "type": "infra_run_approved_action", "risk": "high", "rollback": "Follow the rollback plan returned by the external executor."}]
 
 
 async def scan_resources(resource_type: str = "all", resource_id: str = "", *, include_probe: bool = True) -> dict[str, Any]:
@@ -588,8 +588,8 @@ async def scan_resources(resource_type: str = "all", resource_id: str = "", *, i
                 "resource_type": resource["type"],
                 "category": f"{resource['type']}_connectivity",
                 "severity": "P1" if resource.get("criticality") in {"high", "core", "p0", "p1"} else "P2",
-                "title": f"{resource['name']} 连通性异常",
-                "summary": f"{resource['name']} 健康探测失败，需要确认网络、实例状态、Agent 或访问凭据。",
+                "title": f"{resource['name']} connectivity is abnormal",
+                "summary": f"{resource['name']} health probe failed; check the network, instance state,Agent or access credentials.",
                 "evidence": {"probes": redact_sensitive(probes), "resource": redact_sensitive(resource)},
             })
         for metric_finding in _metric_findings(resource):
@@ -606,7 +606,7 @@ async def scan_resources(resource_type: str = "all", resource_id: str = "", *, i
         resource = next((item for item in resources if item["id"] == finding.get("resource_id")), finding.get("resource") or {})
         finding["ops_plan"] = {
             "id": f"infra-plan-{finding['id'].replace(':', '-')}",
-            "title": f"AI SRE 预演：{finding['title']}",
+            "title": f"AI SRE dry run: {finding['title']}",
             "summary": finding["summary"],
             "source": "infrastructure",
             "resource_type": finding.get("resource_type"),
@@ -620,7 +620,7 @@ async def scan_resources(resource_type: str = "all", resource_id: str = "", *, i
             "requires_confirmation": True,
             "requires_high_risk_confirmation": True,
             "success_criteria": ["infra_probe_healthy", "business_probe_ok", "error_rate_recovered"],
-            "risk_note": "数据库/虚拟机变更必须通过外部受控执行器或企业批准脚本提交，平台不会把 LLM 输出当作任意命令执行。",
+            "risk_note": "Database/virtual machine changes must be submitted through an external controlled executor or an enterprise-approved script; the platform will never treat LLM output as arbitrary commands to execute.",
         }
     return {
         "status": "ok",

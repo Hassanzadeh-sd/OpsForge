@@ -201,52 +201,52 @@ ACTION_CATALOG: dict[str, dict[str, Any]] = {
 }
 
 ACTION_OPERATOR_GUIDANCE: dict[str, dict[str, str]] = {
-    "apply_manifest": {"label": "应用 Kubernetes YAML", "when_to_use": "AI/Skill 已根据真实对象生成完整声明式变更。", "operator_note": "执行前展示完整 YAML 和资源差异，必须人工确认。"},
-    "patch_resource": {"label": "修改 Kubernetes 资源", "when_to_use": "需要修改 Workload、ConfigMap、Secret、PV/PVC 或其他 API 资源。", "operator_note": "执行前锁定 apiVersion/kind/namespace/name 并保存原对象。"},
-    "delete_resource": {"label": "删除 Kubernetes 资源", "when_to_use": "证据证明目标对象必须删除且影响范围可控。", "operator_note": "高风险，必须显示删除目标和可恢复快照。"},
-    "run_shell": {"label": "执行平台 Shell", "when_to_use": "Skill 需要在 OpsForge 执行环境运行诊断或处置命令。", "operator_note": "完整命令、超时、风险和回滚方式必须逐步确认。"},
-    "exec_pod": {"label": "执行 Pod 命令", "when_to_use": "需要进入明确的 Pod/container 收集证据或执行处置。", "operator_note": "完整命令和目标必须逐步确认并审计 stdout/stderr。"},
-    "exec_node": {"label": "执行节点命令", "when_to_use": "必须在指定 Kubernetes 节点主机完成诊断或处置。", "operator_note": "通过受控节点执行器运行，属于高风险逐步确认动作。"},
-    "create_workload": {"label": "创建新 Workload", "when_to_use": "发布治理已校验完整 YAML，需要创建新的 Deployment、StatefulSet 或 DaemonSet。", "operator_note": "高风险；创建前必须检查命名空间、镜像、资源、探针、ServiceAccount 和回滚方式。"},
-    "progressive_rollout": {"label": "启动 SRE 灰度发布", "when_to_use": "现有 Deployment 的不可变镜像或模板变更已通过错误预算与爆炸半径门禁。", "operator_note": "高风险；Argo Rollouts 只推进到算法批准的灰度上限，每批都执行 AnalysisRun，之后必须再次人工批准全量。"},
-    "promote_progressive_rollout": {"label": "批准灰度全量晋级", "when_to_use": "全部灰度批次、实时 SLI 和错误预算复核均已通过。", "operator_note": "高风险；会跳过剩余暂停点并把新版本提升为 stableRS，执行前再次展示实时门禁结果。"},
-    "abort_progressive_rollout": {"label": "中止灰度并回退", "when_to_use": "AnalysisRun、Pod 健康或业务 SLI 失败，需要立即限制爆炸半径。", "operator_note": "高风险；恢复上一 stableRS，并验证 Ready/Available 副本收敛。"},
-    "patch_workload": {"label": "修改 Workload 配置", "when_to_use": "证据确认 Deployment/StatefulSet/DaemonSet 的镜像、探针、资源、副本、环境变量或安全上下文配置有误。", "operator_note": "只修改受控字段，执行前展示差异；可通过恢复原模板回滚。"},
-    "restart": {"label": "滚动重启组件", "when_to_use": "配置已正确但进程卡死、连接未刷新或需要让 Workload 重新拉起 Pod。", "operator_note": "不会修复错误配置；必须先确认有足够副本和 PDB 允许滚动。"},
-    "scale_out": {"label": "增加副本", "when_to_use": "CPU、并发或流量证据显示容量不足，且应用支持水平扩展。", "operator_note": "只在副本上限内扩容，并观察下游依赖和资源配额。"},
-    "recreate_pod": {"label": "重建异常 Pod", "when_to_use": "单个 controller 管理的 Pod 状态损坏，而 Workload 模板和其他副本正常。", "operator_note": "删除后由控制器按原模板重建；不适合模板级、存储级或全副本故障。"},
-    "replace_immutable_workload": {"label": "替换不可变 Pod/Job", "when_to_use": "独立 Pod 或 Job 的 PodSpec 必须修复，且 Kubernetes 不允许原地 patch。", "operator_note": "高风险；服务端先保存实时对象，再删除并按批准补丁重建，不能用于 controller 管理的 Pod。"},
-    "patch_hpa": {"label": "调整 HPA 范围", "when_to_use": "HPA 上下限阻止合理扩缩容，且指标语义和数据源正常。", "operator_note": "不会修改指标算法，只调整 min/max replicas。"},
-    "expand_pvc": {"label": "扩容 PVC", "when_to_use": "卷使用率接近上限，StorageClass 明确支持扩容。", "operator_note": "通常不可逆；必须核对文件系统扩容支持和业务备份。"},
-    "create_pvc": {"label": "创建缺失 PVC", "when_to_use": "Workload 明确引用不存在的 PVC，且存储策略、容量和访问模式已确认。", "operator_note": "高风险；只能按批准的 StorageClass 或模板创建。"},
-    "create_pv": {"label": "创建静态 PV", "when_to_use": "动态供卷不可用，且存储管理员已提供批准的后端路径和绑定信息。", "operator_note": "高风险；严禁由 LLM 编造 NFS、LUN 或目录路径。"},
-    "patch_workload_volume": {"label": "修正卷引用", "when_to_use": "证据证明 Workload 引用了错误的 PVC、volume 或 mount 配置。", "operator_note": "高风险；需要完整存储链证据和原配置回滚点。"},
-    "patch_workload_runtime_security": {"label": "修复运行时权限", "when_to_use": "日志/事件证明挂载目录所有权导致容器无法写入，且 fsGroup 方案不足，需要受控 initContainer 或安全上下文调整。", "operator_note": "高风险；必须逐步确认，只允许有界的 chown/chmod/mkdir 权限修复命令。"},
-    "cordon_node": {"label": "隔离节点", "when_to_use": "节点明确存在压力、NotReady、硬件或运行时故障，需要停止新 Pod 调度。", "operator_note": "只停止新调度，不会自动迁移现有 Pod；后续通常配合受控驱逐。"},
-    "evict_pod": {"label": "受控驱逐 Pod", "when_to_use": "节点维护或隔离后需要迁移 Pod，并且 PDB 允许中断。", "operator_note": "通过 Eviction API 执行，遵守 PDB；高风险且需人工确认。"},
-    "uncordon_node": {"label": "恢复节点调度", "when_to_use": "节点 Ready、压力条件恢复、容量和系统组件验证通过。", "operator_note": "恢复前必须确认故障已解除，避免工作负载重新落到问题节点。"},
-    "rollback_workload": {"label": "回滚 Workload", "when_to_use": "最近发布与故障时间线一致，且存在已验证的稳定镜像或模板 revision。", "operator_note": "高风险；只回滚到真实观测过的稳定版本。"},
-    "patch_service": {"label": "修正 Service", "when_to_use": "selector、端口或 targetPort 与 Ready Pod 明确不匹配。", "operator_note": "高风险；错误修改会造成流量黑洞，必须先保存原 selector 和端口映射。"},
-    "patch_service_account": {"label": "修正 ServiceAccount", "when_to_use": "镜像拉取失败且证据确认缺少企业批准的 imagePullSecret 绑定。", "operator_note": "只允许添加批准 Secret 的引用，不读取或修改 Secret 明文。"},
-    "create_configmap": {"label": "恢复 ConfigMap", "when_to_use": "Workload 引用的 ConfigMap 缺失，且平台已有运维人员批准的配置模板。", "operator_note": "高风险；不能让 LLM 自行生成生产配置值。"},
-    "patch_pdb": {"label": "修正 PDB", "when_to_use": "PDB 与副本数配置形成发布或驱逐死锁，并且可用性证据充分。", "operator_note": "高风险；修改期间必须持续观察可用副本和业务 SLO。"},
-    "db_restart_instance": {"label": "重启数据库实例", "when_to_use": "连接、角色、备份和业务影响证据齐全，且故障明确需要实例级恢复。", "operator_note": "高风险；必须通过 DBA 执行器，不允许 LLM 直接执行 SQL 或系统命令。"},
-    "db_kill_session": {"label": "终止数据库会话", "when_to_use": "证据确认某个会话是锁等待、长事务或资源耗尽的直接根因。", "operator_note": "高风险；必须展示会话来源、SQL 摘要、阻塞链和业务影响。"},
-    "db_expand_storage": {"label": "扩容数据库存储", "when_to_use": "表空间或磁盘容量接近上限，备份和存储策略已确认。", "operator_note": "通常不可逆；需要 DBA/存储管理员确认。"},
-    "db_failover": {"label": "数据库主备切换", "when_to_use": "主库不可用或延迟/错误已达到 HA 预案阈值，且从库状态满足接管条件。", "operator_note": "极高风险；必须二次确认和业务窗口/回切方案。"},
-    "db_apply_parameter": {"label": "调整数据库参数", "when_to_use": "参数配置被证明确认为锁、连接、内存或复制问题的根因。", "operator_note": "必须保存原参数快照并限制修改范围。"},
-    "vm_restart_service": {"label": "重启主机服务", "when_to_use": "单个 OS 服务异常，系统资源和配置证据支持服务级恢复。", "operator_note": "通过受控执行器重启指定服务，不接受任意 shell。"},
-    "vm_reboot": {"label": "重启虚拟机", "when_to_use": "主机不可达、内核/驱动/系统级异常，且有业务冗余或维护窗口。", "operator_note": "高风险；需确认快照、控制台、HA 和影响范围。"},
-    "vm_expand_disk": {"label": "扩容虚拟机磁盘", "when_to_use": "文件系统容量风险明确，快照、磁盘和分区扩容步骤已确认。", "operator_note": "通常不可逆；必须确认文件系统扩容命令由批准执行器完成。"},
-    "vm_run_approved_script": {"label": "执行批准主机脚本", "when_to_use": "企业脚本目录已有对应脚本，证据和触发条件完全满足。", "operator_note": "Skill 只引用脚本 ID，不保存脚本正文。"},
-    "vm_snapshot": {"label": "创建虚拟机快照", "when_to_use": "高风险主机变更前需要可回退点。", "operator_note": "快照不是长期备份，需设置清理窗口。"},
-    "middleware_rebalance": {"label": "中间件重平衡", "when_to_use": "Kafka/队列/缓存分片存在倾斜、积压或节点异常。", "operator_note": "必须确认客户端影响和回滚策略。"},
-    "storage_expand_volume": {"label": "扩容企业存储卷", "when_to_use": "存储池容量、卷容量和业务使用率证据支持扩容。", "operator_note": "需要存储平台执行器和容量审批。"},
-    "network_apply_policy": {"label": "调整网络策略", "when_to_use": "路径和命中计数证明 ACL/安全策略是直接根因。", "operator_note": "高风险；只提交结构化策略差异，必须展示受影响网段、业务和回滚快照。"},
-    "network_switch_route": {"label": "切换网络路由", "when_to_use": "当前路径故障且备用路径、下一跳和收敛条件均已验证。", "operator_note": "高风险；必须评估双向路径、非对称路由和爆炸半径。"},
-    "network_update_load_balancer": {"label": "调整负载均衡 / DNS", "when_to_use": "健康检查、成员池或解析证据证明入口配置异常。", "operator_note": "高风险；需保留监听、成员、权重、TTL 和原配置快照。"},
-    "network_restore_interface": {"label": "恢复接口 / 链路", "when_to_use": "接口状态、错误计数、VLAN 或链路聚合证据确认配置异常。", "operator_note": "高风险；必须确认冗余链路和设备带外管理通道。"},
-    "infra_run_approved_action": {"label": "执行基础设施批准动作", "when_to_use": "资源类型已接入外部执行器，但尚未细分到专用动作。", "operator_note": "必须由执行器返回审计号、结果和回滚提示。"},
+    "apply_manifest": {"label": "Apply Kubernetes YAML", "when_to_use": "AI/Skill has generated the complete declarative change from the real object.", "operator_note": "Show the complete YAML and resource diff before execution; human confirmation is required."},
+    "patch_resource": {"label": "Modify Kubernetes resources", "when_to_use": "Needs to modify Workload, ConfigMap, Secret, PV/PVC or other API resources.", "operator_note": "Before execution, lock apiVersion/kind/namespace/name and save the original object."},
+    "delete_resource": {"label": "Delete Kubernetes resources", "when_to_use": "Evidence proves the target object must be deleted and the impact scope is controllable.", "operator_note": "High risk: the deletion target and a recoverable snapshot must be shown."},
+    "run_shell": {"label": "Run Platform Shell", "when_to_use": "Skill needs to run diagnostic or handling commands in the OpsForge execution environment.", "operator_note": "The full command, timeout, risk, and rollback method must be confirmed step by step."},
+    "exec_pod": {"label": "Run Pod Commands", "when_to_use": "Need to enter a specific Pod/container to collect evidence or perform handling.", "operator_note": "The full command and target must be confirmed step by step and audited via stdout/stderr. "},
+    "exec_node": {"label": "Run Node Commands", "when_to_use": "Diagnostics or handling must be completed on the specified Kubernetes node host.", "operator_note": "Runs through the controlled node executor; a high-risk action confirmed step by step."},
+    "create_workload": {"label": "Create a New Workload", "when_to_use": "Release governance has validated the complete YAML, and a new Deployment, StatefulSet or DaemonSet. ", "operator_note": "High risk; namespace, image, resources, probes,ServiceAccount and rollback method must be checked before creation."},
+    "progressive_rollout": {"label": "Start SRE Canary Release", "when_to_use": "The existing Deployment 's immutable image or template change has passed the error budget and blast radius gates.", "operator_note": "High risk;Argo Rollouts only advances to the algorithm-approved canary ceiling and runs AnalysisRun, on every batch; full promotion afterwards requires human approval again."},
+    "promote_progressive_rollout": {"label": "Approve Full Canary Promotion", "when_to_use": "All canary batches, live SLI and error budget reviews have all passed.", "operator_note": "High risk; remaining pause points are skipped and the new version is promoted to stableRS, and the live gate results are shown again before execution."},
+    "abort_progressive_rollout": {"label": "Abort Canary and Roll Back", "when_to_use": "AnalysisRun, Pod health or business SLI checks fail, the blast radius must be limited immediately.", "operator_note": "High risk; restore the previous stableRS, and verify Ready/Available replica convergence."},
+    "patch_workload": {"label": "Modify Workload configuration", "when_to_use": "Evidence confirms the Deployment/StatefulSet/DaemonSet 's image, probe, resource, replica, environment variable, or security context configuration is wrong.", "operator_note": "Only controlled fields are modified and the diff is shown before execution; roll back by restoring the original template."},
+    "restart": {"label": "Rolling Restart of Components", "when_to_use": "Configuration is correct but the process is hung, connections are not refreshed, or the Workload needs to relaunch its Pod. ", "operator_note": "This does not fix misconfiguration; first confirm that there are enough replicas and the PDB allows the rolling update."},
+    "scale_out": {"label": "Increase Replicas", "when_to_use": "CPU, concurrency, or traffic evidence shows insufficient capacity, and the application supports horizontal scaling.", "operator_note": "Scale only within the replica cap, and watch downstream dependencies and resource quotas."},
+    "recreate_pod": {"label": "Recreate Unhealthy Pod", "when_to_use": "A single controller -managed Pod state is corrupted while the Workload template and other replicas are healthy.", "operator_note": "After deletion the controller recreates the pod from the original template; not suitable for template-level, storage-level, or all-replica failures."},
+    "replace_immutable_workload": {"label": "Replace Immutable Pod/Job", "when_to_use": "The standalone Pod or Job 's PodSpec must be repaired, and Kubernetes does not allow in-place patch. ", "operator_note": "High risk; the live object is saved server-side first, then deleted and rebuilt from the approved patch; cannot be used for controller -managed Pod. "},
+    "patch_hpa": {"label": "Adjust HPA bounds", "when_to_use": "HPA min/max bounds are blocking reasonable scale-up/scale-down, and metric semantics and data sources are normal.", "operator_note": "It does not change the metric algorithm; it only adjusts min/max replicas. "},
+    "expand_pvc": {"label": "Expand PVC", "when_to_use": "Volume usage is near its cap,StorageClass explicitly supports expansion.", "operator_note": "Normally irreversible; verify filesystem expansion support and business backups."},
+    "create_pvc": {"label": "Create Missing PVC", "when_to_use": "Workload explicitly references a nonexistent PVC, and storage policy, capacity, and access modes have been confirmed.", "operator_note": "High risk; creation is only allowed with an approved StorageClass or template."},
+    "create_pv": {"label": "Create Static PV", "when_to_use": "Dynamic provisioning is unavailable, and the storage administrator has provided an approved backend path and binding information.", "operator_note": "High risk; it is strictly forbidden for the LLM to fabricate NFS, LUN or directory paths."},
+    "patch_workload_volume": {"label": "Fix Volume Reference", "when_to_use": "Evidence proves the Workload references the wrong PVC, volume or mount configuration.", "operator_note": "High risk; complete storage-chain evidence and an original-configuration rollback point are required."},
+    "patch_workload_runtime_security": {"label": "Fix Runtime Permissions", "when_to_use": "logs/events prove that mount directory ownership prevents the container from writing, and fsGroup approach is insufficient, requiring a controlled initContainer or a security context adjustment.", "operator_note": "High risk; must be confirmed step by step, allowing only bounded chown/chmod/mkdir permission-fix commands."},
+    "cordon_node": {"label": "Cordon Node", "when_to_use": "The node clearly has pressure,NotReady, hardware, or runtime faults, and new Pod scheduling must be stopped.", "operator_note": "Only new scheduling is stopped; the existing Pod; is not migrated automatically; this is usually followed by controlled eviction."},
+    "evict_pod": {"label": "Controlled eviction of Pod", "when_to_use": "needs to be migrated after node maintenance or cordoning, Pod, and the PDB allows the disruption.", "operator_note": "Carried out through the Eviction API honoring the PDB; high risk and requires human confirmation."},
+    "uncordon_node": {"label": "Restore Node Scheduling", "when_to_use": "node Ready, pressure conditions have recovered, and capacity and system components have been verified.", "operator_note": "Before restoring, confirm the fault is cleared to avoid workloads landing on the problem node again."},
+    "rollback_workload": {"label": "rollback Workload", "when_to_use": "The most recent release matches the incident timeline, and a verified stable image or template revision. ", "operator_note": "High risk; only roll back to a stable version that was actually observed."},
+    "patch_service": {"label": "Fix Service", "when_to_use": "selector, port, or targetPort and Ready Pod clearly mismatch.", "operator_note": "High risk; wrong changes create a traffic black hole, so save the original selector and port mapping first."},
+    "patch_service_account": {"label": "Fix ServiceAccount", "when_to_use": "Image pull failed and evidence confirms a missing enterprise-approved imagePullSecret binding.", "operator_note": "Only adding references to approved Secret is allowed; never read or modify the Secret plaintext."},
+    "create_configmap": {"label": "Restore ConfigMap", "when_to_use": "Workload referenced ConfigMap is missing, and the platform already has an operator-approved configuration template.", "operator_note": "High risk; do not let the LLM generate production configuration values on its own."},
+    "patch_pdb": {"label": "Fix PDB", "when_to_use": "PDB and the replica configuration form a release or eviction deadlock, and availability evidence is sufficient.", "operator_note": "High risk; during the change, continuously observe the available replicas and business SLO. "},
+    "db_restart_instance": {"label": "Restart Database Instance", "when_to_use": "Connection, role, backup, and business impact evidence is complete, and the fault clearly requires instance-level recovery.", "operator_note": "High risk; must go through the DBA executor; the LLM is not allowed to directly execute SQL or system commands."},
+    "db_kill_session": {"label": "Terminate Database Sessions", "when_to_use": "Evidence confirms a session is the direct root cause of lock waits, long transactions, or resource exhaustion.", "operator_note": "High risk; the session source,SQL summary, blocking chain, and business impact must be shown."},
+    "db_expand_storage": {"label": "Expand Database Storage", "when_to_use": "Tablespace or disk capacity is near its limit, and backup and storage policies have been confirmed.", "operator_note": "Normally irreversible; requires DBA/storage administrator confirmation."},
+    "db_failover": {"label": "Database Primary/Standby Failover", "when_to_use": "The primary is unavailable, or lag/errors have reached HA the HA runbook threshold, and the replica state satisfies takeover conditions.", "operator_note": "Extremely high risk; second confirmation and a business window/failback plan are required."},
+    "db_apply_parameter": {"label": "Adjust Database Parameters", "when_to_use": "Parameter configuration has been proven to be the root cause of lock, connection, memory, or replication problems.", "operator_note": "The original parameter snapshot must be saved and the change scope limited."},
+    "vm_restart_service": {"label": "Restart Host Service", "when_to_use": "A single OS service is faulty, and system resource and configuration evidence supports service-level recovery.", "operator_note": "Restart the specified service through a controlled executor; arbitrary shell. "},
+    "vm_reboot": {"label": "Restart Virtual Machine", "when_to_use": "The host is unreachable, or a kernel/driver/or system-level fault exists, and there is business redundancy or a maintenance window.", "operator_note": "High risk; the snapshot, console,HA and impact scope must be confirmed."},
+    "vm_expand_disk": {"label": "Expand Virtual Machine Disk", "when_to_use": "Filesystem capacity risk is clear, and snapshot, disk, and partition expansion steps have been confirmed.", "operator_note": "Normally irreversible; confirm the filesystem expansion command is run by an approved executor."},
+    "vm_run_approved_script": {"label": "Run Approved Host Script", "when_to_use": "The enterprise script catalog already contains the matching script, and evidence and trigger conditions are fully satisfied.", "operator_note": "Skill only references the script ID, and does not store the script body."},
+    "vm_snapshot": {"label": "Create Virtual Machine Snapshot", "when_to_use": "A rollback point is needed before a high-risk host change.", "operator_note": "Snapshots are not long-term backups; set a cleanup window."},
+    "middleware_rebalance": {"label": "Middleware Rebalance", "when_to_use": "Kafka/queue/cache shards have skew, backlog, or node anomalies.", "operator_note": "Client impact and the rollback strategy must be confirmed."},
+    "storage_expand_volume": {"label": "Expand Enterprise Storage Volume", "when_to_use": "Storage pool capacity, volume capacity, and business utilization evidence support expansion.", "operator_note": "Requires the storage platform executor and capacity approval."},
+    "network_apply_policy": {"label": "Adjust Network Policy", "when_to_use": "Path and hit-count evidence proves the ACL/security policy is the direct root cause.", "operator_note": "High risk; only structured policy diffs are submitted, and affected subnets, business services, and rollback snapshots must be shown."},
+    "network_switch_route": {"label": "Switch Network Route", "when_to_use": "The current path is faulty, and the backup path, next hop, and convergence conditions have all been verified.", "operator_note": "High risk; bidirectional paths, asymmetric routing, and the blast radius must be evaluated."},
+    "network_update_load_balancer": {"label": "Adjust Load Balancer / DNS", "when_to_use": "Health check, member pool, or resolution evidence proves the ingress configuration is faulty.", "operator_note": "High risk; the listener, member, weight,TTL and original configuration snapshots must be retained."},
+    "network_restore_interface": {"label": "Restore Interface / Link", "when_to_use": "Interface state, error counters,VLAN or link aggregation evidence confirms a configuration fault.", "operator_note": "High risk; redundant links and the device out-of-band management channel must be confirmed."},
+    "infra_run_approved_action": {"label": "Run Infrastructure Approved Action", "when_to_use": "The resource type is connected to an external executor but has not yet been broken out into a dedicated action.", "operator_note": "The executor must return an audit ID, result, and rollback hints."},
 }
 
 
@@ -262,24 +262,24 @@ EXPERT_PROBES = {
 
 
 def _infer_expert_probe(text: str) -> str:
-    """把 AI 的自然语言步骤绑定到平台真实可执行的只读探针。"""
+    """Map AI natural-language steps to the platform's real executable read-only probes."""
     lowered = str(text or "").lower()
     mappings = [
-        (("previous", "上一次", "退出日志", "laststate"), "previous_logs"),
-        (("log", "日志", "错误栈", "error", "warning", "warn"), "current_logs"),
-        (("event", "事件", "failedscheduling", "failedmount"), "events"),
-        (("pvc", "pv", "storageclass", "csi", "存储", "挂载"), "storage_chain"),
-        (("service", "endpoint", "selector", "流量入口"), "service_endpoints"),
-        (("networkpolicy", "网络策略"), "network_policy"),
-        (("dns", "域名解析"), "dns"),
-        (("node", "节点", "diskpressure", "memorypressure"), "node_conditions"),
+        (("previous", "previous run", "exit logs", "laststate"), "previous_logs"),
+        (("log", "logs", "error stack", "error", "warning", "warn"), "current_logs"),
+        (("event", "events", "failedscheduling", "failedmount"), "events"),
+        (("pvc", "pv", "storageclass", "csi", "storage", "mount"), "storage_chain"),
+        (("service", "endpoint", "selector", "traffic ingress"), "service_endpoints"),
+        (("networkpolicy", "network policy"), "network_policy"),
+        (("dns", "DNS resolution"), "dns"),
+        (("node", "node", "diskpressure", "memorypressure"), "node_conditions"),
         (("pdb", "disruption"), "pdb_state"),
-        (("quota", "limitrange", "配额"), "quota"),
-        (("rollout", "revision", "近期变更", "镜像版本", "回滚"), "recent_changes"),
-        (("hpa", "扩缩容"), "hpa"),
-        (("cmdb", "依赖", "调用链", "kafka"), "dependency_topology"),
-        (("registry", "imagepull", "镜像仓库", "拉取"), "registry_connectivity"),
-        (("workload", "deployment", "statefulset", "daemonset", "模板", "配置"), "workload_spec"),
+        (("quota", "limitrange", "quota"), "quota"),
+        (("rollout", "revision", "recent changes", "image version", "rollback"), "recent_changes"),
+        (("hpa", "scaling"), "hpa"),
+        (("cmdb", "dependency", "call chain", "kafka"), "dependency_topology"),
+        (("registry", "imagepull", "image registry", "pull"), "registry_connectivity"),
+        (("workload", "deployment", "statefulset", "daemonset", "template", "configuration"), "workload_spec"),
     ]
     for terms, probe in mappings:
         if any(term in lowered for term in terms):
@@ -288,31 +288,31 @@ def _infer_expert_probe(text: str) -> str:
 
 
 def expert_steps_from_diagnosis(diagnosis: dict) -> list[dict[str, Any]]:
-    """将本次 LLM 诊断转成可执行、可审计且绑定真实探针的差异化步骤。"""
+    """Convert this LLM diagnosis into differentiated steps that are executable, auditable, and bound to real probes."""
     steps: list[dict[str, Any]] = []
     for index, raw in enumerate((diagnosis.get("immediate_actions") or [])[:10], start=1):
         if isinstance(raw, dict):
-            title = str(raw.get("title") or raw.get("step") or raw.get("action") or f"专家步骤 {index}").strip()
+            title = str(raw.get("title") or raw.get("step") or raw.get("action") or f"Expert step {index}").strip()
             description = str(raw.get("description") or raw.get("detail") or raw.get("purpose") or title).strip()
             requested_probe = str(raw.get("probe") or "").strip()
             probe = requested_probe if requested_probe in EXPERT_PROBES else _infer_expert_probe(f"{title} {description}")
-            decision_rule = str(raw.get("decision_rule") or raw.get("decision") or "根据该步骤返回的真实证据决定下一分支。").strip()
-            on_match = str(raw.get("on_match") or raw.get("action_if_matched") or raw.get("next_if_true") or "进入证据支持的最小变更候选。").strip()
-            on_miss = str(raw.get("on_miss") or raw.get("action_if_not_matched") or raw.get("next_if_false") or "排除该分支并检查下一候选根因。").strip()
+            decision_rule = str(raw.get("decision_rule") or raw.get("decision") or "Decide the next branch based on the real evidence returned by this step.").strip()
+            on_match = str(raw.get("on_match") or raw.get("action_if_matched") or raw.get("next_if_true") or "Proceed to the evidence-supported minimal change candidate.").strip()
+            on_miss = str(raw.get("on_miss") or raw.get("action_if_not_matched") or raw.get("next_if_false") or "Rule out this branch and check the next candidate root cause.").strip()
             expected = raw.get("expected_evidence") or raw.get("evidence") or []
         else:
             text = str(raw or "").strip()
             if not text:
                 continue
-            title, _, detail = text.partition("：")
+            title, _, detail = text.partition(": ")
             if not detail:
                 title, _, detail = text.partition(":")
-            title = title.strip() or f"专家步骤 {index}"
+            title = title.strip() or f"Expert step {index}"
             description = detail.strip() or text
             probe = _infer_expert_probe(text)
-            decision_rule = "根据该步骤返回的真实证据决定下一分支。"
-            on_match = "进入证据支持的最小变更候选。"
-            on_miss = "排除该分支并检查下一候选根因。"
+            decision_rule = "Decide the next branch based on the real evidence returned by this step."
+            on_match = "Proceed to the evidence-supported minimal change candidate."
+            on_miss = "Rule out this branch and check the next candidate root cause."
             expected = []
         if not title:
             continue
@@ -347,13 +347,13 @@ def expert_steps_from_diagnosis(diagnosis: dict) -> list[dict[str, Any]]:
 RUNBOOKS: dict[str, dict[str, Any]] = {
     "oom": {
         "title": "OOM / memory pressure recovery",
-        "terms": ("oomkilled", "out of memory", "exit code 137", "内存溢出", "内存不足"),
+        "terms": ("oomkilled", "out of memory", "exit code 137", "out of memory", "insufficient memory"),
         "diagnostics": ("previous_logs", "workload_spec", "pod_metrics", "node_pressure"),
         "success": ("pod_ready", "restart_count_stable", "oom_absent"),
     },
     "probe": {
         "title": "Probe and slow-start recovery",
-        "terms": ("liveness", "readiness", "startup probe", "probe failed", "connection refused", "context deadline exceeded", "探针"),
+        "terms": ("liveness", "readiness", "startup probe", "probe failed", "connection refused", "context deadline exceeded", "Probe"),
         "diagnostics": ("current_logs", "previous_logs", "workload_spec", "service_endpoints"),
         "success": ("pod_ready", "endpoint_ready", "probe_failures_absent"),
     },
@@ -369,7 +369,7 @@ RUNBOOKS: dict[str, dict[str, Any]] = {
             "failed to create lock file", "unable to create lock file",
             "failed to open pid file", "failed to create wal",
             "failed to create temporary file", "data directory is not writable",
-            "权限不足", "目录权限", "无法创建目录",
+            "permission denied", "directory permissions", "cannot create directory",
         ),
         "diagnostics": ("previous_logs", "storage_chain", "workload_spec", "pod_security_context"),
         "success": ("mount_events_absent", "pod_ready", "write_errors_absent"),
@@ -377,7 +377,7 @@ RUNBOOKS: dict[str, dict[str, Any]] = {
     "storage_mount": {
         "title": "PVC / mount recovery",
         "terms": (
-            "failedmount", "failedattachvolume", "mountvolume", "persistentvolumeclaim", "pvc", "挂载失败",
+            "failedmount", "failedattachvolume", "mountvolume", "persistentvolumeclaim", "pvc", "mount failure",
             "unbound immediate persistentvolumeclaims", "no persistent volumes available", "volume binding",
         ),
         "diagnostics": ("storage_chain", "events", "node_storage", "csi_status"),
@@ -385,7 +385,7 @@ RUNBOOKS: dict[str, dict[str, Any]] = {
     },
     "image_auth": {
         "title": "Image registry authentication recovery",
-        "terms": ("imagepullbackoff", "errimagepull", "unauthorized", "authentication required", "pull access denied", "镜像拉取"),
+        "terms": ("imagepullbackoff", "errimagepull", "unauthorized", "authentication required", "pull access denied", "image pull"),
         "diagnostics": ("events", "workload_spec", "image_pull_secrets", "registry_connectivity"),
         "success": ("image_pulled", "pod_ready"),
     },
@@ -394,86 +394,86 @@ RUNBOOKS: dict[str, dict[str, Any]] = {
         "terms": (
             "exec format error", "standard_init_linux.go", "cannot execute binary file",
             "no matching manifest for linux/amd64", "no matching manifest for linux/arm64",
-            "image architecture", "platform mismatch", "镜像架构", "架构不匹配", "amd64", "arm64",
+            "image architecture", "platform mismatch", "image architecture", "architecture mismatch", "amd64", "arm64",
         ),
         "diagnostics": ("events", "previous_logs", "workload_spec", "node_labels", "recent_changes", "registry_connectivity"),
         "success": ("image_platform_matches_node", "pod_ready", "restart_count_stable"),
     },
     "config_missing": {
         "title": "Missing ConfigMap / configuration reference recovery",
-        "terms": ("configmap", "not found", "couldn't find key", "optional: false", "configmap not found", "配置不存在", "配置缺失"),
+        "terms": ("configmap", "not found", "couldn't find key", "optional: false", "configmap not found", "configuration not found", "missing configuration"),
         "diagnostics": ("events", "workload_spec", "recent_changes"),
         "success": ("config_ref_exists", "pod_ready", "restart_count_stable"),
     },
     "scheduling_capacity": {
         "title": "Scheduling and capacity recovery",
-        "terms": ("failedscheduling", "insufficient cpu", "insufficient memory", "unschedulable", "无法调度", "资源不足"),
+        "terms": ("failedscheduling", "insufficient cpu", "insufficient memory", "unschedulable", "unschedulable", "insufficient resources"),
         "diagnostics": ("events", "scheduler_constraints", "node_capacity", "quota", "pvc_binding"),
         "success": ("pod_scheduled", "pod_ready"),
     },
     "scheduling_constraints": {
         "title": "Affinity, taint and topology recovery",
-        "terms": ("taint", "toleration", "node affinity", "pod affinity", "topology spread", "亲和性", "污点"),
+        "terms": ("taint", "toleration", "node affinity", "pod affinity", "topology spread", "affinity", "taint"),
         "diagnostics": ("scheduler_constraints", "node_labels", "events", "workload_spec"),
         "success": ("pod_scheduled", "constraint_satisfied"),
     },
     "network_service": {
         "title": "Service discovery and endpoint recovery",
-        "terms": ("no endpoints", "connection refused", "no route to host", "service unavailable", "endpoint", "服务发现"),
+        "terms": ("no endpoints", "connection refused", "no route to host", "service unavailable", "endpoint", "service discovery"),
         "diagnostics": ("service_endpoints", "dns", "network_policy", "mesh_routes", "dependency_topology"),
         "success": ("endpoint_ready", "dependency_reachable", "error_rate_recovered"),
     },
     "dns_cni": {
         "title": "DNS / CNI recovery",
-        "terms": ("dns", "coredns", "cni", "networkplugin", "failedcreatepodsandbox", "i/o timeout", "解析失败"),
+        "terms": ("dns", "coredns", "cni", "networkplugin", "failedcreatepodsandbox", "i/o timeout", "resolution failure"),
         "diagnostics": ("dns", "cni_events", "node_conditions", "network_policy"),
         "success": ("dns_resolves", "pod_sandbox_ready", "pod_ready"),
     },
     "cpu_saturation": {
         "title": "CPU saturation recovery",
-        "terms": ("highcpu", "high cpu", "cpu usage", "cpu thrott", "高 cpu", "高cpu"),
+        "terms": ("highcpu", "high cpu", "cpu usage", "cpu thrott", "high cpu", "highcpu"),
         "diagnostics": ("pod_metrics", "hpa", "workload_spec", "traffic_baseline", "dependency_latency"),
         "success": ("cpu_below_threshold", "latency_recovered", "error_rate_recovered"),
     },
     "node_pressure": {
         "title": "Node pressure containment",
-        "terms": ("diskpressure", "memorypressure", "pidpressure", "notready", "node pressure", "节点压力"),
+        "terms": ("diskpressure", "memorypressure", "pidpressure", "notready", "node pressure", "node pressure"),
         "diagnostics": ("node_conditions", "node_capacity", "system_pods", "events"),
         "success": ("node_condition_recovered", "workloads_rescheduled"),
     },
     "crash_unknown": {
         "title": "CrashLoop evidence deep dive",
-        "terms": ("crashloopbackoff", "back-off restarting", "crashloop", "反复重启", "容器崩溃"),
+        "terms": ("crashloopbackoff", "back-off restarting", "crashloop", "repeated restarts", "container crash"),
         "diagnostics": ("current_logs", "previous_logs", "events", "workload_spec", "recent_changes", "dependency_topology"),
         "success": ("pod_ready", "restart_count_stable", "events_no_new_backoff"),
     },
     "rollout_regression": {
         "title": "Recent rollout regression recovery",
-        "terms": ("progressdeadlineexceeded", "rollout", "revision", "new replicaset", "发布后", "变更后"),
+        "terms": ("progressdeadlineexceeded", "rollout", "revision", "new replicaset", "after a release", "after a change"),
         "diagnostics": ("recent_changes", "workload_spec", "previous_logs", "events", "dependency_topology"),
         "success": ("rollout_complete", "pod_ready", "restart_count_stable", "events_no_new_backoff"),
     },
     "service_selector": {
         "title": "Service selector / EndpointSlice repair",
-        "terms": ("no endpoints", "endpointslice", "selector mismatch", "503 service unavailable", "服务无端点"),
+        "terms": ("no endpoints", "endpointslice", "selector mismatch", "503 service unavailable", "service has no endpoints"),
         "diagnostics": ("service_endpoints", "workload_spec", "network_policy", "dependency_topology"),
         "success": ("endpoint_ready", "dependency_reachable", "error_rate_recovered"),
     },
     "pdb_deadlock": {
         "title": "PDB and rollout deadlock recovery",
-        "terms": ("disruptionbudget", "pdb", "cannot evict pod", "too many unavailable", "驱逐失败"),
+        "terms": ("disruptionbudget", "pdb", "cannot evict pod", "too many unavailable", "eviction failed"),
         "diagnostics": ("pdb_state", "workload_spec", "events", "node_conditions"),
         "success": ("eviction_allowed", "rollout_complete", "replica_budget_safe"),
     },
     "quota_limit": {
         "title": "Quota / LimitRange admission recovery",
-        "terms": ("exceeded quota", "resourcequota", "limitrange", "forbidden: exceeded", "配额不足"),
+        "terms": ("exceeded quota", "resourcequota", "limitrange", "forbidden: exceeded", "insufficient quota"),
         "diagnostics": ("quota", "workload_spec", "node_capacity", "events"),
         "success": ("admission_allowed", "pod_scheduled", "pod_ready"),
     },
     "certificate_expiry": {
         "title": "Certificate and webhook trust recovery",
-        "terms": ("x509", "certificate has expired", "tls handshake", "webhook", "证书过期"),
+        "terms": ("x509", "certificate has expired", "tls handshake", "webhook", "certificate expired"),
         "diagnostics": ("current_logs", "events", "certificate_chain", "webhook_status", "dependency_topology"),
         "success": ("tls_handshake_ok", "webhook_available", "error_rate_recovered"),
     },
@@ -726,7 +726,7 @@ def _container_patch_base(container_name: str, container: dict) -> dict[str, Any
 
 
 def _startup_probe_patch(container: dict) -> dict[str, Any]:
-    """基于现有探针生成合法 startupProbe，避免提交缺少处理器的无效 patch。"""
+    """Based on the existing probe, generate a valid startupProbe, to avoid submitting an invalid patch with no handler. patch. """
     handler_keys = ("httpGet", "tcpSocket", "exec", "grpc")
     source = (
         container.get("startupProbe")
@@ -765,7 +765,7 @@ def _memory_growth(value: str | None) -> str:
     original = float(match.group(1))
     unit = match.group(2)
     amount = original * float(os.getenv("AUTO_OPS_MEMORY_GROWTH_FACTOR", "1.5"))
-    # 小规格容器只乘 1.5 往往仍然不够，至少增加 256Mi，避免反复提交无效 patch。
+    # For small containers, multiplying by only 1.5 is often still not enough; increase by at least 256Mi, to avoid repeatedly submitting invalid patch.
     if unit.lower() == "mi":
         amount = max(amount, original + float(os.getenv("AUTO_OPS_MIN_MEMORY_BUMP_MI", "256")))
     if unit.lower() == "gi":
@@ -796,7 +796,7 @@ def _log_unavailable_evidence(context: dict) -> bool:
 
 
 def _template_blocker_evidence(context: dict) -> bool:
-    """重建 Pod 前先排除重启无法修好的模板/外部阻断类证据。"""
+    """Recreate the Pod only after first ruling out restart-unfixable template/external blocker evidence."""
     text = _flatten_text(
         context.get("events"),
         context.get("storage"),
@@ -1154,7 +1154,7 @@ def _approved_image_replacement(namespace: str, workload_type: str, workload_nam
     """Return an operator-approved replacement image for image/platform faults.
 
     The LLM may identify the failure mode, but image replacement must come from
-    release history or an explicit platform mapping.  Supported env shape:
+    release history or an explicit platform mapping. Supported env shape:
 
     AUTO_OPS_IMAGE_REPLACEMENTS_JSON='{
       "registry/app:arm64": "registry/app:amd64",
@@ -1227,7 +1227,7 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
             changes.append({
                 "type": "create_pvc", "namespace": namespace, "pvc_name": pvc_name,
                 "manifest": _pvc_manifest(namespace, pvc_name, issue),
-                "reason": "Kubernetes API 已确认 Pod 引用的 PVC 不存在；创建受存储策略约束的 PVC，并等待动态供卷后验证 Pod。",
+                "reason": "Kubernetes API has confirmed that the Pod referenced PVC does not exist; create a storage-policy-constrained PVC, and wait for dynamic provisioning before verifying the Pod. ",
                 "runbook_id": runbook_id, **ACTION_CATALOG["create_pvc"],
             })
         elif pvc_name and phase in {"pending", "lost"}:
@@ -1236,7 +1236,7 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
                 changes.append({
                     "type": "create_pv", "namespace": namespace, "pvc_name": pvc_name,
                     "manifest": pv_manifest,
-                    "reason": "Kubernetes API 已确认 PVC 未绑定，且平台配置了批准的静态存储模板；创建预绑定 PV 并验证 PVC=Bound。",
+                    "reason": "Kubernetes API has confirmed that the PVC is not bound, and the platform has an approved static storage template configured; create a pre-bound PV and verify PVC=Bound. ",
                     "runbook_id": runbook_id, **ACTION_CATALOG["create_pv"],
                 })
 
@@ -1250,17 +1250,17 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
                     "requests": {"cpu": requests.get("cpu") or "100m", "memory": requests.get("memory") or "256Mi"},
                     "limits": {"cpu": limits.get("cpu") or "1", "memory": _memory_growth(limits.get("memory"))},
                 },
-            }]}}}}, "OOM 证据达到执行阈值：提高内存上限并保留 CPU 约束，滚动后验证 OOM 是否消失。")
+            }]}}}}, "OOM evidence reached the execution threshold: raise the memory limit and keep the CPU constraint, then verify after the rollout whether OOM disappears.")
         elif runbook_id == "probe" and container_name:
             workload_patch({"spec": {"template": {"spec": {"containers": [{
                 **_container_patch_base(container_name, container), **_startup_probe_patch(container)
-            }]}}}}, "探针/慢启动证据达到执行阈值：增加 startupProbe 容错窗口并验证 Endpoint Ready。")
+            }]}}}}, "Probe/slow-start evidence reached the execution threshold: increase the startupProbe toleration window and verify Endpoint Ready. ")
         elif runbook_id == "storage_permission":
-            # 权限错误的正确修复可能位于错误的 initContainer、readOnly 挂载、
-            # 镜像用户、CSI/NFS 后端或应用路径。确定性引擎只确认根因类别，
-            # 具体动作必须由实时证据 + 匹配 Skill 生成，不能固定套 fsGroup。
+            # The correct fix for a permission error may be a wrong initContainer, readOnly , the
+            # mount, the image user,CSI/NFS backend, or the application path. The deterministic engine only confirms the root-cause category,
+            # the concrete action must come from live evidence + a matching Skill to generate it; never blanket-apply fsGroup.
             changes = []
-            evidence_gap = "需要动态 Skill 比较失败路径、运行用户、挂载、Workload 模板和存储后端后生成实际变更。"
+            evidence_gap = "A dynamic Skill is needed to compare the failed path, runtime user, mounts,Workload template, and storage backend to generate the actual change."
         elif runbook_id == "storage_mount" and not changes:
             issue = _first_storage_issue(context)
             issue_text = _flatten_text(issue)
@@ -1269,7 +1269,7 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
                 changes.append({
                     "type": "create_pvc", "namespace": namespace, "pvc_name": pvc_name,
                     "manifest": _pvc_manifest(namespace, pvc_name, issue),
-                    "reason": "Pod 引用了不存在的 PVC；先创建受策略约束的 PVC，再等待存储插件动态供卷并验证 Pod 挂载。",
+                    "reason": "Pod references a nonexistent PVC; first create the policy-constrained PVC, then wait for the storage plugin to provision dynamically and verify the Pod mount.",
                     "runbook_id": runbook_id, **ACTION_CATALOG["create_pvc"],
                 })
             elif pvc_name and str(issue.get("pvc_phase") or issue.get("phase") or "").lower() in {"pending", "lost"}:
@@ -1278,7 +1278,7 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
                     changes.append({
                         "type": "create_pv", "namespace": namespace, "pvc_name": pvc_name,
                         "manifest": pv_manifest,
-                        "reason": "PVC 已存在但未绑定 PV，且平台已配置静态 PV 模板；创建预绑定 PV 让 PVC 收敛到 Bound。",
+                        "reason": "PVC already exists but is not bound to a PV, and the platform has a static PV template; create a pre-bound PV so that the PVC converges to Bound. ",
                         "runbook_id": runbook_id, **ACTION_CATALOG["create_pv"],
                     })
         elif runbook_id == "image_auth" and container_name:
@@ -1288,20 +1288,20 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
                     "type": "rollback_workload", "namespace": namespace, "workload_type": workload_type,
                     "workload_name": workload_name,
                     "patch": {"spec": {"template": {"spec": {"containers": [{"name": container_name, "image": replacement_image}]}}}},
-                    "reason": "镜像拉取失败且命中批准镜像替换映射；优先替换到稳定镜像，再验证 Pod 是否完成拉取和启动。",
+                    "reason": "Image pull failed and matched the approved image replacement mapping; replace with the stable image first, then verify whether the Pod has finished pulling and starting.",
                     "runbook_id": runbook_id, **ACTION_CATALOG["rollback_workload"],
                 })
             secret_name = os.getenv("DEFAULT_IMAGE_PULL_SECRET", "").strip()
             if secret_name and not changes:
                 workload_patch({"spec": {"template": {"spec": {"imagePullSecrets": [{"name": secret_name}]}}}},
-                               f"镜像鉴权证据明确：注入平台预配置 imagePullSecret {secret_name}。")
+                               f"Image authentication evidence is clear: inject the platform pre-configured imagePullSecret {secret_name}. ")
                 service_account = _workload_service_account(context)
                 if service_account:
                     changes.append({
                         "type": "patch_service_account", "namespace": namespace, "service_account": service_account,
                         "image_pull_secret": secret_name,
                         "patch": {"imagePullSecrets": [{"name": secret_name}]},
-                        "reason": f"将平台批准的镜像凭据 {secret_name} 绑定到 ServiceAccount/{service_account}，后续同账号 Pod 也可拉取镜像。",
+                        "reason": f"Bind the platform-approved image credential {secret_name} to ServiceAccount/{service_account}, ; afterwards, a Pod under the same account can also pull images.",
                         "runbook_id": runbook_id, **ACTION_CATALOG["patch_service_account"],
                     })
         elif runbook_id == "image_architecture" and container_name:
@@ -1316,7 +1316,7 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
                     "type": "rollback_workload", "namespace": namespace, "workload_type": workload_type,
                     "workload_name": workload_name,
                     "patch": {"spec": {"template": {"spec": {"containers": [{"name": container_name, "image": previous_image}]}}}},
-                    "reason": "证据显示镜像架构或运行时平台与节点不匹配；回滚/替换到发布历史或批准映射中的稳定镜像并验证平台架构匹配。",
+                    "reason": "Evidence shows the image architecture or runtime platform mismatches the node; roll back/replace with a stable image from release history or the approved mapping, and verify the platform architecture matches.",
                     "runbook_id": runbook_id, **ACTION_CATALOG["rollback_workload"],
                 })
         elif runbook_id == "config_missing":
@@ -1326,7 +1326,7 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
                 changes.append({
                     "type": "create_configmap", "namespace": namespace, "configmap_name": configmap_name,
                     "manifest": manifest,
-                    "reason": f"Kubernetes 事件确认 ConfigMap/{configmap_name} 缺失，且平台存在批准模板；恢复配置后验证 Pod Ready。",
+                    "reason": f"Kubernetes events confirm ConfigMap/{configmap_name} is missing and the platform has an approved template; after restoring the configuration, verify Pod Ready. ",
                     "runbook_id": runbook_id, **ACTION_CATALOG["create_configmap"],
                 })
         elif runbook_id == "cpu_saturation":
@@ -1335,7 +1335,7 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
                 "type": "scale_out", "namespace": namespace, "workload_type": workload_type,
                 "workload_name": workload_name, "replicas": min(current + 1, int(os.getenv("MAX_PATCH_REPLICAS", "20"))),
                 "patch": {"spec": {"replicas": min(current + 1, int(os.getenv("MAX_PATCH_REPLICAS", "20")))}},
-                "reason": "CPU 饱和证据达到执行阈值：先扩一副本恢复容量，再验证延迟、错误率和 HPA。",
+                "reason": "CPU saturation evidence reached the execution threshold: add one replica first to restore capacity, then verify latency, error rate, and HPA. ",
                 "runbook_id": runbook_id, **ACTION_CATALOG["scale_out"],
             })
         elif runbook_id == "rollout_regression" and container_name:
@@ -1349,7 +1349,7 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
                     "type": "rollback_workload", "namespace": namespace, "workload_type": workload_type,
                     "workload_name": workload_name,
                     "patch": {"spec": {"template": {"spec": {"containers": [{"name": container_name, "image": previous_image}]}}}},
-                    "reason": "近期发布与故障时间线强相关，回滚到证据中记录的上一不可变镜像并验证业务 SLI。",
+                    "reason": "The recent release strongly correlates with the incident timeline; roll back to the previous immutable image recorded in the evidence and verify business SLI. ",
                     "runbook_id": runbook_id, **ACTION_CATALOG["rollback_workload"],
                 })
         elif runbook_id == "service_selector":
@@ -1360,7 +1360,7 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
                 changes.append({
                     "type": "patch_service", "namespace": namespace, "service_name": service_name,
                     "selector": selector, "patch": {"spec": {"selector": selector}},
-                    "reason": "Service selector 与健康 Workload 标签不一致的证据已确认。",
+                    "reason": "Service selector is inconsistent with the healthy Workload labels; the evidence has been confirmed.",
                     "runbook_id": runbook_id, **ACTION_CATALOG["patch_service"],
                 })
         elif runbook_id == "pdb_deadlock":
@@ -1369,7 +1369,7 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
                 changes.append({
                     "type": "patch_pdb", "namespace": namespace, "pdb_name": pdb.get("name"),
                     "patch": {"spec": {"maxUnavailable": pdb.get("recommended_max_unavailable")}},
-                    "reason": "PDB 与副本数形成驱逐死锁，候选值已通过可用副本预算计算。",
+                    "reason": "PDB and the replica count form an eviction deadlock; the candidate value was computed from the available-replica budget.",
                     "runbook_id": runbook_id, **ACTION_CATALOG["patch_pdb"],
                 })
     if primary and confidence >= 0.72 and not changes and runbook_id == "node_pressure":
@@ -1377,7 +1377,7 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
         if node_name:
             changes.append({
                 "type": "cordon_node", "node_name": node_name, "patch": {"spec": {"unschedulable": True}},
-                "reason": "节点压力证据较强：先隔离节点避免新 Pod 调度；该动作必须人工审批。",
+                "reason": "Node pressure evidence is strong: cordon the node first to prevent new Pod scheduling; this action requires manual approval.",
                 "runbook_id": runbook_id, **ACTION_CATALOG["cordon_node"],
             })
     diagnostic_recreate_needed = (
@@ -1393,10 +1393,10 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
             "type": "recreate_pod", "namespace": namespace, "pod_name": pod_name,
             "workload_type": workload_type, "workload_name": workload_name,
             "reason": (
-                "日志探针不可用且未发现 PVC/镜像/ConfigMap/调度等模板级阻断；"
-                "先诊断性重建单个受控制器管理的异常 Pod，随后重新采集 current/previous logs、Events 和 Ready 状态。"
+                "The log probe is unavailable and none of the template-level blockers such as PVC/image/ConfigMap/scheduling, or similar template-level blockers, was detected;"
+                "perform a diagnostic recreation of the single controller-managed unhealthy Pod, , then re-collect the current/previous logs, Events and Ready state."
                 if diagnostic_recreate_needed else
-                "已完成根因取证但未发现模板级安全 patch；重建单个受控制器管理的异常 Pod 以排除节点/沙箱瞬态故障。"
+                "Root-cause forensics are complete but no template-level safe patch; ; recreate the single controller-managed unhealthy Pod to rule out node/sandbox transient faults."
             ),
             "runbook_id": runbook_id, **ACTION_CATALOG["recreate_pod"],
         })
@@ -1407,10 +1407,10 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
         for probe in diagnostics
     ]
     evidence_gap = (
-        "需要动态 Skill 比较失败路径、运行用户、挂载、Workload 模板和存储后端后生成实际变更。"
+        "A dynamic Skill is needed to compare the failed path, runtime user, mounts,Workload template, and storage backend to generate the actual change."
         if runbook_id == "storage_permission" and not changes
         else "" if changes
-        else "缺少足够强的根因证据、目标 Workload 状态或可回滚 patch 证据，尚不能证明直接修改模板比继续诊断更安全。"
+        else "There is not strong enough root-cause evidence, target Workload state, or rollback patch evidence to prove that directly modifying the template is safer than continuing diagnosis."
     )
     if not changes and runbook_id == "storage_mount":
         issue = _first_storage_issue(context)
@@ -1423,27 +1423,27 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
             }
             if not explicitly_static:
                 evidence_gap = (
-                    f"PVC {namespace}/{pvc_name} 的 provisioner={provisioner or '未确认'}；"
-                    "必须先确认 StorageClass 供给模式。动态模式应修复 CSI controller/node、容量或拓扑，"
-                    "禁止在证据不完整时创建竞争性的静态 PV。"
+                    f"PVC {namespace}/{pvc_name} 's provisioner={provisioner or 'unconfirmed'}; "
+                    "first confirm the StorageClass provisioning mode. In dynamic mode, fix CSI controller/node, , capacity, or topology;"
+                    "with incomplete evidence, it is forbidden to create a competing static PV. "
                 )
             else:
                 evidence_gap = (
-                    f"PVC {namespace}/{pvc_name} 未绑定到 PV，但平台没有对应 StorageClass 的 "
-                    "AUTO_OPS_STATIC_PV_TEMPLATES_JSON/AUTO_OPS_STATIC_PV_TEMPLATE_JSON/NFS 批准参数，"
-                    "或本地路径没有满足集群 allowlist、目标节点与目录存在性条件，因此不能安全创建静态 PV。"
+                    f"PVC {namespace}/{pvc_name} is not bound to a PV, but the platform has not configured the StorageClass 's "
+                    "AUTO_OPS_STATIC_PV_TEMPLATES_JSON/AUTO_OPS_STATIC_PV_TEMPLATE_JSON/NFS approved parameters,"
+                    "or the local path does not satisfy the cluster allowlist, , target node, and directory existence conditions, so it is not safe to create a static PV. "
                 )
     if not changes and runbook_id == "config_missing":
         configmap_name = _extract_missing_configmap(context)
         if configmap_name:
             evidence_gap = (
-                f"ConfigMap {namespace}/{configmap_name} 缺失已被事件命中，但平台没有配置 "
-                "AUTO_OPS_CONFIGMAP_TEMPLATES_JSON 中对应模板；请先录入批准配置模板，再执行恢复。"
+                f"ConfigMap {namespace}/{configmap_name} missing has been matched by events, but the platform has no configured "
+                "AUTO_OPS_CONFIGMAP_TEMPLATES_JSON template for it; record an approved configuration template first, then perform the recovery."
             )
     if not changes and runbook_id == "image_architecture":
         evidence_gap = (
-            "已命中镜像架构/运行时平台不匹配证据，但没有读取到上一稳定镜像或批准镜像映射。"
-            "请在发布治理中保留 revision/image digest，或在知识库/Skill 中登记该应用的 amd64/arm64 镜像对应关系。"
+            "Matched image architecture/runtime platform mismatch evidence, but no previous stable image or approved image mapping was read."
+            "Please retain the revision/image digest, in release governance, or in the knowledge base/Skill , register the application's amd64/arm64 image mapping."
         )
     return {
         "engine": "EvidenceRunbookEngine/v1",
@@ -1458,9 +1458,9 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
         "decision": "ready_for_approval" if changes else "evidence_collection_required",
         "evidence_gap": evidence_gap,
         "reason": (
-            "存在达到证据阈值且通过动作白名单的修复候选。"
+            "There are remediation candidates that meet the evidence threshold and pass the action allowlist."
             if changes else
-            "当前证据不足以证明某个变更优于其他方案；先执行诊断探针，完成后自动重规划。"
+            "Current evidence is insufficient to prove that any single change is better than the alternatives; run the diagnostic probes first, and re-planning will happen automatically afterwards."
         ),
         "success_criteria": list((primary or {}).get("success_criteria") or ["pod_ready", "business_probe_ok"]),
         "action_catalog": action_catalog_payload(),
@@ -1469,38 +1469,38 @@ def build_remediation_plan(alert: dict, diagnosis: dict, context: dict) -> dict[
 
 def diagnostic_title(probe: str) -> str:
     return {
-        "current_logs": "读取当前容器日志", "previous_logs": "读取上一次退出日志", "events": "分析 Kubernetes Events",
-        "workload_spec": "核对 Workload 模板", "pod_metrics": "检查 Pod 资源指标", "node_pressure": "检查节点压力",
-        "node_conditions": "检查节点健康条件", "node_capacity": "核对节点容量", "system_pods": "检查节点系统组件",
-        "service_endpoints": "核对 Service 与 Endpoint", "dns": "验证 DNS 解析链路", "network_policy": "分析 NetworkPolicy",
-        "mesh_routes": "检查 Service Mesh 路由", "dependency_topology": "追踪 CMDB 依赖链", "storage_chain": "检查 PVC/PV/StorageClass",
-        "node_storage": "检查节点与 CSI 存储", "csi_status": "检查 CSI 组件状态", "pod_security_context": "核对运行用户与卷权限",
-        "image_pull_secrets": "核对镜像凭据引用", "registry_connectivity": "验证镜像仓库连通性", "scheduler_constraints": "分析调度约束",
-        "node_labels": "核对节点标签", "quota": "检查 ResourceQuota", "pvc_binding": "检查 PVC 绑定", "hpa": "检查 HPA 状态",
-        "traffic_baseline": "比对流量基线", "dependency_latency": "分析依赖延迟", "cni_events": "分析 CNI 事件",
-        "recent_changes": "关联近期变更", "workload_spec": "核对 Workload 模板", "registry_connectivity": "验证镜像仓库连通性",
-        "pdb_state": "检查 PodDisruptionBudget", "certificate_chain": "验证证书链与有效期",
-        "webhook_status": "检查准入 Webhook", "hpa": "检查 HPA 状态", "config_ref_exists": "检查配置引用是否存在",
+        "current_logs": "Read Current Container Logs", "previous_logs": "Read Previous Exit Logs", "events": "Analyze Kubernetes Events",
+        "workload_spec": "Cross-check Workload template", "pod_metrics": "Check Pod resource metrics", "node_pressure": "Check Node Pressure",
+        "node_conditions": "Check Node Health Conditions", "node_capacity": "Cross-check Node Capacity", "system_pods": "Check Node System Components",
+        "service_endpoints": "Cross-check Service and Endpoint", "dns": "Verify DNS resolution chain", "network_policy": "Analyze NetworkPolicy",
+        "mesh_routes": "Check Service Mesh routes", "dependency_topology": "Trace CMDB dependency chain", "storage_chain": "Check PVC/PV/StorageClass",
+        "node_storage": "Check Node and CSI storage", "csi_status": "Check CSI component status", "pod_security_context": "Cross-check Runtime User and Volume Permissions",
+        "image_pull_secrets": "Cross-check Image Credential References", "registry_connectivity": "Verify Image Registry Connectivity", "scheduler_constraints": "Analyze Scheduling Constraints",
+        "node_labels": "Cross-check Node Labels", "quota": "Check ResourceQuota", "pvc_binding": "Check PVC binding", "hpa": "Check HPA status",
+        "traffic_baseline": "Compare Traffic Baseline", "dependency_latency": "Analyze Dependency Latency", "cni_events": "Analyze CNI events",
+        "recent_changes": "Correlate Recent Changes", "workload_spec": "Cross-check Workload template", "registry_connectivity": "Verify Image Registry Connectivity",
+        "pdb_state": "Check PodDisruptionBudget", "certificate_chain": "Verify Certificate Chain and Validity",
+        "webhook_status": "Check Admission Webhook", "hpa": "Check HPA status", "config_ref_exists": "Check Whether Configuration References Exist",
     }.get(probe, probe.replace("_", " ").title())
 
 
 def diagnostic_description(probe: str) -> str:
     return {
-        "current_logs": "读取目标 Pod 当前容器日志并提取错误栈、超时和依赖失败。",
-        "previous_logs": "读取 --previous 日志、退出码和 lastState，区分 OOM、崩溃与探针杀死。",
-        "events": "按时间线聚合调度、镜像、挂载、探针和沙箱事件。",
-        "workload_spec": "读取真实模板，检查镜像、资源、探针、环境变量引用、调度和安全上下文。",
-        "service_endpoints": "核对 selector、EndpointSlice 和 Ready endpoint，识别流量黑洞。",
-        "storage_chain": "沿 Pod volume -> PVC -> PV -> StorageClass/CSI 检查绑定、容量和权限。",
-        "scheduler_constraints": "联查 requests、quota、affinity、taint/toleration 与 topology spread。",
-        "dependency_topology": "结合 CMDB/Kafka/数据库调用关系判断上游与下游影响。",
-        "recent_changes": "关联 Deployment revision、镜像摘要、ConfigMap 版本和故障开始时间，判断是否需要回滚。",
-        "pdb_state": "核对 expectedPods、currentHealthy、disruptionsAllowed 与 Workload 副本数，识别驱逐死锁。",
-        "quota": "核对 ResourceQuota、LimitRange、requests/limits 和准入失败事件。",
-        "config_ref_exists": "读取 Workload 引用的 ConfigMap/Secret 名称，确认缺失对象和批准恢复模板。",
-        "certificate_chain": "读取证书有效期、SAN、issuer 和信任链，不导出私钥。",
-        "webhook_status": "检查 Webhook Service、Endpoint、CABundle、failurePolicy 与超时事件。",
-    }.get(probe, f"执行 {diagnostic_title(probe)}，将结果作为下一轮根因评分证据。")
+        "current_logs": "Read the target Pod container's current logs and extract error stacks, timeouts, and dependency failures.",
+        "previous_logs": "Read --previous logs, exit codes, and lastState, distinguishing OOM, crashes, and probe kills.",
+        "events": "Aggregate scheduling, image, mount, probe, and sandbox events along the timeline.",
+        "workload_spec": "Read the real template and check the image, resources, probes, environment variable references, scheduling, and security context.",
+        "service_endpoints": "Cross-check selector, EndpointSlice and Ready endpoint, to identify traffic black holes.",
+        "storage_chain": "Follow Pod volume -> PVC -> PV -> StorageClass/CSI to check binding, capacity, and permissions.",
+        "scheduler_constraints": "Cross-reference requests, quota, affinity, taint/toleration and topology spread. ",
+        "dependency_topology": "Combine CMDB/Kafka/database call relationships to assess upstream and downstream impact.",
+        "recent_changes": "Correlate Deployment revision, image digests,ConfigMap versions, and the incident start time to determine whether a rollback is needed.",
+        "pdb_state": "Cross-check expectedPods, currentHealthy, disruptionsAllowed and Workload replica count to identify eviction deadlocks.",
+        "quota": "Cross-check ResourceQuota, LimitRange, requests/limits and admission failure events.",
+        "config_ref_exists": "Read Workload referenced ConfigMap/Secret names, and confirm missing objects and approved recovery templates.",
+        "certificate_chain": "Read the certificate validity period,SAN, issuer trust chain, without exporting private keys.",
+        "webhook_status": "Check Webhook Service, Endpoint, CABundle, failurePolicy and timeout events.",
+    }.get(probe, f"Run {diagnostic_title(probe)}, and use the result as evidence for the next round of root-cause scoring.")
 
 
 def validate_change(change: dict) -> tuple[bool, str]:

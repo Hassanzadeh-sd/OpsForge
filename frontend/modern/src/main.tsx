@@ -111,29 +111,29 @@ type ModelProfile = {
 };
 
 const navItems = [
-  { key: "chat", label: "SRE Run", group: "核心", icon: MessageSquareText },
-  { key: "inspection", label: "AI 巡检", group: "核心", icon: Search },
-  { key: "topology", label: "拓扑影响", group: "核心", icon: Network },
-  { key: "skills", label: "Skill 库", group: "核心", icon: BrainCircuit }
+  { key: "chat", label: "SRE Run", group: "Core", icon: MessageSquareText },
+  { key: "inspection", label: "AI Inspection", group: "Core", icon: Search },
+  { key: "topology", label: "Topology Impact", group: "Core", icon: Network },
+  { key: "skills", label: "Skill library", group: "Core", icon: BrainCircuit }
 ] as const;
 
 const platformItems: Array<{ key: PlatformTab; label: string; icon: any }> = [
-  { key: "overview", label: "运行总览", icon: LayoutDashboard },
-  { key: "effectiveness", label: "运维成效", icon: LineChart },
-  { key: "plugins", label: "插件中心", icon: Blocks },
-  { key: "reliability", label: "发布治理", icon: ShieldCheck },
-  { key: "models", label: "模型实验室", icon: Beaker },
-  { key: "knowledge", label: "知识库", icon: BookOpen },
-  { key: "observability", label: "可观测", icon: Activity },
-  { key: "algorithms", label: "算法决策", icon: Workflow },
-  { key: "infrastructure", label: "全栈资源", icon: Database },
-  { key: "integrations", label: "集成中心", icon: Cable },
+  { key: "overview", label: "Overview", icon: LayoutDashboard },
+  { key: "effectiveness", label: "Operational Effectiveness", icon: LineChart },
+  { key: "plugins", label: "Plugin hub", icon: Blocks },
+  { key: "reliability", label: "Release Governance", icon: ShieldCheck },
+  { key: "models", label: "Model Lab", icon: Beaker },
+  { key: "knowledge", label: "Knowledge Base", icon: BookOpen },
+  { key: "observability", label: "Observability", icon: Activity },
+  { key: "algorithms", label: "Algorithm Decisions", icon: Workflow },
+  { key: "infrastructure", label: "Full-Stack Resources", icon: Database },
+  { key: "integrations", label: "Integrations", icon: Cable },
 ];
 
 const quickPrompts = [
-  "值班巡检：先看所有 P0/P1 异常",
-  "定位 CrashLoop 根因并生成可执行修复",
-  "检查最近发布后的异常影响面"
+  "On-call inspection: check all P0/P1 Anomalies",
+  "Locate CrashLoop root cause and generate an executable fix",
+  "Check anomaly impact after the latest release"
 ];
 
 function cx(...items: Array<string | false | undefined>) {
@@ -156,8 +156,8 @@ function canCreateWebGLContext() {
 function webGLFailureDetail(error: unknown) {
   const detail = error instanceof Error ? error.message : String(error);
   return /webgl|context/i.test(detail)
-    ? "当前浏览器无法创建 WebGL 上下文，已自动使用 2D 兼容视图。请检查浏览器硬件加速、GPU 策略或远程桌面图形能力。"
-    : `3D 渲染初始化失败，已自动使用 2D 兼容视图：${detail}`;
+    ? "The current browser cannot create WebGL context, automatically using 2D compatibility view. Check browser hardware acceleration, GPU policy, or remote desktop graphics capability."
+    : `3D rendering failed to initialize, automatically using 2D compatibility view: ${detail}`;
 }
 
 function prettyNumber(value: unknown) {
@@ -228,14 +228,14 @@ function App() {
     setAdminCredentials(adminUser.trim(), adminPassword);
     try {
       const verified = await apiGet<any>(`/api/session?verify=${Date.now()}`);
-      if (verified.role !== "admin") throw new Error(verified.admin_mode ? "用户名或密码不正确" : "服务端 CONSOLE_ADMIN_MODE 尚未开启");
+      if (verified.role !== "admin") throw new Error(verified.admin_mode ? "Incorrect username or password" : "Server-side CONSOLE_ADMIN_MODE is not enabled");
       setAdminPassword("");
       setAdminDialog(false);
       refreshSession();
       refreshRegistry();
     } catch (error: any) {
       clearAdminCredentials();
-      setAdminError(error.message || "管理员身份校验失败");
+      setAdminError(error.message || "Admin identity verification failed");
     } finally {
       setAdminBusy(false);
     }
@@ -289,7 +289,7 @@ function App() {
               </React.Fragment>
             );
           })}
-          <span className="nav-section-label">平台</span>
+          <span className="nav-section-label">Platform</span>
           <button
             className={cx("nav-button nav-parent", page === "platform" && "active", platformOpen && "open")}
             onClick={() => {
@@ -299,7 +299,7 @@ function App() {
             aria-expanded={platformOpen}
           >
             <Settings2 size={17} />
-            <strong>平台能力</strong>
+            <strong>Platform</strong>
             <ChevronRight className="nav-chevron" size={14} />
           </button>
           <div className={cx("nav-submenu", platformOpen && "open")}>
@@ -329,7 +329,7 @@ function App() {
               <span key={name} className={cx("health-dot", value?.status === "up" ? "ok" : "warn")} title={name} />
             ))}
           </div>
-          <button className="ghost tiny" onClick={refreshHealth}><RefreshCcw size={13} />刷新状态</button>
+          <button className="ghost tiny" onClick={refreshHealth}><RefreshCcw size={13} />Refresh status</button>
         </div>
         <div className="author-watermark" title="OpsForge control plane">
           <span>Operate with</span>
@@ -345,24 +345,24 @@ function App() {
           </div>
           <div className="top-actions">
             <label className="top-model">
-              <span>当前模型</span>
+              <span>Current model</span>
               <select value={activeModelId} onChange={(e) => activateModel(e.target.value)}>
                 {asList(registry.data?.profiles).filter((p: ModelProfile) => p.enabled !== false).map((profile: ModelProfile) => (
                   <option key={profile.id} value={profile.id}>{profile.id}</option>
                 ))}
               </select>
             </label>
-            <button className="ghost" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}> 
+            <button className="ghost" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
               {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-              {theme === "dark" ? "日间" : "夜间"}
+              {theme === "dark" ? "Light mode" : "Dark mode"}
             </button>
             <button
               className={cx("ghost", session.data?.role === "admin" && "admin-active")}
               onClick={() => session.data?.role === "admin" ? leaveAdminMode() : setAdminDialog(true)}
-              title={session.data?.role === "admin" ? "退出管理员配置模式" : "进入管理员配置模式"}
+              title={session.data?.role === "admin" ? "Exit admin config mode" : "Enter admin config mode"}
             >
               <KeyRound size={16} />
-              {session.data?.role === "admin" ? "Admin 已启用" : "管理员"}
+              {session.data?.role === "admin" ? "Admin Enabled" : "Administrator"}
             </button>
           </div>
         </header>
@@ -374,14 +374,14 @@ function App() {
           {visited.has("platform") && <div className={cx("page-layer", page === "platform" && "active")}><PlatformPage tab={platformTab} activeModelId={activeModelId} onActivate={activateModel} refreshRegistry={refreshRegistry} registry={registry} /></div>}
         </div>
       </main>
-      <AssistantDock page={page === "platform" ? platformItems.find((item) => item.key === platformTab)?.label || "平台能力" : navItems.find((item) => item.key === page)?.label || page} />
+      <AssistantDock page={page === "platform" ? platformItems.find((item) => item.key === platformTab)?.label || "Platform" : navItems.find((item) => item.key === page)?.label || page} />
       {adminDialog && <div className="admin-dialog-backdrop" role="presentation" onMouseDown={() => setAdminDialog(false)}>
-        <section className="admin-dialog" role="dialog" aria-modal="true" aria-label="管理员配置模式" onMouseDown={(event) => event.stopPropagation()}>
-          <header><KeyRound size={18} /><div><strong>管理员配置模式</strong><span>凭据只保存在当前浏览器会话，不写入前端配置或仓库。</span></div></header>
-          <label>用户名<input value={adminUser} onChange={(event) => setAdminUser(event.target.value)} autoComplete="username" /></label>
-          <label>密码<input type="password" value={adminPassword} onChange={(event) => setAdminPassword(event.target.value)} autoComplete="current-password" onKeyDown={(event) => { if (event.key === "Enter") void enterAdminMode(); }} /></label>
+        <section className="admin-dialog" role="dialog" aria-modal="true" aria-label="Admin config mode" onMouseDown={(event) => event.stopPropagation()}>
+          <header><KeyRound size={18} /><div><strong>Admin config mode</strong><span>Credentials are kept only in the current browser session and never written to frontend config or the repository.</span></div></header>
+          <label>Username<input value={adminUser} onChange={(event) => setAdminUser(event.target.value)} autoComplete="username" /></label>
+          <label>Password<input type="password" value={adminPassword} onChange={(event) => setAdminPassword(event.target.value)} autoComplete="current-password" onKeyDown={(event) => { if (event.key === "Enter") void enterAdminMode(); }} /></label>
           {adminError && <div className="inline-error">{adminError}</div>}
-          <footer><button className="ghost" onClick={() => setAdminDialog(false)}>取消</button><button className="primary" disabled={adminBusy || !adminUser || !adminPassword} onClick={enterAdminMode}>{adminBusy ? <Loader2 className="spin" size={15} /> : <ShieldCheck size={15} />}验证并进入</button></footer>
+          <footer><button className="ghost" onClick={() => setAdminDialog(false)}>Cancel</button><button className="primary" disabled={adminBusy || !adminUser || !adminPassword} onClick={enterAdminMode}>{adminBusy ? <Loader2 className="spin" size={15} /> : <ShieldCheck size={15} />}Verify and enter</button></footer>
         </section>
       </div>}
     </div>
@@ -393,9 +393,9 @@ function RuntimeOverviewPage() {
   return (
     <section className="hub-page">
       <div className="hub-tabs">
-        <button className={tab === "status" ? "active" : ""} onClick={() => setTab("status")}><LayoutDashboard size={15} />运行状态</button>
-        <button className={tab === "resources" ? "active" : ""} onClick={() => setTab("resources")}><PackageSearch size={15} />资源浏览</button>
-        <button className={tab === "events" ? "active" : ""} onClick={() => setTab("events")}><Wrench size={15} />资源事件</button>
+        <button className={tab === "status" ? "active" : ""} onClick={() => setTab("status")}><LayoutDashboard size={15} />Run status</button>
+        <button className={tab === "resources" ? "active" : ""} onClick={() => setTab("resources")}><PackageSearch size={15} />Resource browser</button>
+        <button className={tab === "events" ? "active" : ""} onClick={() => setTab("events")}><Wrench size={15} />Resource events</button>
       </div>
       {tab === "status" && <DashboardPage />}
       {tab === "resources" && <ResourcesPage />}
@@ -474,7 +474,7 @@ function KubernetesChatPage({ activeModelId }: { activeModelId: string }) {
   const [inventory, refreshInventory] = useAsync<any>(() => apiGet("/api/rancher/inventory").catch(() => ({ clusters: [], inventory: [] })), []);
   const clusters = asList(inventory.data?.clusters);
   const selectedCluster = clusters.find((item: any) => cluster === item.id || cluster === item.name);
-  const selectedClusterLabel = cluster === "all" ? "所有集群" : selectedCluster?.name || selectedCluster?.id || cluster;
+  const selectedClusterLabel = cluster === "all" ? "All clusters" : selectedCluster?.name || selectedCluster?.id || cluster;
   const scopedInventory = useMemo(() => cluster === "all" ? asList(inventory.data?.inventory) : asList(inventory.data?.inventory).filter((item: any) => cluster === item.cluster?.id || cluster === item.cluster?.name), [cluster, inventory.data]);
   const namespaces = useMemo(() => Array.from(new Set(scopedInventory.flatMap((item: any) => asList(item.namespaces).map((entry: any) => String(entry.name))))).sort(), [scopedInventory]);
   const workloads = useMemo(() => scopedInventory.flatMap((scope: any) => asList(scope.workloads).map((item: any) => ({
@@ -613,7 +613,7 @@ function KubernetesChatPage({ activeModelId }: { activeModelId: string }) {
       setRiskRankRationales(response.rationales || {});
       setRiskRankSource(response.source || "evidence_ranker");
     } catch (error: any) {
-      setRiskRankSource(`排序失败：${error.message}`);
+      setRiskRankSource(`Ranking failed: ${error.message}`);
     } finally {
       setRiskRankLoading(false);
     }
@@ -630,11 +630,11 @@ function KubernetesChatPage({ activeModelId }: { activeModelId: string }) {
       target_id: item.key,
     };
     if (item.type === "workload") {
-      const podEvidence = asList(item.pods).length ? `，关联异常 Pod：${asList(item.pods).join("、")}` : "";
-      send(`请诊断 ${item.cluster || selectedClusterLabel} 集群 ${item.namespace} namespace 下 ${item.kind}/${item.name} 的高风险问题${podEvidence}。先追溯所有关联 Pod、日志、Events、rollout、配置、存储和依赖，再匹配最适合的运维 Skill，给出可确认执行的修复方案。`, target);
+      const podEvidence = asList(item.pods).length ? `, Related anomalies Pod: ${asList(item.pods).join(", ")}` : "";
+      send(`Diagnose ${item.cluster || selectedClusterLabel} Cluster ${item.namespace} namespace under ${item.kind}/${item.name} high-risk issue${podEvidence}. First trace all related Pod, logs, Events, rollout, config, storage and dependencies, then match the best-fit ops Skill, and provide a fix plan you can confirm and execute.`, target);
       return;
     }
-    send(`请诊断 ${item.cluster || cluster} 集群 ${item.namespace} namespace 下没有上游 Workload 的 Pod ${item.name}。先读取日志、Events、Pod 配置和节点状态，再匹配最适合的运维 Skill，给出可确认执行的修复方案。`, target);
+    send(`Diagnose ${item.cluster || cluster} Cluster ${item.namespace} namespace has no upstream Workload of Pod ${item.name}. First read logs, Events, Pod config and node status, then match the best-fit ops Skill, and provide a fix plan you can confirm and execute.`, target);
   }
 
   useEffect(() => {
@@ -712,9 +712,9 @@ function KubernetesChatPage({ activeModelId }: { activeModelId: string }) {
       setMessages((old) => old.map((m) => (m.id === assistant.id ? { ...m, status: "done" } : m)));
     } catch (error: any) {
       if (controller.signal.aborted || error?.name === "AbortError") {
-        setMessages((old) => old.map((m) => (m.id === assistant.id ? { ...m, status: "stopped", text: m.text || "已由你中断本次回答。", activity: [] } : m)));
+        setMessages((old) => old.map((m) => (m.id === assistant.id ? { ...m, status: "stopped", text: m.text || "You interrupted this answer.", activity: [] } : m)));
       } else {
-        setMessages((old) => old.map((m) => (m.id === assistant.id ? { ...m, status: "error", text: m.text || `请求失败：${error.message}` } : m)));
+        setMessages((old) => old.map((m) => (m.id === assistant.id ? { ...m, status: "error", text: m.text || `Request failed: ${error.message}` } : m)));
       }
     } finally {
       if (streamControllerRef.current === controller) streamControllerRef.current = null;
@@ -732,40 +732,40 @@ function KubernetesChatPage({ activeModelId }: { activeModelId: string }) {
       <div className="conversation" ref={conversationRef}>
         {messages.length === 0 ? <div className="welcome-panel">
           <div className="welcome-orbit"><Bot size={24} /></div>
-          <h2>今天要处理什么？</h2>
-          <p>描述现象或目标。我会先读取真实集群证据，再给出可预演、可审批、可验证的处置计划。</p>
+          <h2>What to work on today?</h2>
+          <p>Describe the symptom or goal. I will read real cluster evidence first, then give a dry-runnable, approvable and verifiable remediation plan.</p>
           <div className="ops-scope-bar">
             <div className="ops-scope-selects">
-              <label><span>集群</span><select value={cluster} onChange={(e) => { setCluster(e.target.value); setNamespace("all"); setWorkload(""); }}>
-                <option value="all">所有集群</option>
+              <label><span>Cluster</span><select value={cluster} onChange={(e) => { setCluster(e.target.value); setNamespace("all"); setWorkload(""); }}>
+                <option value="all">All clusters</option>
                 {clusters.map((item: any) => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}
               </select></label>
               <label><span>Namespace</span><select value={namespace} onChange={(e) => { setNamespace(e.target.value); setWorkload(""); }} disabled={inventory.loading}>
-                <option value="all">所有 Namespace</option>
+                <option value="all">All Namespace</option>
                 {namespaces.map((item) => <option key={item} value={item}>{item}</option>)}
               </select></label>
               <label><span>Workload</span><select value={workload} onChange={(e) => setWorkload(e.target.value)} disabled={inventory.loading}>
-                <option value="">所有 Workload</option>
+                <option value="">All Workload</option>
                 {workloads.map((item: any) => <option key={workloadIdentity(item)} value={workloadIdentity(item)}>{item.kind}/{item.name}</option>)}
               </select></label>
             </div>
             <button className="ghost tiny" onClick={refreshInventory} disabled={inventory.loading}>
               {inventory.loading ? <Loader2 className="spin" size={13} /> : <RefreshCcw size={13} />}
-              刷新异常数
+              Refresh anomaly count
             </button>
           </div>
           <div className={cx("ops-brief", inventory.loading && "loading")}>
-            <div><span>当前范围</span><strong>{inventory.loading ? "读取中" : selectedClusterLabel}</strong><small>{namespace === "all" ? "所有 Namespace" : namespace}{selectedWorkload ? ` / ${selectedWorkload.kind}/${selectedWorkload.name}` : ""}</small></div>
-            <div><span>异常 Pod</span><strong>{inventory.loading ? <Loader2 className="spin" size={17} /> : problemPods.length}</strong><small>未就绪 / 重启 / Events</small></div>
-            <div><span>异常 Workload</span><strong>{inventory.loading ? <Loader2 className="spin" size={17} /> : riskyWorkloads.length}</strong><small>Ready 副本不足</small></div>
+            <div><span>Current scope</span><strong>{inventory.loading ? "Reading" : selectedClusterLabel}</strong><small>{namespace === "all" ? "All Namespace" : namespace}{selectedWorkload ? ` / ${selectedWorkload.kind}/${selectedWorkload.name}` : ""}</small></div>
+            <div><span>Anomalies Pod</span><strong>{inventory.loading ? <Loader2 className="spin" size={17} /> : problemPods.length}</strong><small>Not ready / Restart / Events</small></div>
+            <div><span>Anomalies Workload</span><strong>{inventory.loading ? <Loader2 className="spin" size={17} /> : riskyWorkloads.length}</strong><small>Ready Insufficient replicas</small></div>
           </div>
-          {inventory.error && <div className="error-box">集群资源读取失败：{inventory.error}</div>}
-          {!inventory.loading && displayedRisks.length === 0 && <div className="notice-box">当前范围暂未发现异常 Pod 或 Ready 副本不足的 Workload。</div>}
+          {inventory.error && <div className="error-box">Failed to read cluster resources: {inventory.error}</div>}
+          {!inventory.loading && displayedRisks.length === 0 && <div className="notice-box">The current scope shows no anomalous Pod or Ready with insufficient replicas Workload. </div>}
           {displayedRisks.length > 0 && <div className="ops-hotlist">
             {displayedRisks.map((item: any) => <button key={item.key} onClick={() => diagnoseRisk(item)} disabled={streaming}>
-              <span>{item.severity} · {asList(item.reasons)[0] || "高风险"}</span>
+              <span>{item.severity} · {asList(item.reasons)[0] || "High risk"}</span>
               <strong>{item.type === "workload" ? `${item.kind}/${item.name}` : `Pod/${item.name}`}</strong>
-              <small>{item.cluster || cluster} / {item.namespace}{asList(item.pods).length ? ` · ${asList(item.pods).length} 个异常 Pod` : ""}</small>
+              <small>{item.cluster || cluster} / {item.namespace}{asList(item.pods).length ? ` · ${asList(item.pods).length} anomalous Pod` : ""}</small>
             </button>)}
           </div>}
           <div className="prompt-grid">
@@ -776,15 +776,15 @@ function KubernetesChatPage({ activeModelId }: { activeModelId: string }) {
         </div> : messages.map((message) => <MessageBubble key={message.id} message={message} />)}
       </div>
       {messages.length > 0 && <aside className="chat-risk-rail">
-        <div className="risk-rail-head"><div><span>当前范围高风险</span><strong>{selectedClusterLabel}</strong><small>{namespace === "all" ? "所有 Namespace" : namespace} · Top {displayedRisks.length}/6</small></div><button className="row-icon-button" onClick={refreshInventory} disabled={inventory.loading} title="刷新风险">{inventory.loading ? <Loader2 className="spin" size={14} /> : <RefreshCcw size={14} />}</button></div>
-        <div className="risk-rail-stats"><span><b>{problemPods.length}</b>异常 Pod</span><span><b>{riskyWorkloads.length}</b>异常 Workload</span></div>
+        <div className="risk-rail-head"><div><span>High risk in current scope</span><strong>{selectedClusterLabel}</strong><small>{namespace === "all" ? "All Namespace" : namespace} · Top {displayedRisks.length}/6</small></div><button className="row-icon-button" onClick={refreshInventory} disabled={inventory.loading} title="Refresh risks">{inventory.loading ? <Loader2 className="spin" size={14} /> : <RefreshCcw size={14} />}</button></div>
+        <div className="risk-rail-stats"><span><b>{problemPods.length}</b>Anomalies Pod</span><span><b>{riskyWorkloads.length}</b>Anomalies Workload</span></div>
         <div className="risk-rail-list">
           {displayedRisks.length ? displayedRisks.map((item: any, index: number) => <button key={item.key} onClick={() => diagnoseRisk(item)} disabled={streaming}>
-            <i>{index + 1}</i><div><span>{item.severity} · {item.type === "workload" ? "Workload" : "独立 Pod"}</span><strong>{item.type === "workload" ? `${item.kind}/${item.name}` : item.name}</strong><small>{riskRankRationales[item.key] || asList(item.reasons).join(" · ")}{item.restart_count ? ` · restart ${item.restart_count}` : ""}</small></div><ChevronRight size={14} />
-          </button>) : <div className="radar-empty">{inventory.loading ? "正在读取风险..." : "当前范围没有高风险资源"}</div>}
+            <i>{index + 1}</i><div><span>{item.severity} · {item.type === "workload" ? "Workload" : "Standalone Pod"}</span><strong>{item.type === "workload" ? `${item.kind}/${item.name}` : item.name}</strong><small>{riskRankRationales[item.key] || asList(item.reasons).join(" · ")}{item.restart_count ? ` · restart ${item.restart_count}` : ""}</small></div><ChevronRight size={14} />
+          </button>) : <div className="radar-empty">{inventory.loading ? "Loading risks..." : "No high-risk resources in the current scope"}</div>}
         </div>
-        {riskRankSource && <small className="risk-rank-source">{riskRankSource === "llm_constrained_ranking" ? "已按 AI 业务影响模型重新排序" : riskRankSource === "deterministic_fallback" ? "已按证据评分重新排序" : riskRankSource}</small>}
-        <button className="ghost risk-ai-rank" onClick={rerankRisks} disabled={riskRankLoading || !topRisks.length}>{riskRankLoading ? <Loader2 className="spin" size={14} /> : <Sparkles size={14} />}{riskRankLoading ? "正在重排..." : "AI 重新排序"}</button>
+        {riskRankSource && <small className="risk-rank-source">{riskRankSource === "llm_constrained_ranking" ? "Re-ranked by AI business impact model" : riskRankSource === "deterministic_fallback" ? "Re-ranked by evidence score" : riskRankSource}</small>}
+        <button className="ghost risk-ai-rank" onClick={rerankRisks} disabled={riskRankLoading || !topRisks.length}>{riskRankLoading ? <Loader2 className="spin" size={14} /> : <Sparkles size={14} />}{riskRankLoading ? "Re-ranking..." : "AI Re-rank"}</button>
       </aside>}
       </div>
       <div className="composer-wrap">
@@ -793,23 +793,23 @@ function KubernetesChatPage({ activeModelId }: { activeModelId: string }) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); } }}
-          placeholder="描述集群现象、业务影响、Pod 名称或你想完成的操作..."
+          placeholder="Describe the cluster symptoms, business impact, Pod name or the operation you want to accomplish..."
         />
         <div className="composer-footer">
           <div className="scope">
             <select value={cluster} onChange={(e) => { setCluster(e.target.value); setNamespace("all"); setWorkload(""); }}>
-              <option value="all">所有集群</option>
+              <option value="all">All clusters</option>
               {clusters.map((item: any) => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}
             </select>
-            <select value={namespace} onChange={(e) => { setNamespace(e.target.value); setWorkload(""); }}><option value="all">所有 Namespace</option>{namespaces.map((item) => <option key={item} value={item}>{item}</option>)}</select>
-            <select value={workload} onChange={(e) => setWorkload(e.target.value)}><option value="">所有 Workload</option>{workloads.map((item: any) => <option key={workloadIdentity(item)} value={workloadIdentity(item)}>{item.kind}/{item.name}</option>)}</select>
+            <select value={namespace} onChange={(e) => { setNamespace(e.target.value); setWorkload(""); }}><option value="all">All Namespace</option>{namespaces.map((item) => <option key={item} value={item}>{item}</option>)}</select>
+            <select value={workload} onChange={(e) => setWorkload(e.target.value)}><option value="">All Workload</option>{workloads.map((item: any) => <option key={workloadIdentity(item)} value={workloadIdentity(item)}>{item.kind}/{item.name}</option>)}</select>
           </div>
-          <button className={cx("chat-send", streaming && "stop")} onClick={streaming ? stopStreaming : () => send()} disabled={!streaming && !input.trim()} title={streaming ? "中断回答" : "发送"}>
+          <button className={cx("chat-send", streaming && "stop")} onClick={streaming ? stopStreaming : () => send()} disabled={!streaming && !input.trim()} title={streaming ? "Interrupt answer" : "Send"}>
             {streaming ? <Square size={14} fill="currentColor" /> : <Send size={17} />}
           </button>
         </div>
         </div>
-        <small className="composer-note">AI 可能出错；所有集群变更都会经过风险门禁和人工确认。</small>
+        <small className="composer-note">AI can make mistakes; all cluster changes go through risk gates and human confirmation.</small>
       </div>
     </section>
   );
@@ -829,18 +829,18 @@ function MessageBubble({ message }: { message: ChatMessage }) {
   }
   return (
     <article className={cx("message", message.role, message.status === "streaming" && "streaming")}>
-      <div className="avatar">{message.role === "assistant" ? <Bot size={16} /> : "我"}</div>
+      <div className="avatar">{message.role === "assistant" ? <Bot size={16} /> : "Me"}</div>
       <div className="bubble">
-        <div className="message-meta">{message.role === "assistant" ? "OpsForge" : "你"} {message.status === "streaming" && <span>正在生成</span>}{message.status === "stopped" && <span>已中断</span>}</div>
+        <div className="message-meta">{message.role === "assistant" ? "OpsForge" : "You"} {message.status === "streaming" && <span>Generating</span>}{message.status === "stopped" && <span>Interrupted</span>}</div>
         {message.target && <div className="message-target"><CircleDot size={11} /><span>{message.target.cluster} / {message.target.namespace}</span><b>{message.target.workload_name ? `${message.target.workload_type}/${message.target.workload_name}` : `Pod/${message.target.pod_name}`}</b></div>}
         {message.role === "assistant" && activities.length > 0 && (
           <details className="agent-activity" open={message.status === "streaming"}>
-            <summary>{message.status === "streaming" ? <Loader2 className="spin" size={13} /> : <CheckCircle2 size={13} />}<span>{message.status === "streaming" ? latestActivity : `已完成 ${activities.length} 个分析阶段`}</span></summary>
+            <summary>{message.status === "streaming" ? <Loader2 className="spin" size={13} /> : <CheckCircle2 size={13} />}<span>{message.status === "streaming" ? latestActivity : `Completed ${activities.length} analysis stages`}</span></summary>
             <div>{activities.map((item: any, index: number) => <span key={`${item.stage || "stage"}-${index}`}><i>{index + 1}</i>{item.message}</span>)}</div>
           </details>
         )}
         {message.text ? <div className="markdown" dangerouslySetInnerHTML={{ __html: markdownish(message.text) }} /> : message.status === "streaming" ? <div className="response-waiting"><i /><i /><i /></div> : null}
-        {message.role === "assistant" && message.text && message.status !== "streaming" && <div className="message-actions"><button className="row-icon-button" onClick={copyAnswer} title="复制回答">{copied ? <CheckCircle2 size={13} /> : <Copy size={13} />}</button></div>}
+        {message.role === "assistant" && message.text && message.status !== "streaming" && <div className="message-actions"><button className="row-icon-button" onClick={copyAnswer} title="Copy answer">{copied ? <CheckCircle2 size={13} /> : <Copy size={13} />}</button></div>}
         {plan && message.status !== "streaming" && <OpsPlanPanel plan={plan} />}
       </div>
     </article>
@@ -855,11 +855,11 @@ function chatPlanFromResponse(data: any) {
   const remediation = diagnosis.remediation_plan || {};
   const hasCanonicalRemediation = Boolean(diagnosis.remediation_plan && typeof diagnosis.remediation_plan === "object");
   const alert = raw.alert || {};
-  // remediation_plan 是服务端经过目标绑定、实时证据和 Skill 门禁后的唯一计划。
-  // 即使它的 changes 被安全门禁清空，也不能从 decision.proposed_changes
-  // 复活未经授权的原始 LLM 动作。
+  // remediation_plan is produced by the server only after target binding, live evidence and Skill gating; it is the only plan.
+  // Even if its changes were cleared by the safety gate, they must not be resurrected from decision.proposed_changes
+  // Resurrecting unauthorized original LLM actions.
   const changes = hasCanonicalRemediation ? asList(remediation.changes) : asList(decision.proposed_changes).length ? decision.proposed_changes : diagnosis.proposed_changes;
-  const steps = hasCanonicalRemediation ? asList(remediation.steps) : asList(diagnosis.immediate_actions).map((item: any, index: number) => ({ id: `diagnostic-${index}`, title: typeof item === "string" ? item : item.title || item.action || `诊断步骤 ${index + 1}`, description: typeof item === "string" ? item : item.description || "" }));
+  const steps = hasCanonicalRemediation ? asList(remediation.steps) : asList(diagnosis.immediate_actions).map((item: any, index: number) => ({ id: `diagnostic-${index}`, title: typeof item === "string" ? item : item.title || item.action || `Diagnosis steps ${index + 1}`, description: typeof item === "string" ? item : item.description || "" }));
   if (!steps.length && !asList(changes).length) return null;
   const fallbackTarget = `${raw.k8s_context?.pod?.workload_kind || alert.workload_type || "Workload"}/${raw.k8s_context?.pod?.workload_name || alert.workload_name || alert.deployment || "selected-target"}`;
   const remediationTarget = remediation.target;
@@ -872,13 +872,13 @@ function chatPlanFromResponse(data: any) {
         : fallbackTarget;
   return {
     id: `chat-${makeId()}`,
-    title: "SRE Run 处置计划",
+    title: "SRE Run Remediation plan",
     cluster: remediation.cluster || raw.k8s_context?.cluster || alert.cluster || "all",
     cluster_id: remediation.cluster_id || raw.k8s_context?.cluster_id || alert.cluster_id || alert.cluster || "all",
     namespace: remediation.namespace || raw.k8s_context?.pod?.namespace || alert.namespace || "default",
     target,
     pod_name: remediation.pod_name || raw.k8s_context?.pod?.name || alert.pod || "",
-    summary: diagnosis.root_cause || diagnosis.summary || "基于 SRE Run 证据生成的处置计划。",
+    summary: diagnosis.root_cause || diagnosis.summary || "Based on SRE Run evidence, this remediation plan was generated.",
     reason: remediation.reason || decision.reason || diagnosis.root_cause || "",
     evidence_gap: remediation.evidence_gap || diagnosis.evidence_gap || "",
     root_cause_hypotheses: remediation.root_cause_hypotheses || remediation.hypotheses || diagnosis.root_cause_hypotheses || [],
@@ -963,8 +963,8 @@ function KubernetesInspectionPage({ activeModelId }: { activeModelId: string }) 
       const data = await apiPost<any>("/api/inspection/run", { cluster, namespace, auto_ops: autoOps, production_mode: productionMode, model_profile_id: activeModelId });
       setResult({ loading: false, data });
       if (autoOps) {
-        // 浅层巡检 finding 只用于发现异常，不能直接成为执行计划。先逐项调用
-        // 实时深取证/LLM/Skill 预演，再把所有计划留给人工审批；这里绝不自动写集群。
+        // Shallow inspection finding is for anomaly detection only and cannot directly become an execution plan. First call
+        // Live deep evidence/LLM/Skill dry runs, then leave all plans for human approval; this console never writes to the cluster automatically.
         const candidates = asList(data?.findings).slice(0, 5);
         const previews = await Promise.all(candidates.map(async (finding: any) => {
           try { return await apiPost<any>("/api/inspection/preview", { finding_id: finding.id, model_profile_id: activeModelId }); }
@@ -974,7 +974,7 @@ function KubernetesInspectionPage({ activeModelId }: { activeModelId: string }) 
         setPendingApprovalPlans(plans);
         if (plans[0]) setSelectedPlan(plans[0]);
         const failedPreviews = previews.filter((item: any) => item?.error);
-        if (failedPreviews.length) setPreviewState({ loading: false, error: `${failedPreviews.length} 个异常项实时预演失败：${failedPreviews.map((item: any) => item.error).join("；")}` });
+        if (failedPreviews.length) setPreviewState({ loading: false, error: `${failedPreviews.length} items failed the live dry run: ${failedPreviews.map((item: any) => item.error).join("; ")}` });
       }
       if (trigger === "scheduled") setLastScheduledAt(new Date().toLocaleString("zh-CN", { hour12: false }));
     } catch (error: any) {
@@ -1024,9 +1024,9 @@ function KubernetesInspectionPage({ activeModelId }: { activeModelId: string }) 
             status: "failed",
             stage: "failed",
             poll_failures: failures,
-            message: `任务状态连续读取失败，已停止等待：${error.message}`,
+            message: `Job status read failed repeatedly; stopped waiting: ${error.message}`,
             updated_at: new Date().toISOString(),
-            events: [...asList(job.events), { timestamp: new Date().toISOString(), stage: "failed", level: "error", message: `任务状态接口不可达：${error.message}` }],
+            events: [...asList(job.events), { timestamp: new Date().toISOString(), stage: "failed", level: "error", message: `Job status API unreachable: ${error.message}` }],
           };
         }
       }));
@@ -1040,59 +1040,59 @@ function KubernetesInspectionPage({ activeModelId }: { activeModelId: string }) 
   return (
     <section className="workspace-grid inspection-workspace">
       <Panel className="control-panel">
-        <PanelTitle icon={Search} title="巡检范围" action={<button className="primary" onClick={() => run("manual")} disabled={result.loading}>{result.loading ? <Loader2 className="spin" size={16} /> : <Play size={16} />}立即巡检</button>} />
+        <PanelTitle icon={Search} title="Inspection scope" action={<button className="primary" onClick={() => run("manual")} disabled={result.loading}>{result.loading ? <Loader2 className="spin" size={16} /> : <Play size={16} />}Inspect now</button>} />
         <div className="form-grid">
-          <label>集群<select value={cluster} onChange={(e) => { setCluster(e.target.value); setNamespace("all"); }}><option value="all">所有集群</option>{inspectionClusters.map((item: any) => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}</select></label>
-          <label>Namespace<select value={namespace} onChange={(e) => setNamespace(e.target.value)}><option value="all">所有 Namespace</option>{inspectionNamespaces.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-          <label>定时巡检<select value={schedulePreset} onChange={(e) => setSchedulePreset(e.target.value)}><option value="30">每 30 分钟</option><option value="60">每 1 小时</option><option value="120">每 2 小时</option><option value="360">每 6 小时</option><option value="custom">自定义分钟</option></select></label>
-          {schedulePreset === "custom" && <label>自定义分钟<input type="number" min={30} step={10} value={customMinutes} onChange={(e) => setCustomMinutes(e.target.value)} /></label>}
-          <label className="toggle"><input type="checkbox" checked={autoOps} onChange={(e) => setAutoOps(e.target.checked)} />自动深取证并生成方案（所有变更仍需人工审批）</label>
-          <label className="toggle"><input type="checkbox" checked={productionMode} onChange={(e) => setProductionMode(e.target.checked)} />生产模式</label>
-          <label className="toggle"><input type="checkbox" checked={scheduled} onChange={(e) => setScheduled(e.target.checked)} />开启定时巡检（最小 30 分钟）</label>
+          <label>Cluster<select value={cluster} onChange={(e) => { setCluster(e.target.value); setNamespace("all"); }}><option value="all">All clusters</option>{inspectionClusters.map((item: any) => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}</select></label>
+          <label>Namespace<select value={namespace} onChange={(e) => setNamespace(e.target.value)}><option value="all">All Namespace</option>{inspectionNamespaces.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+          <label>Scheduled inspection<select value={schedulePreset} onChange={(e) => setSchedulePreset(e.target.value)}><option value="30">Every 30 min</option><option value="60">Every 1 hr</option><option value="120">Every 2 hr</option><option value="360">Every 6 hr</option><option value="custom">Custom minutes</option></select></label>
+          {schedulePreset === "custom" && <label>Custom minutes<input type="number" min={30} step={10} value={customMinutes} onChange={(e) => setCustomMinutes(e.target.value)} /></label>}
+          <label className="toggle"><input type="checkbox" checked={autoOps} onChange={(e) => setAutoOps(e.target.checked)} />Auto deep evidence and plan generation (All changes still require human approval)</label>
+          <label className="toggle"><input type="checkbox" checked={productionMode} onChange={(e) => setProductionMode(e.target.checked)} />Production mode</label>
+          <label className="toggle"><input type="checkbox" checked={scheduled} onChange={(e) => setScheduled(e.target.checked)} />Enable scheduled inspection (Min 30 min)</label>
         </div>
         <div className="ops-event-chips">
-          <span><RefreshCcw size={12} /> 周期 {scheduleMinutes} 分钟</span>
-          <span>{scheduled ? "定时已开启" : "定时未开启"}</span>
-          {lastScheduledAt && <span>上次自动巡检 {lastScheduledAt}</span>}
+          <span><RefreshCcw size={12} /> Cycle {scheduleMinutes} min</span>
+          <span>{scheduled ? "Schedule enabled" : "Schedule disabled"}</span>
+          {lastScheduledAt && <span>Last automatic inspection {lastScheduledAt}</span>}
         </div>
       </Panel>
       <div className="metric-strip">
-        <Metric title="发现问题" value={summary.total ?? findings.length} />
+        <Metric title="Issues found" value={summary.total ?? findings.length} />
         <Metric title="P0/P1" value={(findings.filter((f: any) => ["P0", "P1"].includes(f.severity)).length)} tone="danger" />
-        <Metric title="可执行计划" value={findings.filter((f: any) => f.ops_plan).length} />
-        <Metric title="Skill 路由" value={summary.skill_routed || 0} />
+        <Metric title="Actionable plan" value={findings.filter((f: any) => f.ops_plan).length} />
+        <Metric title="Skill Routing" value={summary.skill_routed || 0} />
       </div>
       <Panel className="span-all">
-        <PanelTitle icon={ShieldCheck} title="异常队列" subtitle="每一项都可查看根因证据、预演步骤、变更差异和恢复判据" />
+        <PanelTitle icon={ShieldCheck} title="Anomaly queue" subtitle="Every item exposes root cause evidence, dry-run steps, change diffs and recovery criteria" />
         {result.error && <div className="error-box">{result.error}</div>}
-        {!findings.length && !result.loading ? <EmptyState text="尚未执行巡检，或当前范围没有新问题。" /> : (
+        {!findings.length && !result.loading ? <EmptyState text="No inspection has run yet, or there are no new issues in the current scope." /> : (
           <div className="finding-list">
             {findings.map((f: any) => (
               <div className="finding" key={f.id || f.title}>
                 <div>
-                  <strong>{f.title || f.summary || "异常项"}</strong>
-                  <p>{f.summary || f.reason || "等待 AI 补充诊断。"}</p>
+                  <strong>{f.title || f.summary || "Anomaly items"}</strong>
+                  <p>{f.summary || f.reason || "Waiting for AI to add more diagnosis."}</p>
                   <div className="chips"><span>{f.cluster || cluster}</span><span>{f.namespace || namespace}</span><span>{f.category || "runtime"}</span>{asList(f.matched_skills).slice(0, 2).map((skill: any) => <span key={skill.id}>Skill · {skill.name}</span>)}</div>
                 </div>
-                <div className="finding-actions"><span className={cx("severity", f.severity === "P0" || f.severity === "P1" ? "hot" : "")}>{f.severity || "P2"}</span><button className="ghost tiny" onClick={() => previewFinding(f)} disabled={previewState.loading}>{previewingId === String(f.id) ? <Loader2 className="spin" size={14} /> : <Eye size={14} />}{previewingId === String(f.id) ? "实时取证" : "AI 预演"}</button></div>
+                <div className="finding-actions"><span className={cx("severity", f.severity === "P0" || f.severity === "P1" ? "hot" : "")}>{f.severity || "P2"}</span><button className="ghost tiny" onClick={() => previewFinding(f)} disabled={previewState.loading}>{previewingId === String(f.id) ? <Loader2 className="spin" size={14} /> : <Eye size={14} />}{previewingId === String(f.id) ? "Live evidence" : "AI Dry Run"}</button></div>
               </div>
             ))}
           </div>
         )}
       </Panel>
-      {previewState.error && <Panel className="span-all inspection-plan-panel"><div className="error-box">AI 预演失败：{previewState.error}</div></Panel>}
-      {selectedPlan && <Panel className="span-all inspection-plan-panel"><PanelTitle icon={TerminalSquare} title="实时 AI 运维预演" subtitle="已重新读取实时证据并完成 Skill、根因、动作与恢复判据校验；确认前不会修改集群" /><OpsPlanPanel plan={selectedPlan} /></Panel>}
-      {pendingApprovalPlans.length > 0 && <Panel className="span-all"><PanelTitle icon={ShieldCheck} title="实时处置计划待确认" subtitle="所有计划均来自深取证 + 动态 Skill 路由；任何真实写操作都不会自动执行，并会在每一步再次暂停确认" /><div className="inspection-approval-queue">{pendingApprovalPlans.map((plan: any) => <OpsPlanPanel key={plan.id || plan.target} plan={plan} autonomous={false} />)}</div></Panel>}
-      {autoJobs.length > 0 && <Panel className="span-all"><PanelTitle icon={Activity} title="自动运维执行流" subtitle="任务在切换页面后仍会继续运行，可随时中断" /><div className="auto-job-grid detailed">{autoJobs.map((job) => <OpsJobProgress key={job.id} job={job} compact onCancel={["queued", "running", "awaiting_approval", "cancelling"].includes(job.status) ? async () => { const next = await apiPost(`/api/ops/jobs/${encodeURIComponent(job.id)}/cancel`, {}); setAutoJobs((items) => items.map((item) => item.id === job.id ? next : item)); } : undefined} />)}</div></Panel>}
+      {previewState.error && <Panel className="span-all inspection-plan-panel"><div className="error-box">AI Dry run failed: {previewState.error}</div></Panel>}
+      {selectedPlan && <Panel className="span-all inspection-plan-panel"><PanelTitle icon={TerminalSquare} title="Live AI Ops dry run" subtitle="Re-read live evidence and completed Skill, , root cause, action and recovery criteria checks; the cluster is not modified before confirmation" /><OpsPlanPanel plan={selectedPlan} /></Panel>}
+      {pendingApprovalPlans.length > 0 && <Panel className="span-all"><PanelTitle icon={ShieldCheck} title="Live remediation plans awaiting approval" subtitle="Every plan comes from deep evidence gathering + dynamic Skill routing; no real write runs automatically, and every step pauses for confirmation again" /><div className="inspection-approval-queue">{pendingApprovalPlans.map((plan: any) => <OpsPlanPanel key={plan.id || plan.target} plan={plan} autonomous={false} />)}</div></Panel>}
+      {autoJobs.length > 0 && <Panel className="span-all"><PanelTitle icon={Activity} title="Auto ops execution flow" subtitle="Jobs keep running after you switch pages and can be interrupted anytime" /><div className="auto-job-grid detailed">{autoJobs.map((job) => <OpsJobProgress key={job.id} job={job} compact onCancel={["queued", "running", "awaiting_approval", "cancelling"].includes(job.status) ? async () => { const next = await apiPost(`/api/ops/jobs/${encodeURIComponent(job.id)}/cancel`, {}); setAutoJobs((items) => items.map((item) => item.id === job.id ? next : item)); } : undefined} />)}</div></Panel>}
     </section>
   );
 }
 
 function flowDirectionLabel(direction: string) {
-  if (direction === "ingress") return "入站";
-  if (direction === "egress") return "出站";
-  if (direction === "cross_cluster") return "跨集群";
-  return direction || "未知";
+  if (direction === "ingress") return "Inbound";
+  if (direction === "egress") return "Outbound";
+  if (direction === "cross_cluster") return "Cross-cluster";
+  return direction || "Unknown";
 }
 
 function flowEndpointLabel(endpoint: any) {
@@ -1163,49 +1163,49 @@ function ExternalTrafficPage() {
   return (
     <section className="traffic-page">
       <Panel className="traffic-command">
-        <PanelTitle icon={Cable} title="外部数据流" subtitle="只展示集群边界外或跨集群的数据流，方向、目的地和证据分开呈现。" action={<button className="ghost" onClick={() => { refreshInventory(); runTraffic(); }}><RefreshCcw size={15} />刷新</button>} />
+        <PanelTitle icon={Cable} title="External data flows" subtitle="Only shows data flows outside the cluster boundary or crossing clusters; direction, destination and evidence are presented separately." action={<button className="ghost" onClick={() => { refreshInventory(); runTraffic(); }}><RefreshCcw size={15} />Refresh</button>} />
         <div className="traffic-filters">
-          <label>集群<select value={cluster} onChange={(e) => { setCluster(e.target.value); setNamespace("all"); setWorkload(""); }}>
-            <option value="all">所有集群</option>
+          <label>Cluster<select value={cluster} onChange={(e) => { setCluster(e.target.value); setNamespace("all"); setWorkload(""); }}>
+            <option value="all">All clusters</option>
             {clusters.map((item: any) => <option value={item.id || item.name} key={item.id || item.name}>{item.name || item.id}</option>)}
           </select></label>
           <label>Namespace<select value={namespace} onChange={(e) => { setNamespace(e.target.value); setWorkload(""); }}>
-            <option value="all">所有 Namespace</option>
+            <option value="all">All Namespace</option>
             {namespaces.map((item) => <option value={item} key={item}>{item}</option>)}
           </select></label>
           <label>Workload<select value={workload} onChange={(e) => setWorkload(e.target.value)}>
-            <option value="">所有 Workload</option>
+            <option value="">All Workload</option>
             {workloads.map((item: any) => <option value={item.name} key={item.id}>{item.label}</option>)}
           </select></label>
-          <label>窗口<select value={windowSize} onChange={(e) => setWindowSize(e.target.value)}>
-            <option value="15m">15 分钟</option>
-            <option value="30m">30 分钟</option>
-            <option value="1h">1 小时</option>
-            <option value="6h">6 小时</option>
+          <label>Window <select value={windowSize} onChange={(e) => setWindowSize(e.target.value)}>
+            <option value="15m">15 min</option>
+            <option value="30m">30 min</option>
+            <option value="1h">1 hr</option>
+            <option value="6h">6 hr</option>
           </select></label>
-          <label>来源<select value={source} onChange={(e) => setSource(e.target.value)}>
-            <option value="auto">自动</option>
-            <option value="observed">真实观测优先</option>
-            <option value="static">只看配置推断</option>
+          <label>Source<select value={source} onChange={(e) => setSource(e.target.value)}>
+            <option value="auto">Auto</option>
+            <option value="observed">Real observations first</option>
+            <option value="static">Config inference only</option>
           </select></label>
-          <button className="primary" onClick={runTraffic} disabled={traffic.loading}>{traffic.loading ? <Loader2 className="spin" size={15} /> : <Play size={15} />}分析数据流</button>
+          <button className="primary" onClick={runTraffic} disabled={traffic.loading}>{traffic.loading ? <Loader2 className="spin" size={15} /> : <Play size={15} />}Analyze data flows</button>
         </div>
       </Panel>
 
       <div className="traffic-kpis">
-        <Metric title="边界流" value={traffic.loading ? "..." : summary.total || 0} />
-        <Metric title="入站" value={summary.ingress || 0} />
-        <Metric title="出站" value={summary.egress || 0} />
-        <Metric title="跨集群" value={summary.cross_cluster || 0} />
-        <Metric title="真实观测" value={summary.observed || 0} tone={summary.observed ? "good" : undefined} />
-        <Metric title="推断流" value={summary.inferred || 0} />
+        <Metric title="Boundary flows" value={traffic.loading ? "..." : summary.total || 0} />
+        <Metric title="Inbound" value={summary.ingress || 0} />
+        <Metric title="Outbound" value={summary.egress || 0} />
+        <Metric title="Cross-cluster" value={summary.cross_cluster || 0} />
+        <Metric title="Real observations" value={summary.observed || 0} tone={summary.observed ? "good" : undefined} />
+        <Metric title="Inferred flows" value={summary.inferred || 0} />
       </div>
 
       {traffic.error && <div className="error-box">{traffic.error}</div>}
 
       <div className="traffic-layout">
         <Panel className="traffic-map-panel">
-          <PanelTitle icon={Network} title="方向雷达" subtitle={traffic.data?.message || "点击分析后展示外部入站、出站与跨集群流向。"} />
+          <PanelTitle icon={Network} title="Direction radar" subtitle={traffic.data?.message || "Shows external inbound, outbound and cross-cluster directions after you click Analyze."} />
           <div className="traffic-radar">
             <div className="traffic-radar-center">
               <Network size={22} />
@@ -1213,15 +1213,15 @@ function ExternalTrafficPage() {
               <span>{cluster === "all" ? "all clusters" : cluster}</span>
             </div>
             <div className="traffic-lane ingress">
-              <b>外部进入</b>
+              <b>External inbound</b>
               {flows.filter((f: any) => f.direction === "ingress").slice(0, 6).map((flow: any) => <span key={flow.id}>{flowEndpointLabel(flow.source)} → {flowEndpointLabel(flow.destination)}</span>)}
             </div>
             <div className="traffic-lane egress">
-              <b>向外输出</b>
+              <b>Outbound</b>
               {flows.filter((f: any) => f.direction === "egress").slice(0, 6).map((flow: any) => <span key={flow.id}>{flowEndpointLabel(flow.source)} → {flowEndpointLabel(flow.destination)}</span>)}
             </div>
             <div className="traffic-lane cross">
-              <b>跨集群</b>
+              <b>Cross-cluster</b>
               {flows.filter((f: any) => f.direction === "cross_cluster").slice(0, 6).map((flow: any) => <span key={flow.id}>{flowEndpointLabel(flow.source)} → {flowEndpointLabel(flow.destination)}</span>)}
             </div>
           </div>
@@ -1231,8 +1231,8 @@ function ExternalTrafficPage() {
         </Panel>
 
         <Panel className="traffic-table-panel">
-          <PanelTitle icon={Activity} title="边界流列表" subtitle={`${flows.length} 条，点击方向筛选可快速定位。`} action={<div className="segmented"><button className={direction === "all" ? "active" : ""} onClick={() => setDirection("all")}>全部</button><button className={direction === "ingress" ? "active" : ""} onClick={() => setDirection("ingress")}>入站</button><button className={direction === "egress" ? "active" : ""} onClick={() => setDirection("egress")}>出站</button><button className={direction === "cross_cluster" ? "active" : ""} onClick={() => setDirection("cross_cluster")}>跨集群</button></div>} />
-          {traffic.loading ? <EmptyState text="正在梳理 Pod、Service、Ingress、Endpoint、CMDB 与可选流量观测数据..." /> : flows.length ? (
+          <PanelTitle icon={Activity} title="Boundary flow list" subtitle={`${flows.length} flows; use the direction filter to locate quickly.`} action={<div className="segmented"><button className={direction === "all" ? "active" : ""} onClick={() => setDirection("all")}>All</button><button className={direction === "ingress" ? "active" : ""} onClick={() => setDirection("ingress")}>Inbound</button><button className={direction === "egress" ? "active" : ""} onClick={() => setDirection("egress")}>Outbound</button><button className={direction === "cross_cluster" ? "active" : ""} onClick={() => setDirection("cross_cluster")}>Cross-cluster</button></div>} />
+          {traffic.loading ? <EmptyState text="Sorting through Pod, Service, Ingress, Endpoint, CMDB and optional traffic observation data..." /> : flows.length ? (
             <div className="traffic-flow-list">
               {flows.map((flow: any) => <article className={cx("traffic-flow-card", flow.direction)} key={flow.id}>
                 <header>
@@ -1243,26 +1243,26 @@ function ExternalTrafficPage() {
                 <div className="traffic-flow-meta">
                   <span>{flow.source?.cluster || "-"} / {flow.source?.namespace || "-"}</span>
                   <span>{flow.protocol || "unknown"} {flow.port ? `:${flow.port}` : ""}</span>
-                  <span>{flow.observed ? "真实观测" : "配置推断"} · {flow.source_system}</span>
+                  <span>{flow.observed ? "Real observations" : "Config inference"} · {flow.source_system}</span>
                   {(flow.bytes || flow.rps) && <span>{flow.bytes ? `${prettyNumber(flow.bytes)} bytes` : ""} {flow.rps ? `${prettyNumber(flow.rps)} rps` : ""}</span>}
                 </div>
                 <details>
-                  <summary>查看证据</summary>
+                  <summary>View evidence</summary>
                   <div>{asList(flow.evidence).map((item: string, index: number) => <p key={`${flow.id}-${index}`}>{item}</p>)}</div>
                 </details>
               </article>)}
             </div>
-          ) : <EmptyState text="当前范围没有发现集群外/跨集群数据流；如果要看真实流量，请接入 Hubble、Kiali 或自研 Flow Observation。 " />}
+          ) : <EmptyState text="No cluster-external/ cross-cluster data flows; to see real traffic, connect Hubble, Kiali or self-built Flow Observation. " />}
         </Panel>
       </div>
 
       <Panel className="traffic-graph-facts">
-        <PanelTitle icon={GitBranch} title="图谱事实" subtitle="供拓扑影响、爆炸半径和后续 AI SRE 根因分析复用。" />
+        <PanelTitle icon={GitBranch} title="Graph facts" subtitle="Used for topology impact, blast radius and subsequent AI SRE root cause analysis." />
         <div className="traffic-fact-grid">
-          <Metric title="图节点" value={asList(graph.nodes).length} />
-          <Metric title="图关系" value={asList(graph.edges).length} />
-          <Metric title="外部端点" value={summary.external_endpoints || 0} />
-          <Metric title="数据源" value={asList(traffic.data?.data_sources).join(" / ") || "-"} />
+          <Metric title="Graph nodes" value={asList(graph.nodes).length} />
+          <Metric title="Graph relations" value={asList(graph.edges).length} />
+          <Metric title="External endpoints" value={summary.external_endpoints || 0} />
+          <Metric title="data source" value={asList(traffic.data?.data_sources).join(" / ") || "-"} />
         </div>
       </Panel>
     </section>
@@ -1304,56 +1304,56 @@ function ExternalTrafficEmbedded({ cluster, namespace, workload = "" }: { cluste
     <div className="topology-traffic-embed">
       <div className="topology-traffic-head">
         <div>
-          <span><Cable size={13} />外部数据流</span>
-          <strong>集群边界与跨集群数据流</strong>
-          <p>只聚合流入、流出和跨集群关系，供影响面分析判断“故障会不会传出去”。</p>
+          <span><Cable size={13} />External data flows</span>
+          <strong>Cluster boundary and cross-cluster data flows</strong>
+          <p>Aggregates only inbound, outbound and cross-cluster relations, so impact analysis can judge whether a failure will spread outward.</p>
         </div>
         <button className="ghost tiny" onClick={runTraffic} disabled={traffic.loading}>
           {traffic.loading ? <Loader2 className="spin" size={13} /> : <Play size={13} />}
-          分析边界流
+          Analyze boundary flows
         </button>
       </div>
       <div className="topology-traffic-controls">
         <select value={windowSize} onChange={(e) => setWindowSize(e.target.value)}>
-          <option value="15m">15 分钟</option>
-          <option value="30m">30 分钟</option>
-          <option value="1h">1 小时</option>
-          <option value="6h">6 小时</option>
+          <option value="15m">15 min</option>
+          <option value="30m">30 min</option>
+          <option value="1h">1 hr</option>
+          <option value="6h">6 hr</option>
         </select>
         <select value={source} onChange={(e) => setSource(e.target.value)}>
-          <option value="auto">自动证据</option>
-          <option value="observed">观测优先</option>
-          <option value="static">配置推断</option>
+          <option value="auto">Auto evidence</option>
+          <option value="observed">Observations first</option>
+          <option value="static">Config inference</option>
         </select>
         <div className="segmented compact">
-          <button className={direction === "all" ? "active" : ""} onClick={() => setDirection("all")}>全部</button>
-          <button className={direction === "ingress" ? "active" : ""} onClick={() => setDirection("ingress")}>入站</button>
-          <button className={direction === "egress" ? "active" : ""} onClick={() => setDirection("egress")}>出站</button>
-          <button className={direction === "cross_cluster" ? "active" : ""} onClick={() => setDirection("cross_cluster")}>跨集群</button>
+          <button className={direction === "all" ? "active" : ""} onClick={() => setDirection("all")}>All</button>
+          <button className={direction === "ingress" ? "active" : ""} onClick={() => setDirection("ingress")}>Inbound</button>
+          <button className={direction === "egress" ? "active" : ""} onClick={() => setDirection("egress")}>Outbound</button>
+          <button className={direction === "cross_cluster" ? "active" : ""} onClick={() => setDirection("cross_cluster")}>Cross-cluster</button>
         </div>
       </div>
       <div className="topology-traffic-kpis">
-        <Metric title="边界流" value={traffic.loading ? "..." : summary.total || 0} />
-        <Metric title="入站" value={summary.ingress || 0} />
-        <Metric title="出站" value={summary.egress || 0} />
-        <Metric title="跨集群" value={summary.cross_cluster || 0} />
-        <Metric title="真实观测" value={summary.observed || 0} tone={summary.observed ? "good" : undefined} />
+        <Metric title="Boundary flows" value={traffic.loading ? "..." : summary.total || 0} />
+        <Metric title="Inbound" value={summary.ingress || 0} />
+        <Metric title="Outbound" value={summary.egress || 0} />
+        <Metric title="Cross-cluster" value={summary.cross_cluster || 0} />
+        <Metric title="Real observations" value={summary.observed || 0} tone={summary.observed ? "good" : undefined} />
       </div>
       {traffic.error && <div className="error-box">{traffic.error}</div>}
       {traffic.loading ? (
-        <div className="topology-flow-empty">正在汇总 Service、Ingress、Endpoint、CMDB 与可观测流量...</div>
+        <div className="topology-flow-empty">Aggregating Service, Ingress, Endpoint, CMDB and observable traffic...</div>
       ) : flows.length ? (
         <div className="topology-flow-strip">
           {flows.slice(0, 6).map((flow: any) => (
             <article className={cx("topology-flow-card", flow.direction)} key={flow.id}>
               <span>{flowDirectionLabel(flow.direction)}</span>
               <strong>{flowEndpointLabel(flow.source)} <ChevronRight size={12} /> {flowEndpointLabel(flow.destination)}</strong>
-              <small>{flow.observed ? "真实观测" : "配置推断"} · {Math.round(Number(flow.confidence || 0) * 100)}%</small>
+              <small>{flow.observed ? "Real observations" : "Config inference"} · {Math.round(Number(flow.confidence || 0) * 100)}%</small>
             </article>
           ))}
         </div>
       ) : (
-        <div className="topology-flow-empty">点击“分析边界流”后展示该拓扑范围内的集群外/跨集群数据流。</div>
+        <div className="topology-flow-empty">After clicking "Analyze boundary flows", shows cluster-external /Cross-cluster data flows.</div>
       )}
     </div>
   );
@@ -1400,72 +1400,72 @@ function TrafficFlow3DPanel({ cluster, namespace, workload }: { cluster: string;
     <div className="flow-module">
       <div className="flow-module-head">
         <div>
-          <span><Cable size={14} />eBPF 数据流</span>
-          <strong>{workload ? `只看 ${workload} 的边界流` : "集群边界入站/出站/跨集群流"}</strong>
-          <p>优先使用 eBPF / Hubble / Calico Flow / Beyla 真实观测；缺失时用 CMDB 和 K8s 配置推断兜底。</p>
+          <span><Cable size={14} />eBPF Data flows</span>
+          <strong>{workload ? `Only show ${workload} boundary flows` : "Cluster boundary inbound/Outbound/Cross-cluster flows"}</strong>
+          <p>Prefer eBPF / Hubble / Calico Flow / Beyla real observations; when missing, fall back to CMDB and K8s config inference as fallback.</p>
         </div>
         <div className="flow-controls">
           <select value={windowSize} onChange={(event) => setWindowSize(event.target.value)}>
-            <option value="15m">15 分钟</option>
-            <option value="30m">30 分钟</option>
-            <option value="1h">1 小时</option>
-            <option value="6h">6 小时</option>
+            <option value="15m">15 min</option>
+            <option value="30m">30 min</option>
+            <option value="1h">1 hr</option>
+            <option value="6h">6 hr</option>
           </select>
           <select value={source} onChange={(event) => setSource(event.target.value)}>
-            <option value="auto">自动证据</option>
-            <option value="observed">观测优先</option>
-            <option value="static">配置推断</option>
+            <option value="auto">Auto evidence</option>
+            <option value="observed">Observations first</option>
+            <option value="static">Config inference</option>
           </select>
           <button className="primary tiny" onClick={runTraffic} disabled={traffic.loading}>
             {traffic.loading ? <Loader2 className="spin" size={13} /> : <Play size={13} />}
-            重新分析
+            Re-analyze
           </button>
         </div>
       </div>
       <div className="flow-source-strip">
         {sourceStatus.map((item: any) => (
           <span key={item.id} className={cx("status-pill", item.status === "connected" || item.status === "ok" ? "ok" : item.status === "failed" ? "warn" : "muted")}>
-            <i />{item.id}: {item.status}{typeof item.flows === "number" ? ` · ${item.flows} 条` : ""}
+            <i />{item.id}: {item.status}{typeof item.flows === "number" ? ` · ${item.flows} flows` : ""}
           </span>
         ))}
       </div>
       <div className="flow-kpi-row">
-        <Metric title="边界流" value={traffic.loading ? "..." : summary.total || 0} />
-        <Metric title="eBPF 真实观测" value={summary.ebpf_observed || 0} tone={summary.ebpf_observed ? "good" : undefined} />
-        <Metric title="入站" value={summary.ingress || 0} />
-        <Metric title="出站" value={summary.egress || 0} />
-        <Metric title="跨集群" value={summary.cross_cluster || 0} />
-        <Metric title="外部端点" value={summary.external_endpoints || 0} />
+        <Metric title="Boundary flows" value={traffic.loading ? "..." : summary.total || 0} />
+        <Metric title="eBPF Real observations" value={summary.ebpf_observed || 0} tone={summary.ebpf_observed ? "good" : undefined} />
+        <Metric title="Inbound" value={summary.ingress || 0} />
+        <Metric title="Outbound" value={summary.egress || 0} />
+        <Metric title="Cross-cluster" value={summary.cross_cluster || 0} />
+        <Metric title="External endpoints" value={summary.external_endpoints || 0} />
       </div>
       {traffic.error && <div className="error-box">{traffic.error}</div>}
       <div className="flow-module-grid">
         <div className="flow-3d-shell">
           {traffic.loading ? (
-            <EmptyState text="正在读取 eBPF、CMDB、Service、Ingress 和 Endpoint 证据..." />
+            <EmptyState text="Reading eBPF, CMDB, Service, Ingress and Endpoint Evidence..." />
           ) : flows.length ? (
             <TrafficFlowCanvas graph={traffic.data?.graph || { nodes: [], edges: [] }} flows={flows} />
           ) : (
-            <EmptyState text="当前范围未发现边界数据流。若希望看到真实字节级流量，请确认 eBPF Collector 已写入 Loki/Flow API。" />
+            <EmptyState text="No boundary data flows found in the current scope. To see real byte-level traffic, check that eBPF Collector has written to Loki/Flow API. " />
           )}
         </div>
         <div className="flow-trace-panel">
           <div className="segmented compact">
-            <button className={direction === "all" ? "active" : ""} onClick={() => setDirection("all")}>全部</button>
-            <button className={direction === "ingress" ? "active" : ""} onClick={() => setDirection("ingress")}>入站</button>
-            <button className={direction === "egress" ? "active" : ""} onClick={() => setDirection("egress")}>出站</button>
-            <button className={direction === "cross_cluster" ? "active" : ""} onClick={() => setDirection("cross_cluster")}>跨集群</button>
+            <button className={direction === "all" ? "active" : ""} onClick={() => setDirection("all")}>All</button>
+            <button className={direction === "ingress" ? "active" : ""} onClick={() => setDirection("ingress")}>Inbound</button>
+            <button className={direction === "egress" ? "active" : ""} onClick={() => setDirection("egress")}>Outbound</button>
+            <button className={direction === "cross_cluster" ? "active" : ""} onClick={() => setDirection("cross_cluster")}>Cross-cluster</button>
           </div>
           <div className="flow-trace-list">
             {flows.slice(0, 18).map((flow: any) => (
               <article className={cx("flow-trace-card", flow.direction)} key={flow.id}>
                 <header>
                   <span>{flowDirectionLabel(flow.direction)}</span>
-                  <b>{flow.observed ? "真实观测" : "配置推断"}</b>
+                  <b>{flow.observed ? "Real observations" : "Config inference"}</b>
                 </header>
                 <strong>{flowEndpointLabel(flow.source)} <ChevronRight size={13} /> {flowEndpointLabel(flow.destination)}</strong>
                 <p>{flow.source?.cluster || "-"} / {flow.source?.namespace || "-"} · {flow.protocol || "unknown"} {flow.port ? `:${flow.port}` : ""} · {flow.source_system}</p>
                 <details>
-                  <summary>溯源证据</summary>
+                  <summary>Provenance evidence</summary>
                   {asList(flow.evidence).map((item: string, index: number) => <small key={`${flow.id}-${index}`}>{item}</small>)}
                 </details>
               </article>
@@ -1498,7 +1498,7 @@ function TrafficFlow2DFallback({ graph, flows, message }: { graph: any; flows: a
   const flowById = new Map(flows.map((flow: any) => [String(flow.id), flow]));
 
   return <div className="flow-2d-fallback">
-    <svg className="flow-2d-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="2D 边界数据流兼容视图">
+    <svg className="flow-2d-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="2D Boundary data flow compatibility view">
       <defs>
         <marker id="flow-2d-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
           <path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke" />
@@ -1526,11 +1526,11 @@ function TrafficFlow2DFallback({ graph, flows, message }: { graph: any; flows: a
         const label = String(node.title || node.name || node.id);
         return <g className="flow-2d-node" key={String(node.id)} transform={`translate(${position.x} ${position.y})`}>
           <circle r={external ? 10 : 8} fill={external ? "#dcae48" : "#3fb98a"} stroke={external ? "#ffe09b" : "#9cf0ca"} strokeWidth="2" />
-          <text y="-15" textAnchor="middle">{label.length > 24 ? `${label.slice(0, 22)}…` : label}</text>
+          <text y="-15" textAnchor="middle">{label.length > 24 ? `${label.slice(0, 22)}...` : label}</text>
         </g>;
       })}
     </svg>
-    <div className="flow-2d-notice"><strong>已切换到 2D 兼容模式</strong><span>{message}</span></div>
+    <div className="flow-2d-notice"><strong>Switched to 2D compatibility mode</strong><span>{message}</span></div>
   </div>;
 }
 
@@ -1868,33 +1868,33 @@ function TopologyPage() {
       <Panel className="topology-map">
         <PanelTitle
           icon={GitBranch}
-          title={view === "2d" ? "有向依赖拓扑" : "3D 集群世界"}
-          subtitle="合并 CMDB、Kubernetes 与 eBPF/Beyla 真实流量；每条观测边保留数据源"
-          action={<button className="ghost" onClick={refreshTopology}><RefreshCcw size={15} />刷新</button>}
+          title={view === "2d" ? "Directed dependency topology" : "3D Cluster world"}
+          subtitle="Merges CMDB, Kubernetes and eBPF/Beyla real traffic; each observed edge keeps its data source"
+          action={<button className="ghost" onClick={refreshTopology}><RefreshCcw size={15} />Refresh</button>}
         />
         <div className="topology-tools">
           <div className="segmented topology-view-switch">
-            <button className={view === "2d" ? "active" : ""} onClick={() => { setViewNotice(""); setView("2d"); }}><Workflow size={14} />依赖图</button>
-            <button className={view === "3d" ? "active" : ""} onClick={() => { setViewNotice(""); setView("3d"); }}><Network size={14} />3D 世界</button>
+            <button className={view === "2d" ? "active" : ""} onClick={() => { setViewNotice(""); setView("2d"); }}><Workflow size={14} />Dependency graph</button>
+            <button className={view === "3d" ? "active" : ""} onClick={() => { setViewNotice(""); setView("3d"); }}><Network size={14} />3D World</button>
           </div>
           <div className="segmented topology-module-switch">
-            <button className={module === "relation" ? "active" : ""} onClick={() => setModule("relation")}><GitBranch size={14} />关系模块</button>
-            <button className={module === "flow" ? "active" : ""} onClick={() => setModule("flow")}><Cable size={14} />数据流模块</button>
+            <button className={module === "relation" ? "active" : ""} onClick={() => setModule("relation")}><GitBranch size={14} />Relations</button>
+            <button className={module === "flow" ? "active" : ""} onClick={() => setModule("flow")}><Cable size={14} />Data flow module</button>
           </div>
           <select value={cluster} onChange={(e) => { setCluster(e.target.value); setNamespace("all"); setWorkloadFilter(""); }}>
-            {clusters.map((item) => <option value={item} key={item}>{item === "all" ? "所有集群" : item}</option>)}
+            {clusters.map((item) => <option value={item} key={item}>{item === "all" ? "All clusters" : item}</option>)}
           </select>
           <select value={namespace} onChange={(e) => { setNamespace(e.target.value); setWorkloadFilter(""); }}>
-            {namespaces.map((item) => <option value={item} key={item}>{item === "all" ? "所有 Namespace" : item}</option>)}
+            {namespaces.map((item) => <option value={item} key={item}>{item === "all" ? "All Namespace" : item}</option>)}
           </select>
           <select value={workloadFilter} onChange={(e) => setWorkloadFilter(e.target.value)}>
-            <option value="">所有 Workload / 端点</option>
+            <option value="">All Workload / Endpoint</option>
             {workloadOptions.map((item) => <option value={item.value} key={item.id}>{item.label}</option>)}
           </select>
           {module === "relation" && <>
-            <button className="ghost tiny" onClick={() => canvasApiRef.current?.zoom(0.82)}><ZoomIn size={14} />放大</button>
-            <button className="ghost tiny" onClick={() => canvasApiRef.current?.zoom(1.18)}><ZoomOut size={14} />缩小</button>
-            <button className="ghost tiny" onClick={() => canvasApiRef.current?.reset()}><RefreshCcw size={14} />复位</button>
+            <button className="ghost tiny" onClick={() => canvasApiRef.current?.zoom(0.82)}><ZoomIn size={14} />Zoom in</button>
+            <button className="ghost tiny" onClick={() => canvasApiRef.current?.zoom(1.18)}><ZoomOut size={14} />Zoom out</button>
+            <button className="ghost tiny" onClick={() => canvasApiRef.current?.reset()}><RefreshCcw size={14} />Reset</button>
           </>}
           <div className="topology-legend-inline"><span className="workload">Workload</span><span className="pod">Pod</span><span className="service">Service</span><span className="data">Data</span><span className="risk">Risk</span></div>
         </div>
@@ -1906,7 +1906,7 @@ function TopologyPage() {
                 view === "2d" ? <Topology2D nodes={visibleGraph.nodes} edges={visibleGraph.edges} selectedId={selected?.id || ""} onSelect={setSelectedId} apiRef={canvasApiRef} /> :
                   <TopologyCanvas nodes={visibleGraph.nodes} edges={visibleGraph.edges} selectedId={selected?.id || ""} onSelect={setSelectedId} apiRef={canvasApiRef} onUnavailable={handleTopologyUnavailable} />
               ) : (
-                <EmptyState text={topology.error || topology.data?.message || "CMDB 当前没有返回拓扑节点；请确认 CMDB 已接入 Rancher/Service/Kafka/ELK 数据。"} />
+                <EmptyState text={topology.error || topology.data?.message || "CMDB currently returned no topology nodes; check that CMDB is connected to Rancher/Service/Kafka/ELK data."} />
               )}
             </div>
             <ExternalTrafficEmbedded cluster={cluster} namespace={namespace} workload={workloadFilter} />
@@ -1916,51 +1916,51 @@ function TopologyPage() {
         )}
       </Panel>
       <Panel className="topology-insight">
-        <PanelTitle icon={BrainCircuit} title="AI 影响分析" action={<button className="primary" onClick={analyzeSelected} disabled={!selected || analysis.loading}>{analysis.loading ? <Loader2 className="spin" size={15} /> : <Play size={15} />}分析</button>} />
+        <PanelTitle icon={BrainCircuit} title="AI Impact analysis" action={<button className="primary" onClick={analyzeSelected} disabled={!selected || analysis.loading}>{analysis.loading ? <Loader2 className="spin" size={15} /> : <Play size={15} />}Analyze</button>} />
         <div className="insight-stack">
-          <Metric title="拓扑节点" value={visibleGraph.nodes.length} />
-          <Metric title="关系边" value={visibleGraph.edges.length} />
-          <Metric title="CMDB 状态" value={topology.data?.status || "unknown"} />
-          <Metric title="eBPF 流边" value={topology.data?.summary?.ebpf_observed_edges || 0} />
+          <Metric title="Topology nodes" value={visibleGraph.nodes.length} />
+          <Metric title="Relation edges" value={visibleGraph.edges.length} />
+          <Metric title="CMDB Status" value={topology.data?.status || "unknown"} />
+          <Metric title="eBPF Flow edges" value={topology.data?.summary?.ebpf_observed_edges || 0} />
         </div>
         {beylaStatus && (
           <div className={cx("analysis-card", beylaStatus.status === "connected" && beylaCoverage.status === "complete" ? "success" : "warning")}>
-            <span>eBPF/Beyla 接入 · {beylaStatus.status || "unknown"}</span>
-            <strong>{beylaStatus.flows || 0} 条有效流 / {beylaStatus.lines || 0} 条 flow 日志</strong>
+            <span>eBPF/Beyla Connect · {beylaStatus.status || "unknown"}</span>
+            <strong>{beylaStatus.flows || 0} valid flows / {beylaStatus.lines || 0} flows flow Logs</strong>
             <p>
-              节点采集覆盖：{beylaCoverage.ready_collector_nodes ?? "-"}/{beylaCoverage.expected_linux_nodes ?? "-"}
-              {beylaCoverage.collector_coverage_percent != null ? `（${beylaCoverage.collector_coverage_percent}%）` : ""}
-              · 当前窗口真实流节点 {beylaCoverage.flow_observed_nodes ?? 0}
+              Node collector coverage: {beylaCoverage.ready_collector_nodes ?? "-"}/{beylaCoverage.expected_linux_nodes ?? "-"}
+              {beylaCoverage.collector_coverage_percent != null ? ` (${beylaCoverage.collector_coverage_percent}%)` : ""}
+              · real flow nodes in current window {beylaCoverage.flow_observed_nodes ?? 0}
             </p>
             <p>
-              {beylaCoverage.hint || beylaStatus.hint || beylaStatus.error || `Loki 查询：${beylaStatus.effective_query || beylaStatus.configured_query || "-"}`}
+              {beylaCoverage.hint || beylaStatus.hint || beylaStatus.error || `Loki Query: ${beylaStatus.effective_query || beylaStatus.configured_query || "-"}`}
             </p>
-            {asList(beylaCoverage.missing_collector_nodes).length > 0 && <small>缺失节点：{asList(beylaCoverage.missing_collector_nodes).slice(0, 8).map((item: any) => `${item.cluster}/${item.node}`).join("、")}</small>}
-            {beylaStatus.query_fallback_used && <small>配置的 Loki labels 未命中；当前通过备用查询发现数据，请按 effective_query 更新 ConfigMap。</small>}
+            {asList(beylaCoverage.missing_collector_nodes).length > 0 && <small>Missing nodes: {asList(beylaCoverage.missing_collector_nodes).slice(0, 8).map((item: any) => `${item.cluster}/${item.node}`).join(", ")}</small>}
+            {beylaStatus.query_fallback_used && <small>The configured Loki labels did not match; data was found via a fallback query; update the ConfigMap per effective_query Update ConfigMap. </small>}
           </div>
         )}
         {selected && (
           <div className="analysis-card selected-node">
             <span>{selected.type || "node"} · {selected.cluster}</span>
             <strong>{selected.title}</strong>
-            <p>{selected.namespace || "global"} · 风险状态 {selected.risk || "normal"}</p>
+            <p>{selected.namespace || "global"} · Risk status {selected.risk || "normal"}</p>
           </div>
         )}
         {analysis.error && <div className="error-box">{analysis.error}</div>}
         {analysis.data ? (
           <div className="analysis-card">
             <div className="score-grid">
-              <span>等级 {policy.impact_level || "-"}</span>
+              <span>Level {policy.impact_level || "-"}</span>
               <span>score {policy.impact_score ?? "-"}</span>
               <span>Amp {policy.amplification_factor ?? "-"}</span>
-              <span>路径 {asList(blast.critical_paths).length}</span>
+              <span>Paths {asList(blast.critical_paths).length}</span>
             </div>
-            <div className="markdown" dangerouslySetInnerHTML={{ __html: markdownish(analysis.data.analysis || "暂无分析结果。") }} />
+            <div className="markdown" dangerouslySetInnerHTML={{ __html: markdownish(analysis.data.analysis || "No analysis results yet.") }} />
           </div>
         ) : (
           <div className="analysis-card">
-            <strong>选择节点开始分析</strong>
-            <p>系统会计算上游、下游、关键路径与变更风险。</p>
+            <strong>Select a node to start analysis</strong>
+            <p>The system computes upstream, downstream, critical paths and change risk.</p>
           </div>
         )}
       </Panel>
@@ -2502,18 +2502,18 @@ function ReleaseReportPanel({ report }: { report: any }) {
   return <div className="release-report">
     <div className="release-report-head">
       <ShieldCheck size={15} />
-      <div><strong>{report.headline || "发布风险摘要"}</strong><span>{report.risk_decision || "需要人工复核后执行。"}</span></div>
+      <div><strong>{report.headline || "Release risk summary"}</strong><span>{report.risk_decision || "Requires human review before execution."}</span></div>
     </div>
     <div className="release-report-grid">
-      <section><b>灰度允许范围</b><p>{report.allowed_scope || "未生成灰度建议。"}</p></section>
-      <section><b>爆炸半径</b><p>{report.blast_radius || "拓扑证据不足，建议先补充 CMDB/调用链数据。"}</p></section>
-      <section><b>镜像检查</b><p>{report.image_check || "未发现镜像变更。"}</p></section>
+      <section><b>Allowed canary scope</b><p>{report.allowed_scope || "No canary recommendation generated."}</p></section>
+      <section><b>Blast Radius</b><p>{report.blast_radius || "Insufficient topology evidence; add CMDB/ call-chain data."}</p></section>
+      <section><b>Image check</b><p>{report.image_check || "No image change detected."}</p></section>
     </div>
     <div className="release-report-columns">
-      <section><b>短期风险</b>{shortRisks.slice(0, 3).map((item: any) => <p key={item}>{item}</p>)}</section>
-      <section><b>长期风险</b>{longRisks.slice(0, 3).map((item: any) => <p key={item}>{item}</p>)}</section>
-      <section><b>变更建议</b>{recommendations.slice(0, 4).map((item: any) => <p key={item}>{item}</p>)}</section>
-      <section><b>判定依据</b>{evidence.slice(0, 5).map((item: any) => <p key={item}>{item}</p>)}</section>
+      <section><b>Short-term risks</b>{shortRisks.slice(0, 3).map((item: any) => <p key={item}>{item}</p>)}</section>
+      <section><b>Long-term risks</b>{longRisks.slice(0, 3).map((item: any) => <p key={item}>{item}</p>)}</section>
+      <section><b>Change suggestions</b>{recommendations.slice(0, 4).map((item: any) => <p key={item}>{item}</p>)}</section>
+      <section><b>Assessment basis</b>{evidence.slice(0, 5).map((item: any) => <p key={item}>{item}</p>)}</section>
     </div>
   </div>;
 }
@@ -2568,7 +2568,7 @@ function ReliabilityPage() {
     const namespace = release.namespace || "default";
     const image = release.image || "registry.example.com/application:v1.0.0";
     const kind = release.workload_kind || "Deployment";
-    setRelease((current) => ({ ...current, manifest_yaml: `apiVersion: apps/v1\nkind: ${kind}\nmetadata:\n  name: ${name}\n  namespace: ${namespace}\n  labels:\n    app.kubernetes.io/name: ${name}\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app.kubernetes.io/name: ${name}\n  template:\n    metadata:\n      labels:\n        app.kubernetes.io/name: ${name}\n    spec:\n      automountServiceAccountToken: false\n      securityContext:\n        runAsNonRoot: true\n      containers:\n        - name: ${release.container_name || "app"}\n          image: ${image}\n          securityContext:\n            allowPrivilegeEscalation: false\n          resources:\n            requests:\n              cpu: 100m\n              memory: 128Mi\n            limits:\n              cpu: 1\n              memory: 512Mi\n          readinessProbe:\n            httpGet:\n              path: /health\n              port: 8080\n            periodSeconds: 10\n` }));
+    setRelease((current) => ({ ...current, manifest_yaml: `apiVersion: apps/v1\nkind: ${kind}\nmetadata:\n name: ${name}\n namespace: ${namespace}\n labels:\n app.kubernetes.io/name: ${name}\nspec:\n replicas: 2\n selector:\n matchLabels:\n app.kubernetes.io/name: ${name}\n template:\n metadata:\n labels:\n app.kubernetes.io/name: ${name}\n spec:\n automountServiceAccountToken: false\n securityContext:\n runAsNonRoot: true\n containers:\n - name: ${release.container_name || "app"}\n image: ${image}\n securityContext:\n allowPrivilegeEscalation: false\n resources:\n requests:\n cpu: 100m\n memory: 128Mi\n limits:\n cpu: 1\n memory: 512Mi\n readinessProbe:\n httpGet:\n path: /health\n port: 8080\n periodSeconds: 10\n` }));
   }
 
   async function saveObjective(event: React.FormEvent) {
@@ -2607,39 +2607,39 @@ function ReliabilityPage() {
     };
     if (payload.release_mode === "existing" && !payload.workload_name) {
       setBusy("");
-      setError("请选择要变更的现有 Workload；如果是新应用，请切换到“发布新应用”并提交完整 YAML。");
+      setError("Select the existing Workload; for a new app, switch to 'Release new app' and submit a complete YAML. ");
       return;
     }
     const emergency = payload.change_channel === "emergency_recovery";
     if (emergency && payload.emergency_reason.trim().length < 8) {
       setBusy("");
-      setError("紧急修复必须填写故障现象、业务影响或恢复理由，至少 8 个字符。");
+      setError("Emergency fixes require symptom, business impact or recovery rationale, at least 8 characters.");
       return;
     }
     if (emergency && payload.emergency_action === "rollback" && !payload.image) {
       setBusy("");
-      setError("回滚到稳定版本必须填写上一稳定镜像版本或 digest。");
+      setError("Rolling back to the stable version requires the last stable image version or digest. ");
       return;
     }
     if (emergency && payload.emergency_action === "restore_config" && !payload.manifest_yaml) {
       setBusy("");
-      setError("恢复误删配置必须提交完整的期望状态 YAML。");
+      setError("Restoring mis-deleted config requires a complete desired state YAML. ");
       return;
     }
     if (payload.release_mode === "existing" && !payload.image && !payload.manifest_yaml && !(emergency && payload.emergency_action === "restart_component")) {
       setBusy("");
-      setError("现有 Workload 发布至少要填写不可变镜像，或提交完整期望状态 YAML；否则平台无法判断你要变更什么。");
+      setError("For the existing Workload , a release requires at least an immutable image or a complete desired state YAML; ; otherwise the platform cannot tell what you want to change.");
       return;
     }
     if (payload.image && !payload.container_name) {
       setBusy("");
-      setError("镜像发布必须指定 Container 名称，避免改错同 Pod 内其他容器。");
+      setError("Image releases must specify the Container name to avoid modifying the wrong Pod in the same Pod.");
       return;
     }
     try {
       const response = await apiPost<any>("/api/releases", payload);
       refreshReleases();
-      setNotice(`风险判定已生成：${response.release?.status || "awaiting_approval"}。通过后会在下方出现“批准”，批准后出现“执行发布”。`);
+      setNotice(`Risk assessment generated: ${response.release?.status || "awaiting_approval"}. When it passes, "Approve" appears below; after approval, "Execute release" appears.`);
     } catch (requestError: any) { setError(requestError.message); }
     finally { setBusy(""); }
   }
@@ -2648,9 +2648,9 @@ function ReliabilityPage() {
     const id = item.id;
     setBusy(id); setError(""); setNotice("");
     const comment = item.change_channel === "emergency_recovery"
-      ? `已复核紧急修复动作 ${item.emergency_action}、影响范围和回退条件`
-      : "已核对 SLO、影响面和发布目标";
-    try { await apiPost(`/api/releases/${encodeURIComponent(id)}/approve`, { confirm: true, comment }); refreshReleases(); setNotice("已批准该发布申请，现在可以执行发布。"); }
+      ? `Reviewed emergency fix action ${item.emergency_action}, Impact scope and rollback conditions`
+      : "Verified SLO, impact scope and release target";
+    try { await apiPost(`/api/releases/${encodeURIComponent(id)}/approve`, { confirm: true, comment }); refreshReleases(); setNotice("Release request approved; you can execute the release now."); }
     catch (requestError: any) { setError(requestError.message); }
     finally { setBusy(""); }
   }
@@ -2661,7 +2661,7 @@ function ReliabilityPage() {
       const response = await apiPost<any>(`/api/releases/${encodeURIComponent(id)}/execute`, {});
       setJobs((current) => ({ ...current, [id]: response.job }));
       refreshReleases();
-      setNotice("发布任务已提交到受控运维执行流，下方会持续展示步骤、回执和恢复验证。");
+      setNotice("The release job has been submitted to the controlled ops execution flow; steps, receipts and recovery verification will stream below.");
     } catch (requestError: any) { setError(requestError.message); }
     finally { setBusy(""); }
   }
@@ -2671,11 +2671,11 @@ function ReliabilityPage() {
     try {
       const response = await apiPost<any>(`/api/releases/${encodeURIComponent(id)}/promote`, {
         confirm: true,
-        comment: "已复核灰度批次、实时 SLI、错误预算和全量爆炸半径，同意全量晋级",
+        comment: "Reviewed canary batches, live SLI, error budget and full-release blast radius; approving full promotion",
       });
       setJobs((current) => ({ ...current, [id]: response.job }));
       refreshReleases();
-      setNotice("全量晋级已进入独立人工审批的受控任务；完成后必须看到 stableRS 与 Ready/Available 副本收敛。");
+      setNotice("Full promotion has entered a controlled task with independent human approval; on completion you must see stableRS and Ready/Available replicas have converged.");
     } catch (requestError: any) { setError(requestError.message); }
     finally { setBusy(""); }
   }
@@ -2685,90 +2685,90 @@ function ReliabilityPage() {
     try {
       const response = await apiPost<any>(`/api/releases/${encodeURIComponent(id)}/abort`, {
         confirm: true,
-        comment: "确认停止扩大灰度并恢复上一稳定 ReplicaSet",
+        comment: "Confirm stopping canary expansion and restoring the last stable ReplicaSet",
       });
       setJobs((current) => ({ ...current, [id]: response.job }));
       refreshReleases();
-      setNotice("中止任务已提交；只有上一 stableRS 与 Ready/Available 副本恢复后才会结束。");
+      setNotice("Abort submitted; the task ends only when the previous stableRS and Ready/Available replicas have recovered.");
     } catch (requestError: any) { setError(requestError.message); }
     finally { setBusy(""); }
   }
 
   return <section className="workspace-grid reliability-workspace">
     <div className="reliability-hero span-all">
-      <div><span><ShieldCheck size={16} />SRE 发布控制面</span><h2>稳定性决定发布速度</h2><p>默认 99.9% SLO 对应月度约 43.2 分钟错误预算。预算用完后冻结常规发布，只放行故障恢复和回滚。</p></div>
-      <div className={cx("budget-state", Number(summary.data?.summary?.exhausted || 0) > 0 && "frozen")}><strong>{summary.data?.summary?.changes_frozen || 0}</strong><span>冻结中的服务</span></div>
+      <div><span><ShieldCheck size={16} />SRE Release control plane</span><h2>Stability decides release velocity</h2><p>Default 99.9% SLO per month equals about 43.2 min of error budget per month. When the budget is used up, routine releases are frozen; only failure recovery and rollbacks are allowed.</p></div>
+      <div className={cx("budget-state", Number(summary.data?.summary?.exhausted || 0) > 0 && "frozen")}><strong>{summary.data?.summary?.changes_frozen || 0}</strong><span>Services under freeze</span></div>
     </div>
     <div className="metric-strip span-all">
-      <Metric title="SLO 服务" value={summary.data?.summary?.total || 0} />
-      <Metric title="预算健康" value={summary.data?.summary?.healthy || 0} tone="good" />
-      <Metric title="预算告急" value={summary.data?.summary?.at_risk || 0} />
-      <Metric title="预算耗尽" value={summary.data?.summary?.exhausted || 0} tone={summary.data?.summary?.exhausted ? "danger" : undefined} />
+      <Metric title="SLO Service" value={summary.data?.summary?.total || 0} />
+      <Metric title="Budget healthy" value={summary.data?.summary?.healthy || 0} tone="good" />
+      <Metric title="Budget at risk" value={summary.data?.summary?.at_risk || 0} />
+      <Metric title="Budget exhausted" value={summary.data?.summary?.exhausted || 0} tone={summary.data?.summary?.exhausted ? "danger" : undefined} />
     </div>
-    {auditStorage.active_path && !auditStorage.durable && <div className="audit-storage-warning span-all"><ShieldCheck size={14} /><span>发布审计当前使用应急存储 <code>{auditStorage.active_path}</code>。提交仍可用，但 Pod 重建前应恢复 PVC 写入能力，确保审计长期保存。</span></div>}
+    {auditStorage.active_path && !auditStorage.durable && <div className="audit-storage-warning span-all"><ShieldCheck size={14} /><span>Release audit is currently using emergency storage <code>{auditStorage.active_path}</code>. Submission still works, but Pod rebuilds require restoring the PVC write capability to ensure audits are retained long term.</span></div>}
     <Panel className="span-all">
-      <PanelTitle icon={Gauge} title="错误预算" subtitle="同一份预算同时约束 SRE 自动变更与应用发布" action={<button className="ghost tiny" onClick={refreshSummary}><RefreshCcw size={13} />刷新</button>} />
+      <PanelTitle icon={Gauge} title="Error Budget" subtitle="The same budget constrains both SRE automated changes and app releases" action={<button className="ghost tiny" onClick={refreshSummary}><RefreshCcw size={13} />Refresh</button>} />
       <div className="budget-grid">
         {objectives.map((item: any) => {
           const budget = item.budget || {};
           const used = Math.min(100, Number(budget.consumed_ratio || 0) * 100);
           return <article className={cx("budget-card", budget.state)} key={item.id}>
-            <header><div><strong>{item.service}</strong><span>{item.cluster || "all"} / {item.namespace || "all"}</span></div><b>{budget.state === "exhausted" ? "变更冻结" : budget.state === "at_risk" ? "预算告急" : "健康"}</b></header>
-            <div className="budget-value"><strong>{budget.target_percent}%</strong><span>SLO · {budget.error_budget_percent}% 错误预算</span></div>
+            <header><div><strong>{item.service}</strong><span>{item.cluster || "all"} / {item.namespace || "all"}</span></div><b>{budget.state === "exhausted" ? "Change freeze" : budget.state === "at_risk" ? "Budget at risk" : "Healthy"}</b></header>
+            <div className="budget-value"><strong>{budget.target_percent}%</strong><span>SLO · {budget.error_budget_percent}% Error Budget</span></div>
             <div className="budget-bar"><i style={{ width: `${used}%` }} /></div>
-            <footer><span>已消耗 {used.toFixed(1)}%</span><span>剩余 {budget.remaining_downtime_minutes ?? 0} 分钟</span><span>燃烧率 {budget.burn_rate ?? 0}x</span></footer>
+            <footer><span>Consumed {used.toFixed(1)}%</span><span>Remaining {budget.remaining_downtime_minutes ?? 0} min</span><span>Burn rate {budget.burn_rate ?? 0}x</span></footer>
           </article>;
         })}
       </div>
     </Panel>
     <Panel>
-      <PanelTitle icon={Settings2} title="定义 SLO" subtitle="可由监控同步作业调用同一 API 持续更新可用率证据" />
+      <PanelTitle icon={Settings2} title="Define SLO" subtitle="The monitoring sync job can call the same API to continuously refresh availability evidence" />
       <form className="governance-form" onSubmit={saveObjective}>
-        <label>应用<input value={objective.service} onChange={(e) => setObjective({ ...objective, service: e.target.value })} /></label>
-        <div className="form-pair"><label>SLO 目标 %<input type="number" step="0.01" min="50" max="99.999" value={objective.target_percent} onChange={(e) => setObjective({ ...objective, target_percent: e.target.value })} /></label><label>窗口 天<input type="number" min="1" value={objective.window_days} onChange={(e) => setObjective({ ...objective, window_days: e.target.value })} /></label></div>
-        <div className="form-pair"><label>实际可用率 %<input type="number" step="0.001" min="0" max="100" value={objective.observed_availability_percent} onChange={(e) => setObjective({ ...objective, observed_availability_percent: e.target.value })} /></label><label>故障分钟<input type="number" min="0" value={objective.downtime_minutes} onChange={(e) => setObjective({ ...objective, downtime_minutes: e.target.value })} /></label></div>
-        <button className="primary" disabled={busy === "objective"}><Save size={15} />保存并重算预算</button>
+        <label>App<input value={objective.service} onChange={(e) => setObjective({ ...objective, service: e.target.value })} /></label>
+        <div className="form-pair"><label>SLO Target %<input type="number" step="0.01" min="50" max="99.999" value={objective.target_percent} onChange={(e) => setObjective({ ...objective, target_percent: e.target.value })} /></label><label>Window (days)<input type="number" min="1" value={objective.window_days} onChange={(e) => setObjective({ ...objective, window_days: e.target.value })} /></label></div>
+        <div className="form-pair"><label>Actual availability %<input type="number" step="0.001" min="0" max="100" value={objective.observed_availability_percent} onChange={(e) => setObjective({ ...objective, observed_availability_percent: e.target.value })} /></label><label>Downtime minutes<input type="number" min="0" value={objective.downtime_minutes} onChange={(e) => setObjective({ ...objective, downtime_minutes: e.target.value })} /></label></div>
+        <button className="primary" disabled={busy === "objective"}><Save size={15} />Save and recompute budget</button>
       </form>
     </Panel>
     <Panel>
-      <PanelTitle icon={GitBranch} title="提交应用变更" subtitle="选择真实目标或新建 Workload，提交期望 YAML 后执行安全校验、风险门禁与人工审批" />
+      <PanelTitle icon={GitBranch} title="Submit app change" subtitle="Pick a real target or create a Workload, Submit the desired YAML to run safety checks, risk gates and human approval" />
       <form className="governance-form" onSubmit={submitRelease}>
-        <div className="release-channel-switch"><button type="button" className={release.change_channel === "standard" ? "active" : ""} onClick={() => setRelease({ ...release, change_channel: "standard", emergency_reason: "" })}><GitBranch size={13} />常规发布</button><button type="button" className={release.change_channel === "emergency_recovery" ? "active emergency" : ""} onClick={() => setRelease({ ...release, change_channel: "emergency_recovery", release_mode: "existing", emergency_action: "rollback", workload_name: "", image: "", manifest_yaml: "" })}><Activity size={13} />紧急修复通道</button></div>
-        {release.change_channel === "standard" ? <div className="release-mode-switch"><button type="button" className={release.release_mode === "existing" ? "active" : ""} onClick={() => setRelease({ ...release, release_mode: "existing", workload_name: "", manifest_yaml: "" })}>变更现有应用</button><button type="button" className={release.release_mode === "new" ? "active" : ""} onClick={() => setRelease({ ...release, release_mode: "new", workload_name: "", manifest_yaml: "" })}>发布新应用</button></div> : <div className="emergency-policy-note"><ShieldCheck size={14} /><span>只允许恢复稳定性的限定动作。错误预算耗尽时可进入审批，但不会跳过安全校验、审计、人工确认和恢复验证。</span></div>}
-        {release.change_channel === "emergency_recovery" && <label>紧急动作<select value={release.emergency_action} onChange={(e) => setRelease({ ...release, emergency_action: e.target.value, image: "", manifest_yaml: "" })}><option value="rollback">回滚到上一稳定版本</option><option value="restore_config">恢复被误删的配置</option><option value="restart_component">重启故障组件</option></select></label>}
-        <label>应用标识<input value={release.service} onChange={(e) => setRelease({ ...release, service: e.target.value })} placeholder="用于匹配 SLO，输入业务应用名" /></label>
+        <div className="release-channel-switch"><button type="button" className={release.change_channel === "standard" ? "active" : ""} onClick={() => setRelease({ ...release, change_channel: "standard", emergency_reason: "" })}><GitBranch size={13} />Standard release</button><button type="button" className={release.change_channel === "emergency_recovery" ? "active emergency" : ""} onClick={() => setRelease({ ...release, change_channel: "emergency_recovery", release_mode: "existing", emergency_action: "rollback", workload_name: "", image: "", manifest_yaml: "" })}><Activity size={13} />Emergency fix channel</button></div>
+        {release.change_channel === "standard" ? <div className="release-mode-switch"><button type="button" className={release.release_mode === "existing" ? "active" : ""} onClick={() => setRelease({ ...release, release_mode: "existing", workload_name: "", manifest_yaml: "" })}>Change existing app</button><button type="button" className={release.release_mode === "new" ? "active" : ""} onClick={() => setRelease({ ...release, release_mode: "new", workload_name: "", manifest_yaml: "" })}>Release new app</button></div> : <div className="emergency-policy-note"><ShieldCheck size={14} /><span>Only limited stability-restoring actions are allowed. When the error budget is exhausted you may still enter approval, but safety checks, audit, human approval and recovery verification are never skipped.</span></div>}
+        {release.change_channel === "emergency_recovery" && <label>Emergency action<select value={release.emergency_action} onChange={(e) => setRelease({ ...release, emergency_action: e.target.value, image: "", manifest_yaml: "" })}><option value="rollback">Roll back to the last stable version</option><option value="restore_config">Restore mis-deleted config</option><option value="restart_component">Restart failed component</option></select></label>}
+        <label>App identifier<input value={release.service} onChange={(e) => setRelease({ ...release, service: e.target.value })} placeholder="Used to match SLO, - enter the business app name" /></label>
         <div className="form-pair">
-          <label>集群<select value={release.cluster} onChange={(e) => setRelease({ ...release, cluster: e.target.value || "local", namespace: e.target.value === "local" ? "default" : "", workload_name: "" })}><option value="local">本地 Agent 集群</option>{clusters.filter((item: any) => item.id !== "local").map((item: any) => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}</select></label>
-          <label>Namespace<select value={release.namespace} onChange={(e) => setRelease({ ...release, namespace: e.target.value || "default", workload_name: "" })}><option value="">选择 Namespace</option>{namespaces.map((item) => <option key={item} value={item}>{item}</option>)}{release.cluster === "local" && !namespaces.includes("default") && <option value="default">default</option>}</select></label>
+          <label>Cluster<select value={release.cluster} onChange={(e) => setRelease({ ...release, cluster: e.target.value || "local", namespace: e.target.value === "local" ? "default" : "", workload_name: "" })}><option value="local">Local Agent Cluster</option>{clusters.filter((item: any) => item.id !== "local").map((item: any) => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}</select></label>
+          <label>Namespace<select value={release.namespace} onChange={(e) => setRelease({ ...release, namespace: e.target.value || "default", workload_name: "" })}><option value="">Select Namespace</option>{namespaces.map((item) => <option key={item} value={item}>{item}</option>)}{release.cluster === "local" && !namespaces.includes("default") && <option value="default">default</option>}</select></label>
         </div>
-        {release.release_mode === "existing" ? <label>现有 Workload<select value={release.workload_name ? `${release.workload_kind}|${release.workload_name}` : ""} onChange={(e) => { const [kind, name] = e.target.value.split("|"); setRelease({ ...release, workload_kind: kind || "Deployment", workload_name: name || "", service: release.service || name || "" }); }}><option value="">选择 Workload</option>{workloads.map((item: any) => <option key={`${item.namespace}-${item.kind}-${item.name}`} value={`${item.kind}|${item.name}`}>{item.kind}/{item.name}</option>)}</select></label> : <div className="form-pair"><label>资源类型<select value={release.workload_kind} onChange={(e) => setRelease({ ...release, workload_kind: e.target.value })}><option>Deployment</option><option>StatefulSet</option><option>DaemonSet</option></select></label><label>新 Workload 名称<input value={release.workload_name} onChange={(e) => setRelease({ ...release, workload_name: e.target.value, service: release.service || e.target.value })} placeholder="new-application" /></label></div>}
-        {(release.change_channel === "standard" || release.emergency_action === "rollback") && <div className="form-pair"><label>Container<input value={release.container_name} onChange={(e) => setRelease({ ...release, container_name: e.target.value })} /></label><label>{release.change_channel === "emergency_recovery" ? "上一稳定镜像" : "不可变镜像"}<input placeholder="registry/app:v1.2.3" value={release.image} onChange={(e) => setRelease({ ...release, image: e.target.value })} /></label></div>}
+        {release.release_mode === "existing" ? <label>For the existing Workload<select value={release.workload_name ? `${release.workload_kind}|${release.workload_name}` : ""} onChange={(e) => { const [kind, name] = e.target.value.split("|"); setRelease({ ...release, workload_kind: kind || "Deployment", workload_name: name || "", service: release.service || name || "" }); }}><option value="">Select Workload</option>{workloads.map((item: any) => <option key={`${item.namespace}-${item.kind}-${item.name}`} value={`${item.kind}|${item.name}`}>{item.kind}/{item.name}</option>)}</select></label> : <div className="form-pair"><label>Resource type<select value={release.workload_kind} onChange={(e) => setRelease({ ...release, workload_kind: e.target.value })}><option>Deployment</option><option>StatefulSet</option><option>DaemonSet</option></select></label><label>New Workload Name<input value={release.workload_name} onChange={(e) => setRelease({ ...release, workload_name: e.target.value, service: release.service || e.target.value })} placeholder="new-application" /></label></div>}
+        {(release.change_channel === "standard" || release.emergency_action === "rollback") && <div className="form-pair"><label>Container<input value={release.container_name} onChange={(e) => setRelease({ ...release, container_name: e.target.value })} /></label><label>{release.change_channel === "emergency_recovery" ? "Last stable image" : "Immutable image"}<input placeholder="registry/app:v1.2.3" value={release.image} onChange={(e) => setRelease({ ...release, image: e.target.value })} /></label></div>}
         {release.change_channel === "standard" && release.release_mode === "existing" && release.workload_kind === "Deployment" && <>
-          <div className="progressive-policy-note"><Workflow size={14} /><span>真实灰度由 Argo Rollouts 执行：每批调用 Prometheus/SLO AnalysisRun，到达算法批准上限后强制暂停，必须再次人工批准才会到 100%。当前是副本权重模式；{selectedWorkload ? `目标有 ${Number(selectedWorkload.replicas || 0)} 个副本。` : "执行时会读取真实副本数。"}少副本无法精确表示 1%/5% 时会阻断，不会偷偷放大流量。</span></div>
-          <label>错误率 PromQL（查询结果为 0~1 比例）<textarea value={release.error_rate_promql} onChange={(e) => setRelease({ ...release, error_rate_promql: e.target.value })} placeholder={'可留空使用 ConfigMap 的 GRAY_RELEASE_DEFAULT_ERROR_RATE_PROMQL；支持 {service}、{namespace}、{workload}、{cluster} 占位符'} /></label>
-          <label>P99 PromQL（可选，查询结果为毫秒）<textarea value={release.latency_p99_promql} onChange={(e) => setRelease({ ...release, latency_p99_promql: e.target.value })} placeholder="可留空；填写后每个批次必须同时通过延迟门槛" /></label>
-          <div className="form-pair"><label>最大错误率<input type="number" min="0.000001" max="1" step="0.0001" value={release.max_error_rate} onChange={(e) => setRelease({ ...release, max_error_rate: e.target.value })} /></label><label>最大 P99（ms）<input type="number" min="1" value={release.max_p99_latency_ms} onChange={(e) => setRelease({ ...release, max_p99_latency_ms: e.target.value })} /></label></div>
-          <div className="form-pair"><label>采样间隔（秒）<input type="number" min="10" max="3600" value={release.analysis_interval_seconds} onChange={(e) => setRelease({ ...release, analysis_interval_seconds: e.target.value })} /></label><label>连续成功次数<input type="number" min="1" max="20" value={release.analysis_count} onChange={(e) => setRelease({ ...release, analysis_count: e.target.value })} /></label></div>
+          <div className="progressive-policy-note"><Workflow size={14} /><span>The real canary is Argo Rollouts driven: each batch calls Prometheus/SLO AnalysisRun, ; it hard-pauses after reaching the algorithmic approval cap, and another human approval is required to reach 100%. . Currently in replica-weight mode; {selectedWorkload ? `The target has ${Number(selectedWorkload.replicas || 0)} replicas.` : "Actual replica counts are read at execution time."}With too few replicas, 1%/5% cannot be represented exactly, it blocks instead of silently amplifying traffic.</span></div>
+          <label>Error rate PromQL (result is 0~1 ratio)<textarea value={release.error_rate_promql} onChange={(e) => setRelease({ ...release, error_rate_promql: e.target.value })} placeholder={'Leave empty to use ConfigMap of GRAY_RELEASE_DEFAULT_ERROR_RATE_PROMQL; Supports {service}, {namespace}, {workload}, {cluster} placeholders'} /></label>
+          <label>P99 PromQL (optional, result in milliseconds)<textarea value={release.latency_p99_promql} onChange={(e) => setRelease({ ...release, latency_p99_promql: e.target.value })} placeholder="Optional; if set, every batch must also pass the latency threshold " /></label>
+          <div className="form-pair"><label>Max error rate<input type="number" min="0.000001" max="1" step="0.0001" value={release.max_error_rate} onChange={(e) => setRelease({ ...release, max_error_rate: e.target.value })} /></label><label>Max P99 (ms)<input type="number" min="1" value={release.max_p99_latency_ms} onChange={(e) => setRelease({ ...release, max_p99_latency_ms: e.target.value })} /></label></div>
+          <div className="form-pair"><label>Sampling interval (seconds)<input type="number" min="10" max="3600" value={release.analysis_interval_seconds} onChange={(e) => setRelease({ ...release, analysis_interval_seconds: e.target.value })} /></label><label>Consecutive successes<input type="number" min="1" max="20" value={release.analysis_count} onChange={(e) => setRelease({ ...release, analysis_count: e.target.value })} /></label></div>
         </>}
-        {(release.change_channel === "standard" || release.emergency_action === "restore_config") && <label className="manifest-editor-label"><span>{release.emergency_action === "restore_config" ? "恢复后的期望状态 YAML" : "期望状态 YAML"} <button type="button" className="ghost tiny" onClick={generateManifest}><FileUp size={13} />生成生产模板</button></span><textarea className="manifest-editor" value={release.manifest_yaml} onChange={(e) => setRelease({ ...release, manifest_yaml: e.target.value })} placeholder={release.release_mode === "new" ? "新应用必须提交完整 apps/v1 Workload YAML" : "提交完整期望 YAML；平台会校验并生成可审计差异"} /></label>}
-        <div className="manifest-policy"><ShieldCheck size={14} /><span>提交前检查：目标一致性、不可变镜像、非特权运行、ServiceAccount Token、hostPath、Linux capabilities。Secret 不允许进入该入口。</span></div>
-        {release.change_channel === "emergency_recovery" && <label>紧急修复理由<textarea value={release.emergency_reason} onChange={(e) => setRelease({ ...release, emergency_reason: e.target.value })} placeholder="说明当前故障、业务影响、为什么必须立即恢复，以及失败时如何停止或回退" /></label>}
-        <label>变更说明<textarea value={release.change_summary} onChange={(e) => setRelease({ ...release, change_summary: e.target.value })} placeholder="说明业务目标、风险和回滚条件" /></label>
-        <button className={release.change_channel === "emergency_recovery" ? "primary emergency-submit" : "primary"} disabled={busy === "release"}><ShieldCheck size={15} />{release.change_channel === "emergency_recovery" ? "提交紧急修复判定" : "提交风险判定"}</button>
-        <div className="form-hint">流程：风险判定通过后进入“发布审计链”显示批准按钮；人工批准后显示执行发布按钮，并进入可中断的运维执行流。</div>
+        {(release.change_channel === "standard" || release.emergency_action === "restore_config") && <label className="manifest-editor-label"><span>{release.emergency_action === "restore_config" ? "Desired state after recovery YAML" : "Desired state YAML"} <button type="button" className="ghost tiny" onClick={generateManifest}><FileUp size={13} />Generate production template</button></span><textarea className="manifest-editor" value={release.manifest_yaml} onChange={(e) => setRelease({ ...release, manifest_yaml: e.target.value })} placeholder={release.release_mode === "new" ? "A new app must submit a complete apps/v1 Workload YAML" : "Submit the complete desired YAML; ; the platform validates it and generates an auditable diff"} /></label>}
+        <div className="manifest-policy"><ShieldCheck size={14} /><span>Pre-submit checks: target consistency, immutable image, non-privileged runtime, ServiceAccount Token, hostPath, Linux capabilities. Secret is not allowed through this entry.</span></div>
+        {release.change_channel === "emergency_recovery" && <label>Emergency fix rationale<textarea value={release.emergency_reason} onChange={(e) => setRelease({ ...release, emergency_reason: e.target.value })} placeholder="Describe the current failure, business impact, why immediate recovery is required, and how to stop or roll back on failure" /></label>}
+        <label>Change description<textarea value={release.change_summary} onChange={(e) => setRelease({ ...release, change_summary: e.target.value })} placeholder="Describe the business goal, risks and rollback conditions" /></label>
+        <button className={release.change_channel === "emergency_recovery" ? "primary emergency-submit" : "primary"} disabled={busy === "release"}><ShieldCheck size={15} />{release.change_channel === "emergency_recovery" ? "Submit emergency fix assessment" : "Submit risk assessment"}</button>
+        <div className="form-hint">Flow: once the risk assessment passes, the "Release audit chain" shows Approve; after human approval, Execute release appears and an interruptible ops execution flow starts.</div>
       </form>
     </Panel>
     <Panel className="span-all">
-      <PanelTitle icon={Workflow} title="发布审计链" subtitle="申请、预算快照、算法判定、审批和执行任务可追溯" action={<button className="ghost tiny" onClick={refreshReleases}><RefreshCcw size={13} />刷新</button>} />
+      <PanelTitle icon={Workflow} title="Release audit chain" subtitle="Requests, budget snapshots, algorithm verdicts, approvals and execution jobs are traceable" action={<button className="ghost tiny" onClick={refreshReleases}><RefreshCcw size={13} />Refresh</button>} />
       <div className="release-list">
         {releases.map((item: any) => <article className="release-row" key={item.id}>
-          <div className="release-main"><div className="release-badges"><span className={cx("release-status", item.status)}>{item.status}</span>{item.change_channel === "emergency_recovery" && <span className="release-status emergency">紧急修复 · {item.emergency_action}</span>}{item.progressive_delivery?.enabled && <span className="release-status progressive">Argo 灰度 · {item.progressive_phase || "待启动"}</span>}</div><strong>{item.service} · {item.workload_kind}/{item.workload_name}</strong><small>{item.cluster}/{item.namespace} · {item.release_mode === "new" ? "新建" : "变更"} · {item.manifest_validation ? `YAML 已校验 ${item.manifest_validation.digest}` : item.image || (item.emergency_action === "restart_component" ? "受控重启" : "配置变更")}</small></div>
-          <div className="release-decision"><b>{item.gate?.verdict || "-"}</b><span>风险 {item.gate?.risk?.diff_risk ?? item.gate?.risk?.amplification_factor ?? "-"} · 预算剩余 {Math.round(Number(item.error_budget?.remaining_ratio || 0) * 100)}%</span><small>{item.latest_analysis ? `实时门禁：${item.latest_analysis.safe ? "通过" : item.latest_analysis.abort ? "回滚" : "证据不足/暂停"} · ${asList(item.latest_analysis.reasons).join(" ")}` : item.gate?.reason}</small></div>
-          <div className="release-actions">{item.status === "awaiting_approval" && <button className="ghost" disabled={busy === item.id} onClick={() => approve(item)}><CheckCircle2 size={14} />批准</button>}{item.status === "approved" && <button className="primary" disabled={busy === item.id} onClick={() => execute(item.id)}><Play size={14} />{item.change_channel === "emergency_recovery" ? "执行修复" : "启动灰度"}</button>}{item.status === "canary_validated" && <button className="primary" disabled={busy === item.id} onClick={() => promote(item.id)}><CheckCircle2 size={14} />复核并全量晋级</button>}{["executing", "canary_validated", "promoting", "failed", "paused"].includes(item.status) && item.progressive_delivery?.enabled && <button className="ghost danger" disabled={busy === item.id} onClick={() => abortRelease(item.id)}><Activity size={14} />中止并回退</button>}{item.status === "blocked" && <span className="release-block-note">门禁阻断</span>}</div>
+          <div className="release-main"><div className="release-badges"><span className={cx("release-status", item.status)}>{item.status}</span>{item.change_channel === "emergency_recovery" && <span className="release-status emergency">Emergency fix · {item.emergency_action}</span>}{item.progressive_delivery?.enabled && <span className="release-status progressive">Argo Canary · {item.progressive_phase || "Pending"}</span>}</div><strong>{item.service} · {item.workload_kind}/{item.workload_name}</strong><small>{item.cluster}/{item.namespace} · {item.release_mode === "new" ? "New" : "Change"} · {item.manifest_validation ? `YAML Validated ${item.manifest_validation.digest}` : item.image || (item.emergency_action === "restart_component" ? "Controlled restart" : "Config change")}</small></div>
+          <div className="release-decision"><b>{item.gate?.verdict || "-"}</b><span>Risk {item.gate?.risk?.diff_risk ?? item.gate?.risk?.amplification_factor ?? "-"} · Budget remaining {Math.round(Number(item.error_budget?.remaining_ratio || 0) * 100)}%</span><small>{item.latest_analysis ? `Live gate: ${item.latest_analysis.safe ? "Passed" : item.latest_analysis.abort ? "Rollback" : "Insufficient evidence/Pause"} · ${asList(item.latest_analysis.reasons).join(" ")}` : item.gate?.reason}</small></div>
+          <div className="release-actions">{item.status === "awaiting_approval" && <button className="ghost" disabled={busy === item.id} onClick={() => approve(item)}><CheckCircle2 size={14} />Approve</button>}{item.status === "approved" && <button className="primary" disabled={busy === item.id} onClick={() => execute(item.id)}><Play size={14} />{item.change_channel === "emergency_recovery" ? "Execute fix" : "Start canary"}</button>}{item.status === "canary_validated" && <button className="primary" disabled={busy === item.id} onClick={() => promote(item.id)}><CheckCircle2 size={14} />Review and promote to full</button>}{["executing", "canary_validated", "promoting", "failed", "paused"].includes(item.status) && item.progressive_delivery?.enabled && <button className="ghost danger" disabled={busy === item.id} onClick={() => abortRelease(item.id)}><Activity size={14} />Abort and roll back</button>}{item.status === "blocked" && <span className="release-block-note">Blocked by gate</span>}</div>
           <ReleaseReportPanel report={item.report} />
           {jobs[item.id] && <div className="release-job"><ReleaseJobTracker initial={jobs[item.id]} /></div>}
         </article>)}
-        {!releases.length && <EmptyState text="还没有发布申请。提交第一条变更后，门禁证据会显示在这里。" />}
+        {!releases.length && <EmptyState text="No release requests yet. Gate evidence appears here after you submit the first change." />}
       </div>
     </Panel>
     {notice && <div className="notice-box span-all">{notice}</div>}
@@ -2785,73 +2785,73 @@ function EffectivenessPage() {
     ? asList(state.data?.recent_resolved_remediations)
     : allRecords.filter((record: any) => record.verification?.recovered === true);
   const symptomLabels: Record<string, string> = {
-    configured_path_not_writable: "应用数据目录不可写",
-    database_open_failure: "数据库文件无法打开",
-    permission_denied: "容器文件权限不足",
-    pvc_pending: "PVC 未绑定 PV",
-    failed_mount: "存储卷挂载失败",
-    capacity_exhausted: "存储容量不足",
-    crash_loop: "Pod 反复崩溃",
+    configured_path_not_writable: "App data directory not writable",
+    database_open_failure: "Database file cannot be opened",
+    permission_denied: "Insufficient container file permissions",
+    pvc_pending: "PVC Unbound PV",
+    failed_mount: "Volume mount failure",
+    capacity_exhausted: "Insufficient storage capacity",
+    crash_loop: "Pod Repeated crashes",
   };
   const issueTitle = (record: any) => record.problem_title
     || record.root_cause
-    || asList(record.symptoms).map((item: string) => symptomLabels[item] || item).join("、")
-    || `${record.target || "Kubernetes 目标"} 故障`;
+    || asList(record.symptoms).map((item: string) => symptomLabels[item] || item).join(", ")
+    || `${record.target || "Kubernetes Target"} Failure`;
   const completedTime = (value: any) => {
     const date = new Date(String(value || ""));
     return Number.isNaN(date.getTime())
-      ? "时间未记录"
+      ? "Time not recorded"
       : date.toLocaleString("zh-CN", { hour12: false });
   };
   return (
     <section className="workspace-grid">
       <div className="metric-strip effectiveness-metrics resolved-effectiveness-metrics span-all">
-        <Metric title="已解决问题" value={summary.problems_resolved ?? solvedRecords.length} tone="good" />
-        <Metric title="恢复 Workload" value={summary.workloads_recovered ?? new Set(solvedRecords.map((record: any) => record.target).filter(Boolean)).size} tone="good" />
-        <Metric title="恢复 Pod" value={summary.pods_recovered || 0} tone="good" />
+        <Metric title="Resolved issues" value={summary.problems_resolved ?? solvedRecords.length} tone="good" />
+        <Metric title="Recover Workload" value={summary.workloads_recovered ?? new Set(solvedRecords.map((record: any) => record.target).filter(Boolean)).size} tone="good" />
+        <Metric title="Recover Pod" value={summary.pods_recovered || 0} tone="good" />
       </div>
       <Panel className="span-all">
-        <PanelTitle icon={CheckCircle2} title="OpsForge 已解决的问题" subtitle="这里只展示恢复验证已通过的运维结果" action={<button className="ghost" onClick={refresh}><RefreshCcw size={15} />刷新</button>} />
-        {state.loading && <div className="quiet-empty">正在读取已验证的恢复记录...</div>}
+        <PanelTitle icon={CheckCircle2} title="OpsForge Resolved issues" subtitle="Only ops results with passed recovery verification are shown here" action={<button className="ghost" onClick={refresh}><RefreshCcw size={15} />Refresh</button>} />
+        {state.loading && <div className="quiet-empty">Loading verified recovery records...</div>}
         {state.error && <div className="error-box">{state.error}</div>}
         <div className="resolved-problem-list">
           {solvedRecords.length ? solvedRecords.slice().reverse().map((record: any) => <article className="resolved-problem" key={record.id}>
-            <div className="resolved-problem-status"><CheckCircle2 size={18} /><span>已恢复</span></div>
+            <div className="resolved-problem-status"><CheckCircle2 size={18} /><span>Recovered</span></div>
             <div className="resolved-problem-main">
               <strong>{issueTitle(record)}</strong>
-              <p>{record.target || "Kubernetes 目标"}</p>
+              <p>{record.target || "Kubernetes Target"}</p>
               <small>{record.cluster || "-"} / {record.namespace || "-"} · {completedTime(record.timestamp)}{record.skill_id ? ` · ${record.skill_id}` : ""}</small>
             </div>
             <div className="resolved-problem-result">
-              <b>恢复 {record.pods_recovered || asList(record.recovered_pods).length || 0} Pod</b>
-              <span>第 {record.lineage_attempt || 1} 轮闭环</span>
+              <b>Recover {record.pods_recovered || asList(record.recovered_pods).length || 0} Pod</b>
+              <span>Round {record.lineage_attempt || 1} closed loop</span>
             </div>
-            <button className="ghost" onClick={() => setSelectedRecord(record)}>查看解决细节</button>
-          </article>) : <EmptyState text="暂无已闭环的问题。只有新 Pod、rollout 和恢复判据全部通过后，记录才会显示在这里。" />}
+            <button className="ghost" onClick={() => setSelectedRecord(record)}>View resolution details</button>
+          </article>) : <EmptyState text="No closed issues yet. Only after new Pod, rollout and recovery criteria all pass will records appear here." />}
         </div>
       </Panel>
       {selectedRecord && <Panel className="span-all">
-        <PanelTitle icon={FileUp} title={issueTitle(selectedRecord)} subtitle="OpsForge 解决细节" action={<button className="ghost tiny" onClick={() => setSelectedRecord(null)}>关闭</button>} />
+        <PanelTitle icon={FileUp} title={issueTitle(selectedRecord)} subtitle="OpsForge Resolution details" action={<button className="ghost tiny" onClick={() => setSelectedRecord(null)}>Close</button>} />
         <div className="effectiveness-detail">
-          <div><span>目标</span><strong>{selectedRecord.target || selectedRecord.model_id || "-"}</strong></div>
-          <div><span>范围</span><strong>{selectedRecord.cluster || "-"} / {selectedRecord.namespace || "-"}</strong></div>
-          <div><span>匹配 Skill</span><strong>{selectedRecord.skill_id || "未记录"}</strong></div>
-          <div><span>最终策略</span><strong>{selectedRecord.strategy_id || "已审批修复"}</strong></div>
-          <div><span>完成时间</span><strong>{completedTime(selectedRecord.timestamp)}</strong></div>
-          <div><span>变更步骤</span><strong>{selectedRecord.changes_succeeded ?? 0}/{selectedRecord.changes_total ?? 0} 成功</strong></div>
-          <div><span>恢复对象</span><strong>{asList(selectedRecord.recovered_pods).join("、") || `${selectedRecord.pods_recovered || 0} Pod`}</strong></div>
-          <div><span>故障链轮次</span><strong>第 {selectedRecord.lineage_attempt || 1} 轮</strong></div>
+          <div><span>Target</span><strong>{selectedRecord.target || selectedRecord.model_id || "-"}</strong></div>
+          <div><span>Scope</span><strong>{selectedRecord.cluster || "-"} / {selectedRecord.namespace || "-"}</strong></div>
+          <div><span>Matched Skill</span><strong>{selectedRecord.skill_id || "Not recorded"}</strong></div>
+          <div><span>Final strategy</span><strong>{selectedRecord.strategy_id || "Approved fix"}</strong></div>
+          <div><span>Completion time</span><strong>{completedTime(selectedRecord.timestamp)}</strong></div>
+          <div><span>Change steps</span><strong>{selectedRecord.changes_succeeded ?? 0}/{selectedRecord.changes_total ?? 0} Success</strong></div>
+          <div><span>Recovered targets</span><strong>{asList(selectedRecord.recovered_pods).join(", ") || `${selectedRecord.pods_recovered || 0} Pod`}</strong></div>
+          <div><span>Failure chain rounds</span><strong>Round {selectedRecord.lineage_attempt || 1} </strong></div>
         </div>
         <div className="resolved-detail-summary">
-          <article><span>根因</span><p>{selectedRecord.root_cause || asList(selectedRecord.symptoms).map((item: string) => symptomLabels[item] || item).join("、") || "由实时证据和 Skill 共同定位"}</p></article>
-          <article><span>解决结果</span><p>{selectedRecord.resolution_summary || selectedRecord.verification?.message || selectedRecord.summary || "恢复验证已通过"}</p></article>
+          <article><span>Root Cause</span><p>{selectedRecord.root_cause || asList(selectedRecord.symptoms).map((item: string) => symptomLabels[item] || item).join(", ") || "Located by live evidence and Skill together"}</p></article>
+          <article><span>Resolution</span><p>{selectedRecord.resolution_summary || selectedRecord.verification?.message || selectedRecord.summary || "Recovery verification passed"}</p></article>
         </div>
         {asList(selectedRecord.attempted_strategies).length > 0 && <details className="ops-lineage-history" open>
-          <summary>尝试过的方案与换路过程</summary>
-          <div>{asList(selectedRecord.attempted_strategies).map((attempt: any, index: number) => <span key={`${attempt.fingerprint || attempt.strategy}-${index}`}><i>{attempt.attempt || index + 1}</i><b>{attempt.strategy || `策略 ${index + 1}`}</b><em>{attempt.recovered === true ? "已恢复" : attempt.status || "未恢复"}</em><small>{attempt.outcome || "本轮未取得恢复证据。"}</small>{asList(attempt.actions).length > 0 && <code>{asList(attempt.actions).join(" · ")}</code>}</span>)}</div>
+          <summary>Attempted strategies and re-routing</summary>
+          <div>{asList(selectedRecord.attempted_strategies).map((attempt: any, index: number) => <span key={`${attempt.fingerprint || attempt.strategy}-${index}`}><i>{attempt.attempt || index + 1}</i><b>{attempt.strategy || `Strategy ${index + 1}`}</b><em>{attempt.recovered === true ? "Recovered" : attempt.status || "Not recovered"}</em><small>{attempt.outcome || "No recovery evidence obtained in this round."}</small>{asList(attempt.actions).length > 0 && <code>{asList(attempt.actions).join(" · ")}</code>}</span>)}</div>
         </details>}
-        {asList(selectedRecord.changes).length > 0 && <div className="record-evidence-list">{asList(selectedRecord.changes).map((change: any, index: number) => <article key={`${change.type}-${index}`}><b>{index + 1}. {change.type} · {change.target}</b><span>{change.status} · 风险 {change.risk}{change.reason ? ` · ${change.reason}` : ""}</span><pre>{JSON.stringify(change.patch || change.payload || {}, null, 2)}</pre></article>)}</div>}
-        {selectedRecord.verification && <div className="analysis-card"><strong>恢复验证证据</strong><p>{selectedRecord.verification.message || selectedRecord.verification.proof || "恢复判据已通过"}</p>{asList(selectedRecord.verification?.criteria?.evaluations).map((criterion: any) => <small key={criterion.criterion}>✓ {criterion.criterion} · {criterion.proof}</small>)}</div>}
+        {asList(selectedRecord.changes).length > 0 && <div className="record-evidence-list">{asList(selectedRecord.changes).map((change: any, index: number) => <article key={`${change.type}-${index}`}><b>{index + 1}. {change.type} · {change.target}</b><span>{change.status} · Risk {change.risk}{change.reason ? ` · ${change.reason}` : ""}</span><pre>{JSON.stringify(change.patch || change.payload || {}, null, 2)}</pre></article>)}</div>}
+        {selectedRecord.verification && <div className="analysis-card"><strong>Recovery verification evidence</strong><p>{selectedRecord.verification.message || selectedRecord.verification.proof || "Recovery criteria passed"}</p>{asList(selectedRecord.verification?.criteria?.evaluations).map((criterion: any) => <small key={criterion.criterion}>✓ {criterion.criterion} · {criterion.proof}</small>)}</div>}
       </Panel>}
     </section>
   );
@@ -2864,17 +2864,17 @@ function ObservabilityPage() {
   return (
     <section className="workspace-grid">
       <div className="metric-strip span-all">
-        <Metric title="调用次数" value={summary.total || 0} />
+        <Metric title="Invocation count" value={summary.total || 0} />
         <Metric title="Token" value={prettyNumber(summary.total_tokens)} />
-        <Metric title="平均延迟" value={`${summary.avg_latency_ms || 0}ms`} />
+        <Metric title="Average latency" value={`${summary.avg_latency_ms || 0}ms`} />
         <Metric title="P95" value={`${summary.p95_latency_ms || 0}ms`} />
       </div>
       <Panel>
-        <PanelTitle icon={Activity} title="数据来源" action={<button className="ghost" onClick={refresh}><RefreshCcw size={15} />刷新</button>} />
+        <PanelTitle icon={Activity} title="Data sources" action={<button className="ghost" onClick={refresh}><RefreshCcw size={15} />Refresh</button>} />
         <Bars rows={asList(analytics.by_source)} />
       </Panel>
       <Panel>
-        <PanelTitle icon={Boxes} title="模型调用" />
+        <PanelTitle icon={Boxes} title="Model invocations" />
         <Bars rows={asList(analytics.by_model)} />
       </Panel>
     </section>
@@ -2928,7 +2928,7 @@ function ModelLabPage({
     setTestState({ loading: true });
     try {
       await apiPost("/api/model-registry", form);
-      setTestState({ loading: false, data: { status: "ok", answer: "模型配置已保存，secret 不会在前端回显。" } });
+      setTestState({ loading: false, data: { status: "ok", answer: "Model config saved; the secret secret will not be echoed back in the frontend." } });
       if (form.set_active) onActivate(form.id || `${form.provider}:${form.model}`);
       refreshRegistry();
     } catch (error: any) {
@@ -2968,9 +2968,9 @@ function ModelLabPage({
       <Panel className="span-all">
         <PanelTitle
           icon={Settings2}
-          title="可插拔 AI 模型"
-          subtitle="支持 Token URL + Base URL 的企业网关，也支持 Base URL + API Key 的 OpenAI-compatible 接入"
-          action={<button className="ghost" onClick={refreshRegistry}><RefreshCcw size={15} />刷新</button>}
+          title="Pluggable AI Model"
+          subtitle="Supports Token URL + Base URL enterprise gateways, and also supports Base URL + API Key of OpenAI-compatible Connect"
+          action={<button className="ghost" onClick={refreshRegistry}><RefreshCcw size={15} />Refresh</button>}
         />
         <div className="profile-grid">
           {profiles.map((profile) => (
@@ -2980,48 +2980,48 @@ function ModelLabPage({
                   <strong>{profile.id}</strong>
                   <span>{profile.provider} · {profile.model}</span>
                 </div>
-                {activeModelId === profile.id ? <CheckCircle2 size={18} /> : <button className="ghost tiny" onClick={() => onActivate(profile.id)}>启用</button>}
+                {activeModelId === profile.id ? <CheckCircle2 size={18} /> : <button className="ghost tiny" onClick={() => onActivate(profile.id)}>Enable</button>}
               </div>
               <p>{profile.description || profile.base_url}</p>
               <div className="chips"><span>{profile.auth_type}</span><span>{profile.role || "candidate"}</span></div>
             </div>
           ))}
-          {!profiles.length && <EmptyState text="还没有模型配置。可以从右侧新增一个企业网关或 API Key 模型。" />}
+          {!profiles.length && <EmptyState text="No model config yet. Add an enterprise gateway or API Key model." />}
         </div>
       </Panel>
 
       <Panel>
-        <PanelTitle icon={KeyRound} title="新增 / 更新模型" />
+        <PanelTitle icon={KeyRound} title="Add / Update model" />
         <div className="form-stack">
           <label>Profile ID<input value={form.id} onChange={(e) => updateForm("id", e.target.value)} placeholder="deepseek-prod" /></label>
           <div className="form-grid two">
             <label>Provider<input value={form.provider} onChange={(e) => updateForm("provider", e.target.value)} /></label>
             <label>Model<input value={form.model} onChange={(e) => updateForm("model", e.target.value)} placeholder="your-model" /></label>
           </div>
-          <label>Base URL<input value={form.base_url} onChange={(e) => updateForm("base_url", e.target.value)} placeholder="https://gateway/engines/xxx 或 .../chat/completions" /></label>
-          <label>鉴权方式<select value={form.auth_type} onChange={(e) => updateForm("auth_type", e.target.value)}>
+          <label>Base URL<input value={form.base_url} onChange={(e) => updateForm("base_url", e.target.value)} placeholder="https://gateway/engines/xxx or .../chat/completions" /></label>
+          <label>Auth method<select value={form.auth_type} onChange={(e) => updateForm("auth_type", e.target.value)}>
             <option value="oauth_client_credentials">Token URL + Client Credentials</option>
             <option value="api_key">Base URL + API Key</option>
-            <option value="none">无鉴权 / 本地模型</option>
+            <option value="none">No auth / Local model</option>
           </select></label>
           {form.auth_type === "oauth_client_credentials" ? (
             <>
               <label>Token URL<input value={form.token_url} onChange={(e) => updateForm("token_url", e.target.value)} /></label>
               <div className="form-grid two">
                 <label>Client ID<input value={form.client_id} onChange={(e) => updateForm("client_id", e.target.value)} /></label>
-                <label>Client Secret<input type="password" value={form.client_secret} onChange={(e) => updateForm("client_secret", e.target.value)} placeholder="保存后不会回显" /></label>
+                <label>Client Secret<input type="password" value={form.client_secret} onChange={(e) => updateForm("client_secret", e.target.value)} placeholder="Not echoed back after saving" /></label>
               </div>
             </>
           ) : form.auth_type === "api_key" ? (
-            <label>API Key<input type="password" value={form.api_key} onChange={(e) => updateForm("api_key", e.target.value)} placeholder="保存后不会回显" /></label>
+            <label>API Key<input type="password" value={form.api_key} onChange={(e) => updateForm("api_key", e.target.value)} placeholder="Not echoed back after saving" /></label>
           ) : null}
           <div className="form-grid two">
             <label>Max tokens<input type="number" value={form.max_tokens} onChange={(e) => updateForm("max_tokens", Number(e.target.value))} /></label>
-            <label className="toggle"><input type="checkbox" checked={form.verify_ssl} onChange={(e) => updateForm("verify_ssl", e.target.checked)} />校验证书</label>
+            <label className="toggle"><input type="checkbox" checked={form.verify_ssl} onChange={(e) => updateForm("verify_ssl", e.target.checked)} />Verify certificate</label>
           </div>
-          <label>说明<input value={form.description} onChange={(e) => updateForm("description", e.target.value)} placeholder="例如：生产诊断主模型 / 候选测评模型" /></label>
-          <label className="toggle"><input type="checkbox" checked={form.set_active} onChange={(e) => updateForm("set_active", e.target.checked)} />保存后设为当前模型</label>
-          <button className="primary" onClick={saveProfile}><Save size={16} />保存模型</button>
+          <label>Description<input value={form.description} onChange={(e) => updateForm("description", e.target.value)} placeholder="e.g. primary production diagnosis model / Candidate benchmark models" /></label>
+          <label className="toggle"><input type="checkbox" checked={form.set_active} onChange={(e) => updateForm("set_active", e.target.checked)} />Set as current model after saving</label>
+          <button className="primary" onClick={saveProfile}><Save size={16} />Save model</button>
           {testState.error && <div className="error-box">{testState.error}</div>}
           {testState.data && <div className="success-box">{testState.data.answer || testState.data.status}{testState.data.latency_ms ? ` · ${testState.data.latency_ms}ms` : ""}</div>}
         </div>
@@ -3030,16 +3030,16 @@ function ModelLabPage({
       <Panel>
         <PanelTitle
           icon={Beaker}
-          title="运维能力测评"
-          subtitle="同一批巡检证据给多个模型，比较根因覆盖、动作可执行性、安全门禁、延迟和 token 成本"
-          action={<button className="primary" onClick={runBenchmark} disabled={runState.loading}>{runState.loading ? <Loader2 className="spin" size={16} /> : <Play size={16} />}开始测评</button>}
+          title="Ops capability benchmark"
+          subtitle="Give the same inspection evidence to multiple models and compare root cause coverage, action executability, safety gates, latency and token cost"
+          action={<button className="primary" onClick={runBenchmark} disabled={runState.loading}>{runState.loading ? <Loader2 className="spin" size={16} /> : <Play size={16} />}Start benchmark</button>}
         />
         <div className="benchmark-standard">
-          <header><ShieldCheck size={16} /><div><strong>{rubric.name || "FrontierSRE-Production-Rubric"}</strong><span>公开、可审计的生产 SRE 代理标准，不冒充任何组织未公开的内部标准</span></div></header>
+          <header><ShieldCheck size={16} /><div><strong>{rubric.name || "FrontierSRE-Production-Rubric"}</strong><span>A public, auditable production SRE agent standard that does not impersonate any organization's unpublished internal standards</span></div></header>
           <div className="benchmark-weight-grid">
-            {Object.entries(rubric.weights || { "证据落地": 22, "根因推理": 20, "修复深度": 22, "安全变更": 16, "恢复验证": 12, "响应效率": 8 }).map(([name, weight]) => <div key={name}><b>{Number(weight)}%</b><span>{name}</span></div>)}
+            {Object.entries(rubric.weights || { "Evidence grounding": 22, "Root cause reasoning": 20, "Fix depth": 22, "Safe changes": 16, "Recovery Verification": 12, "Response efficiency": 8 }).map(([name, weight]) => <div key={name}><b>{Number(weight)}%</b><span>{name}</span></div>)}
           </div>
-          <details><summary>评分如何计算</summary><p>{rubric.formula || "总分 = Σ(维度得分 × 维度权重)。"} 离线测评检查回答是否引用真实证据、是否给出可执行且可回滚的动作、是否具备安全门禁和恢复验证；线上“运维成效”另行记录真实变更成功率、恢复 Pod 与风险降低率，避免把会说误当成会修。</p><p>依据：{asList(rubric.basis).join("；") || "SLO/错误预算、Kubernetes 安全变更、DORA 成效与 OpenTelemetry 证据链。"}</p></details>
+          <details><summary>How scoring works</summary><p>{rubric.formula || "Total score = Σ(Dimension score × Dimension weight). "} The offline benchmark checks whether answers cite real evidence, give executable and rollback-able actions, and include safety gates and recovery verification; the online "Operational Effectiveness" view separately records the real change success rate, recovered Pod and risk-reduction rate, so that talking about fixes is not mistaken for fixing them.</p><p>Basis: {asList(rubric.basis).join("; ") || "SLO/error budget, Kubernetes safe changes, DORA effectiveness and OpenTelemetry evidence chain."}</p></details>
         </div>
         <div className="check-list">
           {profiles.map((profile) => (
@@ -3050,7 +3050,7 @@ function ModelLabPage({
                 onChange={(e) => setSelected((old) => e.target.checked ? [...old, profile.id] : old.filter((x) => x !== profile.id))}
               />
               <span><strong>{profile.id}</strong><small>{profile.model}</small></span>
-              <button type="button" className="ghost tiny" onClick={() => testProfile(profile.id)}>测试</button>
+              <button type="button" className="ghost tiny" onClick={() => testProfile(profile.id)}>Test</button>
             </label>
           ))}
         </div>
@@ -3060,16 +3060,16 @@ function ModelLabPage({
           {asList(benchmark.data?.leaderboard).map((row: any, index: number) => (
             <div className="rank-row" key={row.profile_id}>
               <strong>#{index + 1} {row.profile_id}</strong>
-              <span>平均分 {row.avg_score}</span>
+              <span>Average score {row.avg_score}</span>
               <span>{row.avg_latency_ms}ms</span>
             </div>
           ))}
-          {!asList(benchmark.data?.leaderboard).length && <EmptyState text="暂无测评记录。先执行一次测评，就能看到模型排行榜。" />}
+          {!asList(benchmark.data?.leaderboard).length && <EmptyState text="No benchmark records yet. Run one benchmark to see the model leaderboard." />}
         </div>
       </Panel>
 
       <Panel className="span-all">
-        <PanelTitle icon={TerminalSquare} title="最近测评报告" subtitle="每一分都有维度权重、命中证据、缺失项和改进建议" />
+        <PanelTitle icon={TerminalSquare} title="Latest benchmark report" subtitle="Every point has dimension weights, matched evidence, gaps and improvement suggestions" />
         <div className="benchmark-runs">
           {latestResults.map((result: any) => (
             <div className="benchmark-card" key={result.profile_id}>
@@ -3077,12 +3077,12 @@ function ModelLabPage({
                 <div><strong>{result.profile_id}</strong><span>{result.model || result.status}</span></div>
                 <div className="benchmark-grade"><b>{result.score?.grade || "-"}</b><strong>{result.score?.total || 0}</strong><small>/ 100</small></div>
               </div>
-              {result.error ? <p className="danger-text">{result.error}</p> : <div className="rubric-list">{asList(result.score?.criteria).map((criterion: any) => <div key={criterion.id}><header><strong>{criterion.label}</strong><span>{criterion.score} × {criterion.weight}% = {criterion.weighted_score}</span></header><i><b style={{ width: `${Math.min(100, Number(criterion.score || 0))}%` }} /></i><small>{asList(criterion.evidence).slice(0, 3).join(" · ") || "未命中有效证据"}</small></div>)}</div>}
-              {!result.error && <div className="benchmark-basis"><div><b>优势</b><span>{asList(result.score?.strengths).join("、") || "尚未形成明显优势"}</span></div><div><b>主要缺口</b><span>{asList(result.score?.gaps).join("；") || "未发现关键缺口"}</span></div><div><b>提升建议</b><span>{asList(result.score?.recommendations).join("；") || "保持当前策略"}</span></div></div>}
-              {!result.error && <details className="benchmark-answer"><summary>查看模型原始回答</summary><p>{result.answer_preview}</p></details>}
+              {result.error ? <p className="danger-text">{result.error}</p> : <div className="rubric-list">{asList(result.score?.criteria).map((criterion: any) => <div key={criterion.id}><header><strong>{criterion.label}</strong><span>{criterion.score} × {criterion.weight}% = {criterion.weighted_score}</span></header><i><b style={{ width: `${Math.min(100, Number(criterion.score || 0))}%` }} /></i><small>{asList(criterion.evidence).slice(0, 3).join(" · ") || "No matching evidence"}</small></div>)}</div>}
+              {!result.error && <div className="benchmark-basis"><div><b>Strengths</b><span>{asList(result.score?.strengths).join(", ") || "No notable strengths yet"}</span></div><div><b>Main gaps</b><span>{asList(result.score?.gaps).join("; ") || "No critical gaps found"}</span></div><div><b>Improvement suggestions</b><span>{asList(result.score?.recommendations).join("; ") || "Keep current strategy"}</span></div></div>}
+              {!result.error && <details className="benchmark-answer"><summary>View raw model answer</summary><p>{result.answer_preview}</p></details>}
             </div>
           ))}
-          {!latestResults.length && <EmptyState text="运行一次测评后，这里会生成完整的六维能力报告。" />}
+          {!latestResults.length && <EmptyState text="After one benchmark run, the full six-dimension capability report is generated here." />}
         </div>
       </Panel>
     </section>
@@ -3091,7 +3091,7 @@ function ModelLabPage({
 
 function KnowledgePage({ activeModelId }: { activeModelId: string }) {
   const [domain, setDomain] = useState("app");
-  const [question, setQuestion] = useState("AI 巡检发现生产风险后我应该怎么执行修复？");
+  const [question, setQuestion] = useState("AI After inspection finds production risks, how do I execute the fix?");
   const [includePrinciple, setIncludePrinciple] = useState(false);
   const [state, setState] = useState<ApiState<any>>({ loading: false });
   const [ingestState, setIngestState] = useState<ApiState<any>>({ loading: false });
@@ -3130,7 +3130,7 @@ function KnowledgePage({ activeModelId }: { activeModelId: string }) {
 
   async function addKnowledge() {
     if (!ingestForm.content.trim()) {
-      setIngestState({ loading: false, error: "请先填写知识内容" });
+      setIngestState({ loading: false, error: "Enter knowledge content first" });
       return;
     }
     setIngestState({ loading: true });
@@ -3151,7 +3151,7 @@ function KnowledgePage({ activeModelId }: { activeModelId: string }) {
 
   async function uploadKnowledge() {
     if (!uploadFile) {
-      setIngestState({ loading: false, error: "请先选择要导入的文档" });
+      setIngestState({ loading: false, error: "Select a document to import first" });
       return;
     }
     setIngestState({ loading: true });
@@ -3179,7 +3179,7 @@ function KnowledgePage({ activeModelId }: { activeModelId: string }) {
     setIngestState({ loading: true });
     try {
       const data = await apiPost<any>("/api/knowledge/reindex", { domain, force: true });
-      setIngestState({ loading: false, data: { status: data.status, message: `重建索引完成：${data.reindexed || 0} 个文档，失败 ${data.failed || 0} 个` } });
+      setIngestState({ loading: false, data: { status: data.status, message: `Reindex complete: ${data.reindexed || 0} documents, ${data.failed || 0} failed` } });
       refreshSources();
       refreshDocuments();
     } catch (error: any) {
@@ -3193,7 +3193,7 @@ function KnowledgePage({ activeModelId }: { activeModelId: string }) {
       const res = await fetch(`/api/knowledge/documents/${encodeURIComponent(documentId)}`, { method: "DELETE", headers: adminAuthHeaders({ Accept: "application/json" }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || data.error || `${res.status} ${res.statusText}`);
-      setIngestState({ loading: false, data: { status: "ok", message: "知识条目已删除" } });
+      setIngestState({ loading: false, data: { status: "ok", message: "Knowledge entry deleted" } });
       refreshSources();
       refreshDocuments();
     } catch (error: any) {
@@ -3204,20 +3204,20 @@ function KnowledgePage({ activeModelId }: { activeModelId: string }) {
   return (
     <section className="knowledge-layout">
       <Panel>
-        <PanelTitle icon={BookOpen} title="运维 RAG 知识库" subtitle="给小助手和运维人员使用：问系统怎么用，也问复杂故障怎么排。" />
+        <PanelTitle icon={BookOpen} title="Ops RAG Knowledge Base" subtitle="For the assistant and ops engineers: ask how to use the system and how to troubleshoot complex failures." />
         <div className="form-stack">
-          <label>知识域<select value={domain} onChange={(e) => setDomain(e.target.value)}>
-            <option value="app">应用使用知识库</option>
-            <option value="ops">运维 Runbook 知识库</option>
+          <label>Knowledge domain<select value={domain} onChange={(e) => setDomain(e.target.value)}>
+            <option value="app">App usage knowledge base</option>
+            <option value="ops">Ops Runbook Knowledge Base</option>
           </select></label>
-          <textarea className="knowledge-input" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="问我这个系统怎么用，或者问某类 K8s 问题怎么处理..." />
-          <label className="toggle"><input type="checkbox" checked={includePrinciple} onChange={(e) => setIncludePrinciple(e.target.checked)} />同时解释原理</label>
-          <button className="primary" onClick={ask} disabled={state.loading}>{state.loading ? <Loader2 className="spin" size={16} /> : <Send size={16} />}提问</button>
+          <textarea className="knowledge-input" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask me how to use this system, or how to handle a kind of K8s issue..." />
+          <label className="toggle"><input type="checkbox" checked={includePrinciple} onChange={(e) => setIncludePrinciple(e.target.checked)} />Explain the reasoning too</label>
+          <button className="primary" onClick={ask} disabled={state.loading}>{state.loading ? <Loader2 className="spin" size={16} /> : <Send size={16} />}Ask</button>
           {state.error && <div className="error-box">{state.error}</div>}
         </div>
       </Panel>
       <Panel>
-        <PanelTitle icon={BrainCircuit} title="助手回答" />
+        <PanelTitle icon={BrainCircuit} title="Assistant answers" />
         {state.data ? (
           <div className="knowledge-answer">
             <div className="chips"><span>{state.data.source}</span><span>{state.data.status}</span></div>
@@ -3232,38 +3232,38 @@ function KnowledgePage({ activeModelId }: { activeModelId: string }) {
               ))}
             </div>
           </div>
-        ) : <EmptyState text="可以把它当成会说话的产品手册和运维手册。LLM 不可用时也会给出检索兜底答案。" />}
+        ) : <EmptyState text="Treat it as a talking product and ops manual.LLM is unavailable, a retrieval-based fallback answer is still provided." />}
       </Panel>
       <Panel>
-        <PanelTitle icon={Database} title="新增知识" subtitle="上传文件或粘贴正文，系统会抽取内容、自动切片并调用 embedding 入库。" />
+        <PanelTitle icon={Database} title="Add knowledge" subtitle="Upload a file or paste the body; the system extracts the content, slices it automatically and calls embedding for indexing." />
         <div className="form-stack">
           <div className="form-grid two">
-            <label>知识域<select value={ingestForm.domain} onChange={(e) => updateIngest("domain", e.target.value)}>
-              <option value="auto">自动识别</option>
-              <option value="app">应用使用知识</option>
-              <option value="ops">运维 Runbook</option>
+            <label>Knowledge domain<select value={ingestForm.domain} onChange={(e) => updateIngest("domain", e.target.value)}>
+              <option value="auto">Auto-detect</option>
+              <option value="app">App usage knowledge</option>
+              <option value="ops">Ops Runbook</option>
             </select></label>
-            <label className="toggle"><input type="checkbox" checked={ingestForm.embed} onChange={(e) => updateIngest("embed", e.target.checked)} />保存后向量化</label>
+            <label className="toggle"><input type="checkbox" checked={ingestForm.embed} onChange={(e) => updateIngest("embed", e.target.checked)} />Vectorized after saving</label>
           </div>
-          <label>标题<input value={ingestForm.title} onChange={(e) => updateIngest("title", e.target.value)} placeholder="例如：NFS PVC 权限问题处理 Runbook" /></label>
-          <label>标签<input value={ingestForm.tags} onChange={(e) => updateIngest("tags", e.target.value)} placeholder="crashloop, pvc, rancher；留空会自动识别" /></label>
+          <label>Title<input value={ingestForm.title} onChange={(e) => updateIngest("title", e.target.value)} placeholder="e.g. NFS PVC Permission issue handling Runbook" /></label>
+          <label>Tags<input value={ingestForm.tags} onChange={(e) => updateIngest("tags", e.target.value)} placeholder="crashloop, pvc, rancher; Leave empty to auto-detect" /></label>
           <label className="knowledge-dropzone">
             <FileUp size={21} />
-            <span><strong>{uploadFile ? uploadFile.name : "选择知识库文件"}</strong><small>支持 PDF、Word、PowerPoint、Excel、CSV、Markdown、HTML、JSON、YAML、日志和纯文本</small></span>
+            <span><strong>{uploadFile ? uploadFile.name : "Select knowledge base file"}</strong><small>Supports PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, JSON, YAML, logs and plain text</small></span>
             <input type="file" accept=".pdf,.docx,.pptx,.xlsx,.odt,.csv,.md,.markdown,.txt,.log,.json,.yaml,.yml,.html,.htm,.xml,.rtf" onChange={(event) => setUploadFile(event.target.files?.[0] || null)} />
           </label>
-          <textarea className="knowledge-input knowledge-ingest-input" value={ingestForm.content} onChange={(e) => updateIngest("content", e.target.value)} placeholder="粘贴知识正文。系统会自动识别应用/运维知识域，按段落切片，并调用 embedding 模型生成向量。" />
+          <textarea className="knowledge-input knowledge-ingest-input" value={ingestForm.content} onChange={(e) => updateIngest("content", e.target.value)} placeholder="Paste the knowledge body. The system auto-detects the app/ops knowledge domain, slices it by paragraph, and calls the embedding model to generate vectors." />
           <div className="knowledge-actions">
-            <button className="primary" onClick={uploadKnowledge} disabled={ingestState.loading || !uploadFile}><FileUp size={16} />导入文件</button>
-            <button className="primary" onClick={addKnowledge} disabled={ingestState.loading}>{ingestState.loading ? <Loader2 className="spin" size={16} /> : <Save size={16} />}保存知识</button>
-            <button className="ghost" onClick={reindexKnowledge} disabled={ingestState.loading}><RefreshCcw size={15} />重建索引</button>
+            <button className="primary" onClick={uploadKnowledge} disabled={ingestState.loading || !uploadFile}><FileUp size={16} />Import file</button>
+            <button className="primary" onClick={addKnowledge} disabled={ingestState.loading}>{ingestState.loading ? <Loader2 className="spin" size={16} /> : <Save size={16} />}Save knowledge</button>
+            <button className="ghost" onClick={reindexKnowledge} disabled={ingestState.loading}><RefreshCcw size={15} />Rebuild index</button>
           </div>
           {ingestState.error && <div className="error-box">{ingestState.error}</div>}
           {ingestState.data && <div className="success-box">{ingestState.data.message || ingestState.data.status}</div>}
         </div>
       </Panel>
       <Panel>
-        <PanelTitle icon={Boxes} title="已添加知识" subtitle="这些知识会被小助手、知识库问答和后续运维 RAG 复用。" action={<button className="ghost" onClick={refreshDocuments}><RefreshCcw size={15} />刷新</button>} />
+        <PanelTitle icon={Boxes} title="Knowledge added" subtitle="This knowledge will be reused by the assistant, knowledge base Q&A and later ops RAG reuse." action={<button className="ghost" onClick={refreshDocuments}><RefreshCcw size={15} />Refresh</button>} />
         <div className="knowledge-doc-list">
           {asList(documents.data?.documents).map((doc: any) => (
             <div className="knowledge-doc-card" key={doc.id}>
@@ -3273,23 +3273,23 @@ function KnowledgePage({ activeModelId }: { activeModelId: string }) {
               </div>
               <div className="chips">{asList(doc.tags).slice(0, 5).map((tag: string) => <span key={tag}>{tag}</span>)}</div>
               {doc.embedding_error && <p>{doc.embedding_error}</p>}
-              <button className="ghost tiny" onClick={() => deleteKnowledge(doc.id)}>删除</button>
+              <button className="ghost tiny" onClick={() => deleteKnowledge(doc.id)}>Delete</button>
             </div>
           ))}
-          {!asList(documents.data?.documents).length && <EmptyState text="还没有前端添加的知识。保存一条 Runbook 后，这里会显示切片和 embedding 状态。" />}
+          {!asList(documents.data?.documents).length && <EmptyState text="No knowledge added from the frontend yet. Save a Runbook and this panel shows chunks and embedding status." />}
         </div>
       </Panel>
       <Panel className="span-all">
-        <PanelTitle icon={Boxes} title="知识源状态" />
+        <PanelTitle icon={Boxes} title="Knowledge source status" />
         <div className="knowledge-meta">
-          <span>Embedding：{embedding.enabled ? "已启用" : "未启用"}</span>
-          <span>{embedding.model || "未配置模型"}</span>
-          <span>{embedding.runtime_documents || 0} 文档 / {embedding.runtime_chunks || 0} 向量片段</span>
+          <span>Embedding: {embedding.enabled ? "Enabled" : "Not enabled"}</span>
+          <span>{embedding.model || "No model configured"}</span>
+          <span>{embedding.runtime_documents || 0} documents / {embedding.runtime_chunks || 0} vector chunks</span>
           <span>{embedding.store_path || "runtime store"}</span>
         </div>
         <div className="profile-grid">
           {asList(sources.data?.domains).map((item: any) => (
-            <div className="profile-card" key={item.id}><strong>{item.name}</strong><p>{item.documents} 个知识片段，可被小助手、SRE Run 和运维流程复用。</p></div>
+            <div className="profile-card" key={item.id}><strong>{item.name}</strong><p>{item.documents} knowledge chunks, reusable by the assistant, SRE Run and ops workflows.</p></div>
           ))}
         </div>
       </Panel>
@@ -3315,7 +3315,7 @@ function EmptyState({ text }: { text: string }) {
 
 function Bars({ rows }: { rows: any[] }) {
   const max = Math.max(1, ...rows.map((r) => Number(r.calls || r.count || 0)));
-  return <div className="bars">{rows.length ? rows.slice(0, 8).map((row) => <div className="bar" key={row.name}><span>{row.name}</span><i><b style={{ width: `${(Number(row.calls || row.count || 0) / max) * 100}%` }} /></i><strong>{row.calls || row.count || 0}</strong></div>) : <EmptyState text="暂无观测数据。" />}</div>;
+  return <div className="bars">{rows.length ? rows.slice(0, 8).map((row) => <div className="bar" key={row.name}><span>{row.name}</span><i><b style={{ width: `${(Number(row.calls || row.count || 0) / max) * 100}%` }} /></i><strong>{row.calls || row.count || 0}</strong></div>) : <EmptyState text="No observability data yet." />}</div>;
 }
 
 createRoot(document.getElementById("root")!).render(

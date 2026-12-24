@@ -89,7 +89,7 @@ def build_plugin_project(manifest_source: str, package: dict[str, Any]) -> tuple
         '''),
         "provider/requirements.txt": "fastapi>=0.115,<1\nuvicorn[standard]>=0.34,<1\npydantic>=2.10,<3\n",
         "provider/Dockerfile": _block("""
-            FROM python:3.13-slim
+            FROM python:3.11-slim
             WORKDIR /app
             COPY requirements.txt ./
             RUN pip install --no-cache-dir -r requirements.txt

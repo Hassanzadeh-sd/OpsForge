@@ -5,7 +5,7 @@
 # 推送: docker push <your-registry>/opsforge:latest
 # 国内网络构建:
 # docker build \
-#   --build-arg PYTHON_IMAGE=docker.m.daocloud.io/library/python:3.13-slim \
+#   --build-arg PYTHON_IMAGE=docker.m.daocloud.io/library/python:3.11-slim \
 #   --build-arg NGINX_IMAGE=docker.m.daocloud.io/nginxinc/nginx-unprivileged:stable-alpine3.23 \
 #   --build-arg DEBIAN_MIRROR=https://mirrors.aliyun.com/debian \
 #   --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple \
@@ -13,7 +13,7 @@
 # ============================================================
 
 ARG NODE_IMAGE=node:24-slim
-ARG PYTHON_IMAGE=python:3.13-slim
+ARG PYTHON_IMAGE=python:3.11-slim
 ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:stable-alpine3.23@sha256:b3f2436575bd5be7386518084d842dac414ab4962712afa31e99e0942a56e3b2
 
 # 前端产物是与 CPU 架构无关的静态文件。始终在构建节点原生架构上执行
@@ -105,7 +105,7 @@ RUN set -eux; \
     # pip's vendored dependency copies from the production attack surface.
     python -m pip uninstall -y setuptools; \
     python -m pip uninstall -y pip; \
-    rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.13
+    rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.11
 
 COPY . .
 # 保留静态制品用于本地单进程开发；生产环境使用 frontend-runtime 独立部署。

@@ -132,7 +132,7 @@ $env:OPSFORGE_DOCKER_LLM_API_BASE = Convert-ToDockerHost (Get-DotEnvValue $envFi
 $env:OPSFORGE_DOCKER_EMBEDDING_API_BASE = Convert-ToDockerHost (Get-DotEnvValue $envFile "EMBEDDING_API_BASE" "http://localhost:11434/v1")
 if ($China) {
     $env:OPSFORGE_NODE_IMAGE = "docker.m.daocloud.io/library/node:24-slim"
-    $env:OPSFORGE_PYTHON_IMAGE = "docker.m.daocloud.io/library/python:3.13-slim"
+    $env:OPSFORGE_PYTHON_IMAGE = "docker.m.daocloud.io/library/python:3.11-slim"
     $env:OPSFORGE_NGINX_IMAGE = "docker.m.daocloud.io/nginxinc/nginx-unprivileged:stable-alpine3.23"
     $env:OPSFORGE_NPM_REGISTRY = "https://registry.npmmirror.com"
     $env:OPSFORGE_PIP_INDEX_URL = "https://mirrors.aliyun.com/pypi/simple"

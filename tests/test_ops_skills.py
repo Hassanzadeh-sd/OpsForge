@@ -2059,7 +2059,11 @@ class OpsSkillApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(routed_finding["matched_skills"])
         self.assertEqual(routed["summary"]["skill_routed"], 1)
         self.assertIn("AgentSkillRouter/v2", routed_finding["ops_plan"]["planning_engine"])
-        self.assertTrue(any("存储" in item["name"] for item in routed_finding["matched_skills"]))
+        self.assertTrue(
+            any("storage" in str(item.get("id", "")) or item.get("category") == "storage"
+                for item in routed_finding["matched_skills"]),
+            msg=str([(item.get("id"), item.get("category"), item.get("name")) for item in routed_finding["matched_skills"]]),
+        )
 
     async def test_inspection_preview_recollects_evidence_and_locks_target(self):
         finding = {

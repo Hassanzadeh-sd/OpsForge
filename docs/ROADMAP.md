@@ -75,6 +75,40 @@ executor, readback, verification). What remains:
   scenario against a sandbox host. (planned)
 - Publish OpsForge v0.1.0 with signed images and an SBOM. (planned)
 
+## Response to the first independent engineering review (2026-12)
+
+A static engineering review of the upstream repository scored the inherited
+codebase 7/10 on architecture, 5/10 on maintainability and 5/10 on packaging.
+Its verdicts are incorporated as follows.
+
+Adopted in this repository now:
+
+- One identity: OpsForge everywhere, upstream license and notices preserved. (done)
+- Linux and ZFS as the first real domain through the existing adapter contract,
+  Kubernetes-first work deferred until the investigation engine proves itself. (done)
+- Python 3.11 alignment: containers, lock generation and CI now target one
+  version, and CI verifies requirements.lock is current with uv. (done)
+- Executable security guarantees: tests/test_security_invariants.py asserts
+  redaction, the approval chain, typed actions with rollback notes and the
+  recovery-proof rules, instead of only documenting them. (done, extend with
+  failure-injection tests for leases, fencing tokens and approval expiry)
+- English UI and a Lens-style theme. (done)
+- The modular decomposition of application.py, one domain at a time. (planned,
+  see docs/ARCHITECTURE.md)
+
+Deliberately rejected, per the review's own advice:
+
+- One microservice per feature, Kafka/Redis/PostgreSQL by default. The kernel
+  ports already allow them behind contracts when scale demands it.
+- A plugin marketplace before the plugin contract is stable.
+- A richer dashboard before the investigation engine and CLI work.
+
+Planned next (packaging phase): a Typer CLI (`opsforge investigate`,
+`opsforge doctor`) installable with pipx, uv.lock as the single dependency
+definition, MkDocs documentation site, compose with independent service
+lifecycles for the API and workers, and GitHub Releases with SBOM and signed
+images.
+
 ## Principles that do not change
 
 1. Adapt to upstream conventions; never fork the concepts. New domains are

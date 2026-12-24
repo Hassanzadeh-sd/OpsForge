@@ -385,7 +385,7 @@ start_docker() {
 
   if [ "$CHINA_MIRRORS" -eq 1 ]; then
     export OPSFORGE_NODE_IMAGE="docker.m.daocloud.io/library/node:24-slim"
-    export OPSFORGE_PYTHON_IMAGE="docker.m.daocloud.io/library/python:3.13-slim"
+    export OPSFORGE_PYTHON_IMAGE="docker.m.daocloud.io/library/python:3.11-slim"
     export OPSFORGE_NGINX_IMAGE="docker.m.daocloud.io/nginxinc/nginx-unprivileged:stable-alpine3.23"
     export OPSFORGE_NPM_REGISTRY="https://registry.npmmirror.com"
     export OPSFORGE_PIP_INDEX_URL="https://mirrors.aliyun.com/pypi/simple"

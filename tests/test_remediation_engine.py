@@ -67,7 +67,7 @@ class RemediationEngineTests(unittest.TestCase):
         )
         self.assertEqual(plan["runbook_id"], "storage_permission")
         self.assertEqual(plan["changes"], [])
-        self.assertIn("动态 Skill", plan["evidence_gap"])
+        self.assertIn("dynamic Skill", plan["evidence_gap"])
 
     def test_missing_logs_can_trigger_diagnostic_recreate_without_template_blocker(self):
         plan = build_remediation_plan(
@@ -332,8 +332,8 @@ class RemediationEngineTests(unittest.TestCase):
         )
         self.assertEqual(plan["runbook_id"], "storage_mount")
         self.assertGreater(plan["hypotheses"][0]["confidence"], 0.9)
-        self.assertIn("provisioner=未确认", plan["evidence_gap"])
-        self.assertIn("禁止", plan["evidence_gap"])
+        self.assertIn("provisioner=unconfirmed", plan["evidence_gap"])
+        self.assertIn("forbidden", plan["evidence_gap"])
 
     def test_image_pull_auth_also_patches_service_account(self):
         old_secret = os.environ.get("DEFAULT_IMAGE_PULL_SECRET")
@@ -597,8 +597,8 @@ class RemediationEngineTests(unittest.TestCase):
             )
             self.assertEqual(plan["changes"], [])
             self.assertIn("provisioner=", plan["evidence_gap"])
-            self.assertIn("禁止", plan["evidence_gap"])
-            self.assertIn("静态 PV", plan["evidence_gap"])
+            self.assertIn("forbidden", plan["evidence_gap"])
+            self.assertIn("static PV", plan["evidence_gap"])
         finally:
             if old_server is None:
                 os.environ.pop("AUTO_OPS_STATIC_PV_NFS_SERVER", None)
