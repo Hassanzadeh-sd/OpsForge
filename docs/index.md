@@ -1,0 +1,35 @@
+# OpsForge
+
+**AI-Powered Infrastructure Operations** — understand infrastructure, find root causes, fix problems safely.
+
+OpsForge connects risk discovery, evidence collection, root cause diagnosis, human approval, controlled change execution, recovery verification and operational learning into one auditable closed loop. Agents investigate and recommend; policy checks, human approval, controlled executors and independent verification control every real change.
+
+Under the hood: FastAPI control plane, React/TypeScript console, read-only infrastructure adapters, a plugin runtime with typed actions, and a recovery verifier that only closes an incident when fresh evidence from the real target satisfies the recovery contract.
+
+## Highlights
+
+- **Kubernetes closed loop** — Rancher, kubeconfig or in-cluster ServiceAccount; inspection, diagnosis, dry run, approval, execution, readback, recovery verification.
+- **Linux host investigator** — a read-only agent covering CPU, memory, disk and inodes, ZFS pools, SMART disk health, systemd, journal, network and backup timers.
+- **Skills** — structured runbooks (symptoms, evidence, allowed actions, recovery criteria, rollback) in the standard Agent Skills format, importable from the UI.
+- **Safety model** — typed actions, blast-radius policy, human approval, audit trail and post-change verification on every mutation path.
+
+## Quick start
+
+```bash
+git clone https://github.com/Hassanzadeh-sd/OpsForge.git
+cd OpsForge
+./scripts/quickstart.sh        # Docker when available, native otherwise
+```
+
+Open the console on `http://127.0.0.1:8080` and sign in with the credentials you configured. Full walkthroughs live in the [Linux host agent manual](HOST_LINUX_MANUAL.md).
+
+## Where to go next
+
+- [Linux host agent manual](HOST_LINUX_MANUAL.md) — install the agent, connect it, collect evidence, verify recovery.
+- [Architecture and structure roadmap](ARCHITECTURE.md) — how the codebase is organized and where it is going.
+- [Roadmap](ROADMAP.md) — milestones from Linux/ZFS to monitoring, Proxmox and the Ansible-backed executor.
+- [用户与部署手册 (中文)](USER_DEPLOYMENT_GUIDE_ZH.md) — 用户与部署手册及其余中文文档.
+
+## License
+
+PolyForm Noncommercial License 1.0.0, inherited from upstream CISRE (Flawless). Free for personal, research and internal business use; commercial redistribution needs written permission from the maintainers.

@@ -522,11 +522,18 @@ async def request_bulkhead_middleware(request: Request, call_next):
                 status_code=413,
                 content={"status": "rejected", "error": "request body too large"},
             ))
-        if request.url.path != "/health" and not _authorized_console(request):
+        request_path = request.url.path
+        public_shell = request.method in {"GET", "HEAD"} and (
+            request_path == "/"
+            or request_path.startswith("/assets/")
+            or request_path.startswith("/favicon")
+            or request_path == "/login"
+            or request_path == "/opsforge-logo.png"
+        )
+        if request_path != "/health" and not public_shell and not _authorized_console(request):
             return _security_headers(JSONResponse(
                 status_code=401,
                 content={"status": "unauthorized", "error": "console authentication required"},
-                headers={"WWW-Authenticate": 'Basic realm="OpsForge"'},
             ))
         if _admin_write_route(request) and not _request_is_admin(request):
             mode_enabled = _env_bool("CONSOLE_ADMIN_MODE", "false")
@@ -541,7 +548,7 @@ async def request_bulkhead_middleware(request: Request, call_next):
                     ),
                     "admin_mode": mode_enabled,
                 },
-                headers={"WWW-Authenticate": 'Basic realm="OpsForge Admin"'} if mode_enabled else {},
+                headers={} if mode_enabled else {},
             ))
         if not _rate_limit_allowed(request):
             return _security_headers(JSONResponse(

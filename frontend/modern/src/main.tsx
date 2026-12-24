@@ -41,7 +41,10 @@ import {
   Wrench,
   Workflow,
   ZoomIn,
-  ZoomOut
+  ZoomOut,
+  Info,
+  LogOut,
+  ExternalLink
 } from "lucide-react";
 import { Topology2D } from "./Topology2D";
 import { OpsJobProgress, OpsPlanPanel } from "./components/OpsPlanPanel";
@@ -59,6 +62,7 @@ import {
   clearAdminCredentials,
   makeId,
   markdownToHtml,
+  onUnauthorized,
   preloadApplicationResources,
   setAdminCredentials,
 } from "./lib/api";
@@ -78,7 +82,7 @@ import "./styles.css";
 
 type PageKey = "chat" | "inspection" | "topology" | "skills" | "platform";
 type Theme = "light" | "dark";
-type PlatformTab = "overview" | "effectiveness" | "plugins" | "reliability" | "models" | "knowledge" | "observability" | "algorithms" | "infrastructure" | "integrations";
+type PlatformTab = "overview" | "effectiveness" | "plugins" | "reliability" | "models" | "knowledge" | "observability" | "algorithms" | "infrastructure" | "integrations" | "about";
 
 type ChatMessage = {
   id: string;
@@ -129,6 +133,7 @@ const platformItems: Array<{ key: PlatformTab; label: string; icon: any }> = [
   { key: "algorithms", label: "Algorithm Decisions", icon: Workflow },
   { key: "infrastructure", label: "Full-Stack Resources", icon: Database },
   { key: "integrations", label: "Integrations", icon: Cable },
+  { key: "about", label: "About", icon: Info },
 ];
 
 const quickPrompts = [
@@ -326,6 +331,7 @@ function App() {
             ))}
           </div>
           <button className="ghost tiny" onClick={refreshHealth}><RefreshCcw size={13} />Refresh status</button>
+          <button className="ghost tiny" onClick={() => { clearAdminCredentials(); window.location.reload(); }}><LogOut size={13} />Sign out</button>
         </div>
         <div className="author-watermark" title="OpsForge control plane">
           <span>Operate with</span>
@@ -425,6 +431,57 @@ function PlatformPage({
       {tab === "algorithms" && <AlgorithmsPage />}
       {tab === "infrastructure" && <InfrastructurePage activeModelId={activeModelId} />}
       {tab === "integrations" && <IntegrationsPage />}
+      {tab === "about" && <AboutPage />}
+    </section>
+  );
+}
+
+function AboutPage() {
+  const [build] = useAsync<any>(() => apiGet("/api/build"), []);
+  const version = String(build?.data?.version || "1.0.0.0");
+  return (
+    <section className="about-page">
+      <div className="about-hero">
+        <img src={opsforgeLogo} alt="OpsForge logo" />
+        <div>
+          <h2>OpsForge</h2>
+          <p className="about-tagline">AI-Powered Infrastructure Operations</p>
+          <p className="about-line">Understand infrastructure. Find root causes. Fix problems safely.</p>
+          <div className="about-chips">
+            <span className="about-chip">Version {version}</span>
+            <span className="about-chip">PolyForm Noncommercial 1.0.0</span>
+            <span className="about-chip">Python 3.11 · FastAPI · React</span>
+          </div>
+        </div>
+      </div>
+      <div className="about-grid">
+        <div className="about-card">
+          <h3>What it does</h3>
+          <p>
+            OpsForge connects risk discovery, evidence collection, root cause diagnosis, human approval,
+            controlled change execution, recovery verification and operational learning into one auditable
+            closed loop. Agents investigate and recommend; approved executors change; the platform proves
+            recovery with fresh evidence, never with exit codes.
+          </p>
+        </div>
+        <div className="about-card">
+          <h3>Links</h3>
+          <ul className="about-links">
+            <li><a href="https://github.com/Hassanzadeh-sd/OpsForge" target="_blank" rel="noreferrer"><ExternalLink size={14} />Source code on GitHub</a></li>
+            <li><a href="https://hassanzadeh-sd.github.io/OpsForge/" target="_blank" rel="noreferrer"><ExternalLink size={14} />Documentation site</a></li>
+            <li><a href="https://github.com/Hassanzadeh-sd/OpsForge/security" target="_blank" rel="noreferrer"><ExternalLink size={14} />Security policy</a></li>
+          </ul>
+        </div>
+        <div className="about-card">
+          <h3>Credits and license</h3>
+          <p>
+            Built on CISRE (Flawless) 5.6.0 by William-Lu-stack, with gratitude. OpsForge modifications are
+            Copyright 2026 OpsForge Contributors. Distributed under the PolyForm Noncommercial License 1.0.0:
+            free for personal, research and internal business use; commercial redistribution needs written
+            permission from the maintainers.
+          </p>
+        </div>
+      </div>
     </section>
   );
 }
@@ -3314,6 +3371,88 @@ function Bars({ rows }: { rows: any[] }) {
   return <div className="bars">{rows.length ? rows.slice(0, 8).map((row) => <div className="bar" key={row.name}><span>{row.name}</span><i><b style={{ width: `${(Number(row.calls || row.count || 0) / max) * 100}%` }} /></i><strong>{row.calls || row.count || 0}</strong></div>) : <EmptyState text="No observability data yet." />}</div>;
 }
 
+function LoginGate() {
+  const [status, setStatus] = useState<"checking" | "login" | "ready">("checking");
+  const [username, setUsername] = useState("admin");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const probe = useCallback(async () => {
+    try {
+      await apiGet(`/api/session?ts=${Date.now()}`);
+      setStatus("ready");
+      preloadApplicationResources();
+    } catch {
+      setStatus("login");
+    }
+  }, []);
+
+  useEffect(() => {
+    probe();
+    return onUnauthorized(() => setStatus("login"));
+  }, [probe]);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!username.trim() || !password) {
+      setError("Enter both the username and the password.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setAdminCredentials(username.trim(), password);
+    try {
+      await apiGet(`/api/session?ts=${Date.now()}`);
+      setStatus("ready");
+      preloadApplicationResources();
+    } catch {
+      clearAdminCredentials();
+      setError("Sign in failed: check the username and password.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (status === "ready") return <App />;
+  return (
+    <div className="login-backdrop">
+      <form className="login-card" onSubmit={submit}>
+        <img className="login-logo" src={opsforgeLogo} alt="OpsForge logo" />
+        <h1>Sign in to OpsForge</h1>
+        <p className="login-sub">AI-powered infrastructure operations control plane</p>
+        <label>
+          <span>Username</span>
+          <input
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+            autoComplete="username"
+            autoFocus
+          />
+        </label>
+        <label>
+          <span>Password</span>
+          <input
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="current-password"
+          />
+        </label>
+        {error && <div className="login-error">{error}</div>}
+        <button className="login-submit" type="submit" disabled={busy}>
+          {busy ? "Signing in…" : "Sign in"}
+        </button>
+        <p className="login-foot">
+          OpsForge · AI-Powered Infrastructure Operations
+          <br />
+          <a href="https://github.com/Hassanzadeh-sd/OpsForge" target="_blank" rel="noreferrer">github.com/Hassanzadeh-sd/OpsForge</a>
+        </p>
+      </form>
+    </div>
+  );
+}
+
 createRoot(document.getElementById("root")!).render(
-  <App />
+  <LoginGate />
 );

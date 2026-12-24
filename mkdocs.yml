@@ -1,0 +1,63 @@
+site_name: OpsForge
+site_description: AI-powered infrastructure operations for Kubernetes, Linux hosts and hybrid cloud
+site_author: OpsForge Contributors
+site_url: https://hassanzadeh-sd.github.io/OpsForge/
+repo_url: https://github.com/Hassanzadeh-sd/OpsForge
+repo_name: Hassanzadeh-sd/OpsForge
+copyright: Copyright 2026 OpsForge Contributors; built on CISRE (Flawless) by CISRE Contributors
+
+theme:
+  name: material
+  logo: assets/opsforge-logo.png
+  favicon: assets/opsforge-logo.png
+  palette:
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: blue
+      toggle:
+        icon: material/weather-night
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: blue
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to dark mode
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+nav:
+  - Home: index.md
+  - Guides:
+      - Linux host agent manual: HOST_LINUX_MANUAL.md
+      - SRE execution harness and eBPF coverage: sre-harness-and-ebpf.md
+  - Project:
+      - Architecture and structure roadmap: ARCHITECTURE.md
+      - Roadmap: ROADMAP.md
+  - 中文文档:
+      - 用户与部署手册: USER_DEPLOYMENT_GUIDE_ZH.md
+      - 代码架构与扩展指南: TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md
+      - Harness 插件开发手册: HARNESS_PLUGIN_DEVELOPMENT_ZH.md
+      - Plugin-first 重构路线: PLUGIN_FIRST_REFACTOR_ROADMAP_ZH.md
+      - 离线 K8s 部署: OFFLINE_K8S_DEPLOY_ZH.md
+      - Linux Rancher 迁移: LINUX_RANCHER_MIGRATION_ZH.md
+      - Windows 部署: WINDOWS_K8S_DEPLOY_ZH.md
+
+markdown_extensions:
+  - attr_list
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true

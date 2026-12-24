@@ -30,6 +30,19 @@ export function clearAdminCredentials() {
   invalidateApiCache();
 }
 
+export function hasConsoleCredentials() {
+  return Boolean(window.sessionStorage.getItem(ADMIN_AUTH_KEY));
+}
+
+export function notifyUnauthorized() {
+  window.dispatchEvent(new Event("opsforge:unauthorized"));
+}
+
+export function onUnauthorized(handler: () => void) {
+  window.addEventListener("opsforge:unauthorized", handler);
+  return () => window.removeEventListener("opsforge:unauthorized", handler);
+}
+
 const GET_CACHE_RULES: Array<[RegExp, number]> = [
   [/^\/api\/build$/, 120_000],
   [/^\/api\/health$/, 5_000],
@@ -105,6 +118,7 @@ export async function apiGet<T>(url: string): Promise<T> {
     }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
+      if (response.status === 401) notifyUnauthorized();
       const error = data as { detail?: unknown; error?: string };
       const detail = formatApiErrorDetail(error.detail);
       throw new Error(detail || error.error || `${response.status} ${response.statusText}`);
@@ -169,6 +183,7 @@ export async function apiPost<T>(url: string, body: unknown): Promise<T> {
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 401) notifyUnauthorized();
     const error = data as { detail?: unknown; error?: string };
     const detail = formatApiErrorDetail(error.detail);
     throw new Error(detail || error.error || `${response.status} ${response.statusText}`);
@@ -187,7 +202,10 @@ export async function apiPost<T>(url: string, body: unknown): Promise<T> {
 export async function apiDelete<T>(url: string): Promise<T> {
   const response = await fetch(url, { method: "DELETE", headers: adminAuthHeaders({ Accept: "application/json" }) });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(formatApiErrorDetail((data as any).detail) || (data as any).error || `${response.status} ${response.statusText}`);
+  if (!response.ok) {
+    if (response.status === 401) notifyUnauthorized();
+    throw new Error(formatApiErrorDetail((data as any).detail) || (data as any).error || `${response.status} ${response.statusText}`);
+  }
   invalidateApiCache("/api/clusters");
   invalidateApiCache("/api/rancher/inventory");
   return data as T;
