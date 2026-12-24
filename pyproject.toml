@@ -1,0 +1,62 @@
+[project]
+name = "opsforge"
+version = "5.6.0"
+description = "AI-powered infrastructure operations: evidence, diagnosis, human-approved remediation and recovery verification for Kubernetes and hybrid cloud"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Hassanzadeh-sd", email = "Hassanzadeh-sd@users.noreply.github.com" },
+    { name = "OpsForge Contributors" },
+]
+keywords = ["kubernetes", "sre", "aiops", "llm", "reliability", "automation"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Web Environment",
+    "Intended Audience :: System Administrators",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: System :: Systems Administration",
+]
+
+# Runtime dependencies are intentionally not declared here. Production
+# installs use the hash-pinned requirements.lock (see Dockerfile and CI),
+# and requirements.txt records the human-readable constraints that generate
+# it. `pip install -e .[dev]` below only pulls the developer tooling.
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = [
+    "backend*",
+    "agents*",
+    "mcp_servers*",
+    "cmdb*",
+    "cloud*",
+    "a2a*",
+    "openwebui*",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The tests/e2e scripts drive a real cluster and are invoked explicitly; they
+# do not match the test_* pattern, which keeps them out of unit runs.
+python_files = ["test_*.py"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["frontend", "docs", "charts", "examples"]
+
+[tool.ruff.lint]
+# Conservative baseline: real errors only while the inherited 20k-line
+# modules are being decomposed. Tighten per-module as services are split out.
+select = ["E4", "E7", "E9", "F"]
