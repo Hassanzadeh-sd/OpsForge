@@ -1,4 +1,4 @@
-"""SRE Run 接口的数据模型。"""
+"""SRE Run data models."""
 
 from pydantic import BaseModel, Field
 

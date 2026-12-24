@@ -1,1 +1,1 @@
-"""HTTP API 路由层：只负责协议适配、参数接收和响应编排。"""
+"""HTTP API Router layer: protocol adaptation, parameter handling and response orchestration only."""

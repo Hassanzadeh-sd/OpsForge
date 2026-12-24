@@ -1,6 +1,6 @@
 [project]
 name = "opsforge"
-version = "5.6.0"
+version = "1.0.0.0"
 description = "AI-powered infrastructure operations: evidence, diagnosis, human-approved remediation and recovery verification for Kubernetes and hybrid cloud"
 readme = "README.md"
 requires-python = ">=3.11"

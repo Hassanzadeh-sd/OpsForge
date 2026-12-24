@@ -1199,7 +1199,7 @@ class OpsSkillCatalogTests(unittest.TestCase):
         self.assertTrue(crashloop["routing_only"])
         self.assertTrue(crashloop["handoff_required"])
         self.assertTrue(crashloop["workflow_phases"])
-        self.assertIn("普通取证失败", crashloop["evidence_failure_policy"])
+        self.assertIn("ordinary evidence-gathering failure", crashloop["evidence_failure_policy"])
 
     def test_progressive_inspection_and_telemetry_skills_rank_for_their_intent(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1445,7 +1445,7 @@ Collect evidence and explain the result. Do not mutate infrastructure.
     def test_registry_rejects_script_without_trigger_description(self):
         with tempfile.TemporaryDirectory() as directory:
             registry = OpsSkillRegistry(Path(directory) / "skills.json")
-            with self.assertRaisesRegex(ValueError, "具体故障场景"):
+            with self.assertRaisesRegex(ValueError, "specific fault scenario"):
                 registry.upsert({
                     "name": "无触发说明",
                     "summary": "测试",

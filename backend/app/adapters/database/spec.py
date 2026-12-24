@@ -2,10 +2,10 @@
 
 DATABASE_DOMAIN_SPEC = {
     "id": "database",
-    "name": "数据库",
+    "name": "Database",
     "short_name": "DB",
-    "description": "实例、集群、主从复制、连接、SQL、锁、容量、备份与恢复风险。",
-    "target_label": "数据库实例 / 集群",
+    "description": "instances, clusters, replication, connections, SQL, locks, capacity, backup and recovery risks.",
+    "target_label": "Database Instance / Cluster",
     "adapter_directory": "backend/app/adapters/database",
     "skill_namespace": "database.*",
     "required_evidence": [

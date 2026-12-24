@@ -2,10 +2,10 @@
 
 STORAGE_DOMAIN_SPEC = {
     "id": "storage",
-    "name": "企业存储",
+    "name": "Enterprise Storage",
     "short_name": "Storage",
-    "description": "NAS、SAN、CSI、Ceph 与存储阵列的池容量、卷、路径、ACL、快照和性能风险。",
-    "target_label": "存储系统 / 存储池 / 卷",
+    "description": "NAS, SAN, CSI, Ceph with storage array pool capacity, volume, path, ACL, snapshots and performance risks.",
+    "target_label": "Storage System / Storage Pool / Volume",
     "adapter_directory": "backend/app/adapters/storage",
     "skill_namespace": "storage.*",
     "required_evidence": [

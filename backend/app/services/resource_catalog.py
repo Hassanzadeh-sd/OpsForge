@@ -1,7 +1,7 @@
-"""统一资源目录。
+"""Unified resource catalog.
 
-把 Rancher/Kubernetes 与数据库、虚拟机、中间件、存储、云资源适配器的输出
-归一成同一份只读契约。业务模块只依赖该契约，不直接耦合具体基础设施 API。
+ Rancher/Kubernetes with the output of the database, VM, middleware, storage and cloud adapters 
+into one read-only contract. Business modules depend only on that contract and never couple to specific infrastructure API. 
 """
 
 from __future__ import annotations
@@ -108,7 +108,7 @@ def build_resource_catalog(
     limit: int = 500,
     cursor: str = "",
 ) -> dict[str, Any]:
-    """返回稳定、分页、可筛选的统一资源契约。"""
+    """Return a stable, paginated, filterable unified resource contract."""
     resources = _normalize_kubernetes(kubernetes_payload) + _normalize_infrastructure(infrastructure_payload)
     if resource_type not in {"", "all", "*"}:
         resources = [item for item in resources if item["resource_type"] == resource_type or item["kind"].lower() == resource_type.lower()]

@@ -1926,17 +1926,17 @@ function TopologyPage() {
         {beylaStatus && (
           <div className={cx("analysis-card", beylaStatus.status === "connected" && beylaCoverage.status === "complete" ? "success" : "warning")}>
             <span>eBPF/Beyla Connect · {beylaStatus.status || "unknown"}</span>
-            <strong>{beylaStatus.flows || 0} valid flows / {beylaStatus.lines || 0} flows flow Logs</strong>
+            <strong>{beylaStatus.flows || 0} valid flows / {beylaStatus.lines || 0} log lines</strong>
             <p>
               Node collector coverage: {beylaCoverage.ready_collector_nodes ?? "-"}/{beylaCoverage.expected_linux_nodes ?? "-"}
               {beylaCoverage.collector_coverage_percent != null ? ` (${beylaCoverage.collector_coverage_percent}%)` : ""}
-              · real flow nodes in current window {beylaCoverage.flow_observed_nodes ?? 0}
+              · {beylaCoverage.flow_observed_nodes ?? 0} flow-observed nodes in the current window
             </p>
             <p>
               {beylaCoverage.hint || beylaStatus.hint || beylaStatus.error || `Loki Query: ${beylaStatus.effective_query || beylaStatus.configured_query || "-"}`}
             </p>
             {asList(beylaCoverage.missing_collector_nodes).length > 0 && <small>Missing nodes: {asList(beylaCoverage.missing_collector_nodes).slice(0, 8).map((item: any) => `${item.cluster}/${item.node}`).join(", ")}</small>}
-            {beylaStatus.query_fallback_used && <small>The configured Loki labels did not match; data was found via a fallback query; update the ConfigMap per effective_query Update ConfigMap. </small>}
+            {beylaStatus.query_fallback_used && <small>The configured Loki labels did not match; data was found through a fallback query. Update the ConfigMap following effective_query.</small>}
           </div>
         )}
         {selected && (

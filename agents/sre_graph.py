@@ -1,11 +1,11 @@
 """
-SRE Graph — 核心编排引擎 (本地化版)
+SRE Graph — Core Orchestration Engine (Localized Edition)
 
-变更：
-  - 使用本地 LLM (Ollama/vLLM/LocalAI) 做 AI 诊断，替代规则匹配
-  - 使用 LangFuse 自托管做全链路追踪
-  - 通过 MCP client 调用 k8s-mcp-server（不再用 fake 数据）
-  - 证书校验由 OUTBOUND_VERIFY_SSL 控制，生产建议开启并配置企业 CA
+Changes: 
+  - Uses a local LLM (Ollama/vLLM/LocalAI) for AI diagnosis, replacing rule matching
+  - Uses self-hosted LangFuse for full-chain tracing
+  - Calls k8s-mcp-server through an MCP client (no more fake data)
+  - Certificate verification is controlled by OUTBOUND_VERIFY_SSL; enable it in production and configure the enterprise CA
 """
 import asyncio
 import os
@@ -46,12 +46,12 @@ HEALING_AGENT_URL = os.getenv("HEALING_AGENT_URL", "http://localhost:8101/a2a/ta
 INCIDENT_AGENT_URL = os.getenv("INCIDENT_AGENT_URL", "http://localhost:8102/a2a/tasks")
 POSTMORTEM_AGENT_URL = os.getenv("POSTMORTEM_AGENT_URL", "http://localhost:8103/a2a/tasks")
 
-# MCP Server 地址（本地可以是 stdio，K8s 内可以是 SSE 端点）
+# MCP Server 地址 (本地可以是 stdio, K8s 内可以是 SSE 端点)
 # 这里 HTTP 模式方便 K8s Service 调用
 MCP_SERVER_URL = os.getenv("MCP_SERVER_URL", "http://localhost:8105/mcp")
 
 # ============================================================
-# 私有网络 http 客户端（关闭证书验证，适配自签证书环境）
+# 私有网络 http 客户端 (关闭证书验证, 适配自签证书环境)
 # ============================================================
 def _http_client(timeout: int = 30) -> httpx.AsyncClient:
     verify = os.getenv("OUTBOUND_VERIFY_SSL", "true").lower() in {"1", "true", "yes", "on"}
@@ -222,37 +222,37 @@ def _policy_action(alert: dict[str, Any], diagnosis: dict[str, Any]) -> tuple[st
     ).lower()
     corpus = " ".join([alert_name, summary, root_cause, signal_text])
 
-    if any(k in corpus for k in ["oomkilled", "out of memory", "内存不足", "内存溢出"]):
+    if any(k in corpus for k in ["oomkilled", "out of memory", "insufficient memory", "out of memory"]):
         return "patch_workload", "policy: OOM evidence prefers resource patch over restart"
 
-    if any(k in corpus for k in ["probe failed", "liveness", "readiness", "startup probe", "探针"]):
+    if any(k in corpus for k in ["probe failed", "liveness", "readiness", "startup probe", "probe"]):
         return "patch_workload", "policy: probe evidence prefers workload probe tuning"
 
-    if any(k in corpus for k in ["permission denied", "failedmount", "mountvolume", "read-only file system", "权限不足", "挂载失败"]):
+    if any(k in corpus for k in ["permission denied", "failedmount", "mountvolume", "read-only file system", "insufficient permissions", "mount failure"]):
         return "patch_workload", "policy: storage/config evidence prefers workload securityContext patch"
 
     if any(k in corpus for k in ["imagepullbackoff", "errimagepull", "pull access denied", "manifest unknown"]):
         return "observe", "policy: image pull failures need registry/tag/secret evidence before mutation"
 
-    if any(k in corpus for k in ["crashloop", "crash looping", "容器反复崩溃", "反复重启"]):
+    if any(k in corpus for k in ["crashloop", "crash looping", "container crashes repeatedly", "repeated restarts"]):
         return "observe", "policy: generic crashloop requires evidence-specific plan before mutation"
 
-    if any(k in corpus for k in ["highcpu", "cpu usage", "cpu 使用率", "高 cpu", "高cpu"]):
+    if any(k in corpus for k in ["highcpu", "cpu usage", "cpu usage", "high cpu", "highcpu"]):
         return "scale_out", "policy: high cpu capacity alert"
 
-    if any(k in corpus for k in ["pending", "无法调度", "insufficient", "node affinity", "taint"]):
+    if any(k in corpus for k in ["pending", "unschedulable", "insufficient", "node affinity", "taint"]):
         return "observe", "policy: scheduling issue requires investigation"
 
     return "observe", "policy: no safe deterministic remediation"
 
 
 # ============================================================
-# MCP Tool 调用（替代原来的 fake 函数）
+# MCP Tool 调用 (替代原来的 fake 函数)
 # ============================================================
 async def mcp_call_tool(tool_name: str, arguments: dict) -> dict:
     """
-    通过 HTTP 调用本地 MCP Server 的 tool。
-    如果 MCP Server 不可用，回退到直接调用 K8s API。
+    Calls the tool of the local MCP Server over HTTP. 
+    If the MCP Server is unavailable, falls back to calling the K8s API directly. 
     """
     try:
         headers = {}
@@ -268,7 +268,7 @@ async def mcp_call_tool(tool_name: str, arguments: dict) -> dict:
             resp.raise_for_status()
             return resp.json()
     except Exception as e:
-        # Fallback: 直接 import k8s_mcp_server 的 function（同进程调用）
+        # Fallback: 直接 import k8s_mcp_server 的 function (同进程调用)
         from mcp_servers.k8s_mcp_server import (
             list_pods,
             get_pod_events,
@@ -398,7 +398,7 @@ async def collect_context(state: SREState) -> SREState:
 
 
 async def diagnose(state: SREState) -> SREState:
-    """使用本地 LLM 做智能诊断，替代之前硬编码的规则匹配"""
+    """Uses a local LLM for intelligent diagnosis, replacing the previously hardcoded rule matching"""
     alert = state["alert"]
     context = state["k8s_context"]
     trace, observability = _ensure_trace(state, "diagnose")
@@ -460,7 +460,7 @@ async def diagnose(state: SREState) -> SREState:
         "node": (context.get("diagnostics") or {}).get("node", {}),
     })
     operator_skills = _redact_sensitive(state.get("operator_skills") or [])
-    prompt = f"""你是一个资深 AIOps / SRE 诊断专家。请分析以下 Kubernetes 告警和集群上下文，给出可执行、简洁、能让初级运维照着完成的生产诊断结论。
+    prompt = f"""你是一个资深 AIOps / SRE 诊断专家. 请分析以下 Kubernetes 告警和集群上下文, 给出可执行, 简洁, 能让初级运维照着完成的生产诊断结论. 
 
 ## 告警信息
 {safe_alert}
@@ -471,43 +471,43 @@ Events: {json.dumps(safe_events, ensure_ascii=False)}
 Deep evidence: {json.dumps(safe_diagnostics, ensure_ascii=False)[:14000]}
 
 ## 按需加载的运维 Skills
-以下内容来自匹配到的标准 Agent Skill。把它作为专家 Runbook 使用，但不得绕过真实证据、动作白名单、RBAC 或人工确认：
+以下内容来自匹配到的标准 Agent Skill. 把它作为专家 Runbook 使用, 但不得绕过真实证据, 动作白名单, RBAC 或人工确认: 
 {json.dumps(operator_skills, ensure_ascii=False)[:12000]}
 
 ## 任务
-请以 JSON 格式返回诊断结果，包含以下字段：
-- root_cause: 根因分析（中文）
-- root_cause_candidates: 候选根因数组，每项包含 id、hypothesis、confidence、supporting_evidence、contradicting_evidence、required_next_evidence。必须同时考虑至少 2 个可解释当前症状的候选，除非 Kubernetes 状态已经给出唯一确定原因
-- skill_routing: 包含 primary_skill_id、secondary_skill_ids、skill_dependencies、strategy_id、strategy_confidence、rationale。只能引用“按需加载的运维 Skills”中已有 id；通常只选一个主 Skill。仅当根因跨两个不同领域且后一个依赖前一个结果时才给 secondary_skill_ids，并为每条依赖给出 {{from_skill_id,to_skill_id,reason,gate_evidence}}；缺少依赖原因或启动证据时 secondary_skill_ids 必须为空。strategy_id 必须是证据推导出的具体恢复策略，而不是 Skill 名称
+请以 JSON 格式返回诊断结果, 包含以下字段: 
+- root_cause: 根因分析 (中文)
+- root_cause_candidates: 候选根因数组, 每项包含 id, hypothesis, confidence, supporting_evidence, contradicting_evidence, required_next_evidence. 必须同时考虑至少 2 个可解释当前症状的候选, 除非 Kubernetes 状态已经给出唯一确定原因
+- skill_routing: 包含 primary_skill_id, secondary_skill_ids, skill_dependencies, strategy_id, strategy_confidence, rationale. 只能引用'按需加载的运维 Skills'中已有 id; 通常只选一个主 Skill. 仅当根因跨两个不同领域且后一个依赖前一个结果时才给 secondary_skill_ids, 并为每条依赖给出 {{from_skill_id,to_skill_id,reason,gate_evidence}}; 缺少依赖原因或启动证据时 secondary_skill_ids 必须为空. strategy_id 必须是证据推导出的具体恢复策略, 而不是 Skill 名称
 - impact: 影响范围
 - confidence: 置信度 (0-1)
 - risk_level: 风险等级 (low/medium/high/critical)
-- blast_radius: 影响面（namespace/service/workload/user-facing 维度）
-- signals: 关键证据数组，每项包含 source 和 finding
-- immediate_actions: 本次故障专属的专家步骤对象数组，每项包含 title、description、probe、expected_evidence、decision_rule、on_match、on_miss。probe 只能从 current_logs/previous_logs/events/workload_spec/pod_metrics/node_conditions/service_endpoints/dns/network_policy/dependency_topology/storage_chain/csi_status/pod_security_context/image_pull_secrets/registry_connectivity/scheduler_constraints/quota/pvc_binding/hpa/recent_changes/pdb_state/certificate_chain/webhook_status/config_ref_exists/cluster_inventory/control_plane_health/workload_inventory/gpu_health/node_system_metrics/node_system_logs/collector_status/telemetry_pipeline/data_freshness/query_schema/sample_records/query_error/query_validation/entity_inventory/topology_model/ebpf_flows/trace_relationships 中选择
+- blast_radius: 影响面 (namespace/service/workload/user-facing 维度)
+- signals: 关键证据数组, 每项包含 source 和 finding
+- immediate_actions: 本次故障专属的专家步骤对象数组, 每项包含 title, description, probe, expected_evidence, decision_rule, on_match, on_miss. probe 只能从 current_logs/previous_logs/events/workload_spec/pod_metrics/node_conditions/service_endpoints/dns/network_policy/dependency_topology/storage_chain/csi_status/pod_security_context/image_pull_secrets/registry_connectivity/scheduler_constraints/quota/pvc_binding/hpa/recent_changes/pdb_state/certificate_chain/webhook_status/config_ref_exists/cluster_inventory/control_plane_health/workload_inventory/gpu_health/node_system_metrics/node_system_logs/collector_status/telemetry_pipeline/data_freshness/query_schema/sample_records/query_error/query_validation/entity_inventory/topology_model/ebpf_flows/trace_relationships 中选择
 - prevention: 后续预防建议数组
-- suggested_action: 建议操作，只能是 execute_plan/investigate；不要再使用 observe 作为运维结论
-- proposed_changes: 候选动作数组，每项包含 type、目标字段、reason、rollback 和必要参数。type 可从 create_workload/patch_workload/restart/scale_out/recreate_pod/patch_hpa/expand_pvc/create_pvc/create_pv/patch_workload_volume/patch_workload_runtime_security/cordon_node/evict_pod/uncordon_node/rollback_workload/patch_service/patch_service_account/create_configmap/patch_pdb/apply_manifest/patch_resource/delete_resource/run_shell/exec_pod/exec_node 中选择。声明式动作要给 manifest 或 api_version/kind/name/namespace/patch；Shell 动作要给 command、timeout_seconds，Pod/节点动作还要给 pod_name/container_name 或 node_name。任何动作都必须有直接证据并等待人工审批，不得猜测目标、路径、Secret 值或配置内容。
+- suggested_action: 建议操作, 只能是 execute_plan/investigate; 不要再使用 observe 作为运维结论
+- proposed_changes: 候选动作数组, 每项包含 type, 目标字段, reason, rollback 和必要参数. type 可从 create_workload/patch_workload/restart/scale_out/recreate_pod/patch_hpa/expand_pvc/create_pvc/create_pv/patch_workload_volume/patch_workload_runtime_security/cordon_node/evict_pod/uncordon_node/rollback_workload/patch_service/patch_service_account/create_configmap/patch_pdb/apply_manifest/patch_resource/delete_resource/run_shell/exec_pod/exec_node 中选择. 声明式动作要给 manifest 或 api_version/kind/name/namespace/patch; Shell 动作要给 command, timeout_seconds, Pod/节点动作还要给 pod_name/container_name 或 node_name. 任何动作都必须有直接证据并等待人工审批, 不得猜测目标, 路径, Secret 值或配置内容. 
 - need_human_approval: 是否需要人工审批 (true/false)
 
-决策原则：
-1. 不要把 CrashLoop 默认等同于 restart。优先根据证据选择 OOM 资源修复、探针修复、配置/存储权限修复、镜像凭据修复或调度修复。
-2. ImagePullBackOff 在没有明确默认 imagePullSecret 时不要建议重启；应该输出检查 tag、registry、secret、节点网络的步骤。
-3. 只有匹配到的 Skill 明确允许 run_shell/exec_pod/exec_node 时才能生成命令；命令必须完整展示目标、风险、回滚和超时，并进入逐步人工审批。优先使用 Kubernetes API/YAML，不要把 kubectl 字符串伪装成声明式动作。
-4. 如果用户问题与 Kubernetes/SRE 无关，root_cause 写“非运维问题”，suggested_action=investigate，immediate_actions 给出正常回答要点，不要生成变更。
-5. immediate_actions 必须根据当前对象的真实证据动态生成，不得照抄固定流程。每一步写清“查什么、为何查、什么结果支持/排除哪个根因、下一步怎么走”；覆盖范围确认、并行取证、至少两个根因分支、变更门禁、最小变更、SLI/SLO 恢复验证和失败后的不同策略，通常为 6-10 项。
-6. 必须区分症状与根因。没有 previous logs、Events 或真实配置证据时，不得把 restart 当作默认修复。
-7. 对复杂问题应覆盖 rollout 回归、PDB 死锁、Service selector/Endpoint、Quota/LimitRange、DNS/CNI、CSI/PVC、证书/Webhook、节点压力和依赖故障等分支。
-8. 命中运维 Skill 时，遵循其中的证据顺序和恢复判据；Skill 与实时证据冲突时以实时证据为准。
-9. 如果日志不存在、Pod 已删除或 container 尚未产生日志，先用 Events/状态/Workload 模板判断是否有 PVC、镜像、ConfigMap、配额或调度阻断；没有模板级阻断时，可以提出 recreate_pod 作为诊断性重建，重建后必须重新采集 current/previous logs。
-10. 不得只做字面关键词匹配。先把应用/框架包装后的错误还原成底层资源操作，再与 Pod YAML 交叉验证。例如 `unable/can't open database file` 可能是父目录不存在、volumeMount/subPath 错误、只读根文件系统、容器 UID/GID 无写权限、磁盘满或数据库文件损坏；只有日志路径、volumeMount、securityContext、PVC/PV/Events 中至少一类旁证支持时，才提高“写路径权限”置信度并匹配卷权限 Skill。lock/WAL/PID/temp file 创建失败使用同一推理方法。
-11. 对每个候选根因列出支持证据和反证。不要因为 Skill 名称、用户描述或单个相似词强行命中；先输出候选根因，再选择主 Skill。主 Skill 的某一阶段验证失败不等于整个 Skill 失败，可连续 Skill 应基于失败后新证据进入下一阶段。
-12. 如果日志同时明确给出某个配置路径 `is not writable`、数据库/lock/WAL 在该路径启动失败，且 Pod YAML 证明该路径位于 volumeMount、securityContext 强制非 root，必须把 `root_workload_security_context` 列为候选策略；若其证据强度最高可作为 strategy_id。它仍是高风险提案，必须由服务端复核实时 YAML 并人工审批，不能直接执行。若存在 no space、I/O、数据库损坏或 NFS root_squash 证据，应降低该策略并列出反证。
-13. 严格按证据成本排序：先读 log_triage.priority 中的 ERROR/FATAL/PANIC 和 WARNING，再读 previous/current 原始日志尾部；仍不能闭合根因时才扩展到 Pod 状态、Workload YAML、Events、存储链和依赖拓扑。若高优先级日志已经与实时 YAML 闭合出本地根因，不得把 dependency_topology/CMDB 作为恢复前置步骤。
-14. 对写路径权限类新故障，优先保持业务容器非 root 并对齐 UID/GID/fsGroup；但如果实时 Workload 已经完整使用同值非 root securityContext，而当前新日志仍明确报同一挂载路径不可写，则该配置本身就是“非 root 阶段已失败”的证据，禁止再生成完全相同的无效补丁，可以提出需单独人工审批的完整 root 兜底。每个阶段后都要验证新 Pod Ready、错误日志消失且重启数稳定，未恢复就依据新证据继续同一 Skill 的下一阶段。
-15. `skill-crashloop-root-cause` 只是非终态分流器，不拥有写动作，也不能作为最终 selected_skill_id。它必须主动补采缺失证据，并交接给权限、PVC/PV、OOM、探针、配置、镜像或依赖等具体 Skill；普通探针失败应记录后继续其他证据通道。
+决策原则: 
+1. 不要把 CrashLoop 默认等同于 restart. 优先根据证据选择 OOM 资源修复, 探针修复, 配置/存储权限修复, 镜像凭据修复或调度修复. 
+2. ImagePullBackOff 在没有明确默认 imagePullSecret 时不要建议重启; 应该输出检查 tag, registry, secret, 节点网络的步骤. 
+3. 只有匹配到的 Skill 明确允许 run_shell/exec_pod/exec_node 时才能生成命令; 命令必须完整展示目标, 风险, 回滚和超时, 并进入逐步人工审批. 优先使用 Kubernetes API/YAML, 不要把 kubectl 字符串伪装成声明式动作. 
+4. 如果用户问题与 Kubernetes/SRE 无关, root_cause 写'非运维问题', suggested_action=investigate, immediate_actions 给出正常回答要点, 不要生成变更. 
+5. immediate_actions 必须根据当前对象的真实证据动态生成, 不得照抄固定流程. 每一步写清'查什么, 为何查, 什么结果支持/排除哪个根因, 下一步怎么走'; 覆盖范围确认, 并行取证, 至少两个根因分支, 变更门禁, 最小变更, SLI/SLO 恢复验证和失败后的不同策略, 通常为 6-10 项. 
+6. 必须区分症状与根因. 没有 previous logs, Events 或真实配置证据时, 不得把 restart 当作默认修复. 
+7. 对复杂问题应覆盖 rollout 回归, PDB 死锁, Service selector/Endpoint, Quota/LimitRange, DNS/CNI, CSI/PVC, 证书/Webhook, 节点压力和依赖故障等分支. 
+8. 命中运维 Skill 时, 遵循其中的证据顺序和恢复判据; Skill 与实时证据冲突时以实时证据为准. 
+9. 如果日志不存在, Pod 已删除或 container 尚未产生日志, 先用 Events/状态/Workload 模板判断是否有 PVC, 镜像, ConfigMap, 配额或调度阻断; 没有模板级阻断时, 可以提出 recreate_pod 作为诊断性重建, 重建后必须重新采集 current/previous logs. 
+10. 不得只做字面关键词匹配. 先把应用/框架包装后的错误还原成底层资源操作, 再与 Pod YAML 交叉验证. 例如 `unable/can't open database file` 可能是父目录不存在, volumeMount/subPath 错误, 只读根文件系统, 容器 UID/GID 无写权限, 磁盘满或数据库文件损坏; 只有日志路径, volumeMount, securityContext, PVC/PV/Events 中至少一类旁证支持时, 才提高'写路径权限'置信度并匹配卷权限 Skill. lock/WAL/PID/temp file 创建失败使用同一推理方法. 
+11. 对每个候选根因列出支持证据和反证. 不要因为 Skill 名称, 用户描述或单个相似词强行命中; 先输出候选根因, 再选择主 Skill. 主 Skill 的某一阶段验证失败不等于整个 Skill 失败, 可连续 Skill 应基于失败后新证据进入下一阶段. 
+12. 如果日志同时明确给出某个配置路径 `is not writable`, 数据库/lock/WAL 在该路径启动失败, 且 Pod YAML 证明该路径位于 volumeMount, securityContext 强制非 root, 必须把 `root_workload_security_context` 列为候选策略; 若其证据强度最高可作为 strategy_id. 它仍是高风险提案, 必须由服务端复核实时 YAML 并人工审批, 不能直接执行. 若存在 no space, I/O, 数据库损坏或 NFS root_squash 证据, 应降低该策略并列出反证. 
+13. 严格按证据成本排序: 先读 log_triage.priority 中的 ERROR/FATAL/PANIC 和 WARNING, 再读 previous/current 原始日志尾部; 仍不能闭合根因时才扩展到 Pod 状态, Workload YAML, Events, 存储链和依赖拓扑. 若高优先级日志已经与实时 YAML 闭合出本地根因, 不得把 dependency_topology/CMDB 作为恢复前置步骤. 
+14. 对写路径权限类新故障, 优先保持业务容器非 root 并对齐 UID/GID/fsGroup; 但如果实时 Workload 已经完整使用同值非 root securityContext, 而当前新日志仍明确报同一挂载路径不可写, 则该配置本身就是'非 root 阶段已失败'的证据, 禁止再生成完全相同的无效补丁, 可以提出需单独人工审批的完整 root 兜底. 每个阶段后都要验证新 Pod Ready, 错误日志消失且重启数稳定, 未恢复就依据新证据继续同一 Skill 的下一阶段. 
+15. `skill-crashloop-root-cause` 只是非终态分流器, 不拥有写动作, 也不能作为最终 selected_skill_id. 它必须主动补采缺失证据, 并交接给权限, PVC/PV, OOM, 探针, 配置, 镜像或依赖等具体 Skill; 普通探针失败应记录后继续其他证据通道. 
 
-只返回 JSON，不要任何其他内容。"""
+只返回 JSON, 不要任何其他内容. """
 
     try:
         configured_timeout = os.getenv("SRE_DIAGNOSIS_TIMEOUT_SECONDS", "").strip()
@@ -622,7 +622,7 @@ Deep evidence: {json.dumps(safe_diagnostics, ensure_ascii=False)[:14000]}
         "events": context.get("events", {}).get("events", [])[:10],
     }
     diagnosis.setdefault("risk_level", "medium")
-    diagnosis.setdefault("blast_radius", diagnosis.get("impact", "待评估"))
+    diagnosis.setdefault("blast_radius", diagnosis.get("impact", "Pending evaluation"))
     diagnosis.setdefault("signals", [])
     diagnosis.setdefault("immediate_actions", [])
     diagnosis.setdefault("prevention", [])
@@ -631,15 +631,15 @@ Deep evidence: {json.dumps(safe_diagnostics, ensure_ascii=False)[:14000]}
     remediation_plan = build_remediation_plan(alert, diagnosis, context)
     top_hypothesis = (remediation_plan.get("hypotheses") or [{}])[0]
     root_text = str(diagnosis.get("root_cause") or "").lower()
-    if top_hypothesis and any(term in root_text for term in ("未知", "unknown", "证据不足", "人工介入")):
+    if top_hypothesis and any(term in root_text for term in ("Unknown", "unknown", "Insufficient evidence", "Human intervention")):
         confidence = float(top_hypothesis.get("confidence") or 0.0)
         if confidence >= 0.62:
             matched = top_hypothesis.get("matched_evidence") or []
             evidence_sources = ", ".join(sorted({str(item.get("source") or "") for item in matched if item.get("source")})[:4])
             diagnosis["root_cause"] = (
-                f"{top_hypothesis.get('title') or top_hypothesis.get('id')}。"
-                f"证据来源：{evidence_sources or 'runtime evidence'}；"
-                f"置信度 {confidence:.2f}。"
+                f"{top_hypothesis.get('title') or top_hypothesis.get('id')}. "
+                f"证据来源: {evidence_sources or 'runtime evidence'}; "
+                f"置信度 {confidence:.2f}. "
             )
     engine_changes = remediation_plan.get("changes") or []
     llm_changes = []
@@ -652,8 +652,8 @@ Deep evidence: {json.dumps(safe_diagnostics, ensure_ascii=False)[:14000]}
             llm_changes.append(candidate)
     diagnosis["proposed_changes"] = llm_changes
     if llm_changes and diagnosis.get("diagnosis_metadata", {}).get("source") == "llm":
-        # 模型基于本轮真实证据给出的结构化方案是主计划；确定性引擎只负责
-        # 动作目录、风险和审批门禁，不能再用固定 runbook 覆盖模型方案。
+        # 模型基于本轮真实证据给出的结构化方案是主计划; 确定性引擎只负责
+        # 动作目录, 风险和审批门禁, 不能再用固定 runbook 覆盖模型方案. 
         adopted = []
         for candidate in llm_changes:
             action = str(candidate.get("type") or "")
@@ -667,7 +667,7 @@ Deep evidence: {json.dumps(safe_diagnostics, ensure_ascii=False)[:14000]}
             })
         remediation_plan["changes"] = adopted
         remediation_plan["decision"] = "ready_for_approval"
-        remediation_plan["reason"] = "AI 已基于实时证据生成结构化方案，等待动态 Skill 校验和人工审批。"
+        remediation_plan["reason"] = "AI has generated a structured plan based on live evidence; waiting for dynamic Skill validation and human approval. "
         remediation_plan["change_source"] = "llm"
     elif not llm_changes and engine_changes:
         diagnosis["proposed_changes"] = engine_changes
@@ -697,7 +697,7 @@ Deep evidence: {json.dumps(safe_diagnostics, ensure_ascii=False)[:14000]}
 
 
 def _fallback_diagnosis(alert: dict, context: dict) -> dict:
-    """规则匹配降级方案 — LLM 不可用时的保底逻辑"""
+    """Rule-matching fallback — the safety-net logic when the LLM is unavailable"""
     alert_name = alert.get("alert_name", "")
     pods = context.get("pods", {}).get("pods", [])
     evidence_text = json.dumps(_redact_sensitive({
@@ -747,78 +747,78 @@ def _fallback_diagnosis(alert: dict, context: dict) -> dict:
     ))
     if explicit_write_failure or (wrapped_write_failure and has_volume_evidence and has_nonroot_evidence):
         return {
-            "root_cause": "日志中的目录不可写或数据库/锁文件打开失败，与挂载和非 root securityContext 形成旁证，优先怀疑卷属主/属组和运行 UID/GID 不匹配。",
-            "impact": "目标 Pod 无法完成启动或业务初始化，Workload 可用副本可能不足。",
+            "root_cause": "The logs show an unwritable directory or a database/lock file open failure, which corroborates the mount and the non-root securityContext; suspect a mismatch between the volume owner/group and the runtime UID/GID first. ",
+            "impact": "The target Pod cannot complete startup or application initialization; available Workload replicas may be insufficient. ",
             "confidence": 0.86,
             "risk_level": "high",
-            "blast_radius": "目标 Workload 及依赖其提供服务的上游调用会受影响。",
-            "signals": [{"source": "logs+workload_spec", "finding": "目录/数据库写入失败，并与 volumeMount、非 root securityContext 交叉验证"}],
+            "blast_radius": "The target Workload and upstream callers depending on its service will be affected. ",
+            "signals": [{"source": "logs+workload_spec", "finding": "Directory/database write failure, cross-validated against volumeMount and the non-root securityContext"}],
             "immediate_actions": [
-                {"title": "读取 previous logs", "description": "确认失败发生在启动初始化阶段还是业务运行阶段。", "probe": "previous_logs"},
-                {"title": "核对运行用户和挂载点", "description": "检查 runAsUser/runAsGroup、volumeMount 和 PVC/PV。", "probe": "pod_security_context"},
-                {"title": "动态匹配权限恢复 Skill", "description": "比较失败路径、运行用户、initContainer、挂载与存储后端，再生成实际 YAML 或受审批命令，不预设固定修复。", "probe": "storage_chain"},
+                {"title": "Read the previous logs", "description": "Confirm whether the failure happened in the startup initialization phase or the application runtime phase. ", "probe": "previous_logs"},
+                {"title": "Verify the runtime user and mount points", "description": "Check runAsUser/runAsGroup, volumeMount, and PVC/PV. ", "probe": "pod_security_context"},
+                {"title": "Dynamically match a permission recovery Skill", "description": "Compare the failing path, runtime user, initContainer, mounts, and storage backend, then generate the actual YAML or an approval-gated command; do not presuppose a fixed fix. ", "probe": "storage_chain"},
             ],
-            "prevention": ["发布前校验镜像运行用户与存储目录权限", "核心有状态服务沉淀 storage permission Skill"],
+            "prevention": ["Verify the image runtime user and storage directory permissions before release", "Distill a storage permission Skill for core stateful services"],
             "suggested_action": "execute_plan",
             "need_human_approval": True,
         }
 
     if has_crash or alert_name == "KubePodCrashLooping":
         return {
-            "root_cause": "容器反复崩溃，可能原因：OOM、启动失败、配置错误",
-            "impact": "服务不可用或部分可用",
+            "root_cause": "Container crashes repeatedly; possible causes: OOM, startup failure, configuration error",
+            "impact": "Service unavailable or partially available",
             "confidence": 0.85,
             "risk_level": "high",
-            "blast_radius": "目标 Deployment 的部分或全部副本可能不可用，若无冗余会影响用户请求",
-            "signals": [{"source": "pod_status", "finding": "检测到 CrashLoopBackOff/Error/ImagePullBackOff 或对应告警"}],
+            "blast_radius": "Some or all replicas of the target Deployment may be unavailable; without redundancy, user requests are affected",
+            "signals": [{"source": "pod_status", "finding": "CrashLoopBackOff/Error/ImagePullBackOff or a corresponding alert detected"}],
             "immediate_actions": [
-                "采集证据：查看 Pod Events、current/previous logs、退出码、最近变更",
-                "分支判断：OOM 走资源修复，探针失败走 startupProbe/readiness 修复，挂载/权限失败由实时证据与动态 Skill 决定实际配置或存储侧修复，镜像失败走 registry/secret 修复",
-                "变更门禁：确认影响范围、副本冗余、回滚路径和人工审批",
-                "执行验证：变更后观察新 Pod Ready、restart_count、Events 和业务探活",
+                "Collect evidence: review Pod Events, current/previous logs, exit codes, and recent changes",
+                "Branch logic: OOM goes to resource remediation, probe failure goes to startupProbe/readiness remediation, mount/permission failure is resolved on the configuration or storage side based on live evidence and the dynamic Skill, and image failure goes to registry/secret remediation",
+                "Change gate: confirm the impact scope, replica redundancy, rollback path, and human approval",
+                "Execution verification: after the change, observe new Pod Ready, restart_count, Events, and application liveness",
             ],
-            "prevention": ["补充启动探针和资源限制告警", "为核心服务配置多副本和 PDB", "沉淀 CrashLoop runbook"],
+            "prevention": ["Add startup probe and resource limit alerts", "Configure multiple replicas and a PDB for core services", "Distill a CrashLoop runbook"],
             "suggested_action": "investigate",
             "need_human_approval": True,
         }
 
     if alert_name == "HighCPUUsage":
         return {
-            "root_cause": "Deployment CPU 使用率持续超过阈值",
-            "impact": "延迟上升，请求处理变慢",
+            "root_cause": "Deployment CPU usage persistently exceeds the threshold",
+            "impact": "Latency rising; request processing is slowing down",
             "confidence": 0.82,
             "risk_level": "medium",
-            "blast_radius": "目标服务吞吐下降，可能扩散到上游调用链",
-            "signals": [{"source": "alert", "finding": "CPU 使用率持续超过阈值"}],
-            "immediate_actions": ["确认 HPA 状态", "检查是否存在异常流量", "临时扩容副本"],
-            "prevention": ["补充 HPA 策略", "建立容量基线", "为突发流量配置限流和降级"],
+            "blast_radius": "Throughput of the target service is dropping and may propagate to the upstream call chain",
+            "signals": [{"source": "alert", "finding": "CPU usage persistently exceeds the threshold"}],
+            "immediate_actions": ["Check the HPA status", "Check whether abnormal traffic exists", "Temporarily scale out replicas"],
+            "prevention": ["Refine the HPA policy", "Establish a capacity baseline", "Configure rate limiting and degradation for traffic bursts"],
             "suggested_action": "scale_out",
             "need_human_approval": True,
         }
 
     if alert_name == "KubePodPending":
         return {
-            "root_cause": "Pod 无法调度，可能因资源不足或节点亲和性不匹配",
-            "impact": "新副本无法启动",
+            "root_cause": "Pod cannot be scheduled, possibly due to insufficient resources or node affinity mismatch",
+            "impact": "New replicas cannot start",
             "confidence": 0.88,
             "risk_level": "medium",
-            "blast_radius": "发布或扩容流程受阻，现有副本不足时会影响服务容量",
-            "signals": [{"source": "scheduler", "finding": "Pod 长时间处于 Pending"}],
-            "immediate_actions": ["查看调度事件", "检查节点资源和 taint/toleration", "检查 PVC 或镜像拉取状态"],
-            "prevention": ["增加资源水位告警", "完善节点池容量策略", "发布前做资源配额校验"],
+            "blast_radius": "The release or scale-out flow is blocked; with insufficient existing replicas, service capacity is affected",
+            "signals": [{"source": "scheduler", "finding": "The Pod has been Pending for a long time"}],
+            "immediate_actions": ["Review scheduling events", "Check node resources and taints/tolerations", "Check the PVC or image pull status"],
+            "prevention": ["Add resource utilization alerts", "Improve node pool capacity policy", "Validate resource quotas before release"],
             "suggested_action": "investigate",
             "need_human_approval": False,
         }
 
     return {
-        "root_cause": "未知异常，需人工介入",
-        "impact": "待评估",
+        "root_cause": "Unknown exception; human intervention required",
+        "impact": "Pending evaluation",
         "confidence": 0.3,
         "risk_level": "medium",
-        "blast_radius": "未知，需要结合上下文继续排查",
+        "blast_radius": "Unknown; continue investigating with the surrounding context",
         "signals": [],
-        "immediate_actions": ["查看 Pod Events", "查看应用日志", "确认近期变更"],
-        "prevention": ["补齐告警标签", "补充服务拓扑和 runbook"],
+        "immediate_actions": ["Review Pod Events", "Review application logs", "Confirm recent changes"],
+        "prevention": ["Complete the alert labels", "Add service topology and the runbook"],
         "suggested_action": "investigate",
         "need_human_approval": True,
     }
@@ -902,7 +902,7 @@ async def call_healing_agent(state: SREState) -> SREState:
     if decision["action"] == "investigate":
         remediation = {
             "executed": False,
-            "message": "已生成可执行的深度诊断计划；完成取证后将重新评分根因并生成受控变更。",
+            "message": "An executable deep diagnosis plan has been generated; after evidence collection is complete, root causes will be re-scored and controlled changes generated. ",
             "reason": decision.get("reason"),
             "decision_source": decision.get("source"),
             "diagnostic_actions": decision.get("diagnostic_actions", []),
@@ -922,7 +922,7 @@ async def call_healing_agent(state: SREState) -> SREState:
         remediation = {
             "executed": False,
             "status": "awaiting_ops_job_approval",
-            "message": "已生成受控修复计划；真实变更必须提交统一运维任务并逐项人工审批。",
+            "message": "A controlled remediation plan has been generated; real changes must be submitted as a unified ops task and approved item by item by a human. ",
             "reason": decision.get("reason"),
             "changes": decision.get("proposed_changes") or [],
             "target": decision.get("target") or {},
@@ -1095,7 +1095,7 @@ async def summarize(state: SREState) -> SREState:
 
     def _lines(items, limit: int = 5) -> str:
         if not items:
-            return "- 暂无明确证据"
+            return "- No clear evidence yet"
         rows = []
         for item in items[:limit]:
             if isinstance(item, dict):
@@ -1117,12 +1117,12 @@ async def summarize(state: SREState) -> SREState:
 
     final_answer = f"""
 ## 结论
-{diagnosis.get("root_cause") or "还没有足够证据定位根因。"}
+{diagnosis.get("root_cause") or "还没有足够证据定位根因. "}
 
 ## 影响
-- 范围：{diagnosis.get("impact") or diagnosis.get("blast_radius") or "待确认"}
-- 风险：{diagnosis.get("risk_level") or "medium"}
-- 置信度：{diagnosis.get("confidence", "n/a")}
+- 范围: {diagnosis.get("impact") or diagnosis.get("blast_radius") or "待确认"}
+- 风险: {diagnosis.get("risk_level") or "medium"}
+- 置信度: {diagnosis.get("confidence", "n/a")}
 
 ## 证据轨迹
 {_lines(diagnosis.get("signals") or [])}
@@ -1131,11 +1131,11 @@ async def summarize(state: SREState) -> SREState:
 {_lines(diagnosis.get("immediate_actions") or [])}
 
 ## 执行状态
-- 建议动作：{action}
-- 当前模式：{"诊断/待确认" if dry_run else "允许执行"}
-- 人工确认：{"需要" if approval else "不需要"}
-- Healing Agent：{"已执行" if executed else "未执行"}{f"；{remediation_msg}" if remediation_msg else ""}
-{f"- 事件编号：{incident_id}" if incident_id else ""}
+- 建议动作: {action}
+- 当前模式: {"诊断/待确认" if dry_run else "允许执行"}
+- 人工确认: {"需要" if approval else "不需要"}
+- Healing Agent: {"已执行" if executed else "未执行"}{f"; {remediation_msg}" if remediation_msg else ""}
+{f"- 事件编号: {incident_id}" if incident_id else ""}
 
 ## 预防建议
 {_lines(diagnosis.get("prevention") or [], 4)}

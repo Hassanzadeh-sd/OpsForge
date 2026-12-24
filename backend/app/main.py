@@ -1,7 +1,7 @@
-"""OpsForge 后端兼容入口。
+"""OpsForge Backend compatibility entrypoint.
 
-生产启动命令继续使用 ``backend.app.main:app``，实际应用装配位于
-``backend.app.application``。这样部署契约不变，同时避免入口文件再次膨胀。
+production startup keeps using  ``backend.app.main:app``, the actual application assembly lives in 
+``backend.app.application``. This keeps the deployment contract unchanged while preventing the entrypoint from growing again.
 """
 
 from __future__ import annotations
@@ -11,6 +11,6 @@ import sys
 from backend.app import application as _application
 
 
-# 将兼容模块直接指向真实应用模块。历史测试或扩展代码中对私有函数的
-# monkeypatch 仍会作用于同一模块对象，迁移期间不会出现“双份全局状态”。
+# point the compatibility module directly at the real application module. Monkeypatches on private functions from historical tests or extension code 
+# monkeypatch still affects the same module object, so there is no 'duplicated global state' during the migration.
 sys.modules[__name__] = _application

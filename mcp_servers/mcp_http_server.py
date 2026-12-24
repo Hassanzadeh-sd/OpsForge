@@ -1,6 +1,6 @@
 """
-MCP HTTP Server — 将 k8s_mcp_server 的 tool 暴露为 HTTP 接口
-本地开发可用，K8s 内作为 sidecar 或独立 pod 运行。
+MCP HTTP Server —  k8s_mcp_server  tool exposed as  HTTP Endpoints
+available in local development, K8s inside it as  sidecar or standalone  pod run.
 """
 import os
 import secrets
@@ -65,7 +65,7 @@ async def call_tool(req: ToolCallRequest, request: Request):
         list_nodes,
         check_access,
         list_pod_metrics,
-        # 新增聚合工具
+        # add aggregation utilities 
         get_cluster_summary,
         list_all_pods,
         list_all_deployments,

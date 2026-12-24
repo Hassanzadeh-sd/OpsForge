@@ -1,4 +1,4 @@
-"""AI 巡检与运维成效记录，默认持久化到运行时 PVC。"""
+"""AI inspection and operational effectiveness records, persisted by default to the runtime PVC. """
 from __future__ import annotations
 
 from dataclasses import dataclass, asdict, field
@@ -250,13 +250,13 @@ def _semantic_symptoms(plan: dict[str, Any]) -> list[str]:
 
 
 _SYMPTOM_LABELS = {
-    "configured_path_not_writable": "应用数据目录不可写",
-    "database_open_failure": "数据库文件无法打开",
-    "permission_denied": "容器文件权限不足",
-    "pvc_pending": "PVC 未绑定可用 PV",
-    "failed_mount": "存储卷挂载失败",
-    "capacity_exhausted": "存储空间或配额耗尽",
-    "crash_loop": "Pod 反复崩溃",
+    "configured_path_not_writable": "The application data directory is not writable",
+    "database_open_failure": "The database file cannot be opened",
+    "permission_denied": "Insufficient container file permissions",
+    "pvc_pending": "PVC not bound to an available PV",
+    "failed_mount": "Storage volume mount failed",
+    "capacity_exhausted": "Storage space or quota exhausted",
+    "crash_loop": "The Pod crashes repeatedly",
 }
 
 
@@ -272,7 +272,7 @@ def _root_cause_text(plan: dict[str, Any], symptoms: list[str]) -> str:
     ).strip()
     if direct:
         return direct[:1200]
-    return "、".join(_SYMPTOM_LABELS[item] for item in symptoms if item in _SYMPTOM_LABELS)
+    return ", ".join(_SYMPTOM_LABELS[item] for item in symptoms if item in _SYMPTOM_LABELS)
 
 
 def _problem_title(plan: dict[str, Any], symptoms: list[str]) -> str:
@@ -280,11 +280,11 @@ def _problem_title(plan: dict[str, Any], symptoms: list[str]) -> str:
     if "database_open_failure" in symptom_set and (
         "permission_denied" in symptom_set or "configured_path_not_writable" in symptom_set
     ):
-        return "数据目录权限不足导致数据库无法打开"
+        return "Insufficient data directory permissions prevent the database from opening"
     if "pvc_pending" in symptom_set:
-        return "PVC 未绑定可用 PV，Pod 无法启动"
+        return "PVC not bound to an available PV; the Pod cannot start"
     if "failed_mount" in symptom_set:
-        return "存储卷挂载失败"
+        return "Storage volume mount failed"
     for symptom in (
         "configured_path_not_writable",
         "database_open_failure",
@@ -412,7 +412,7 @@ def _record_remediation_in_memory(plan: dict[str, Any], result: dict[str, Any], 
         resolution_summary=str(
             verification.get("message")
             or result.get("message")
-            or "恢复判据已通过"
+            or "Recovery criteria passed"
         )[:1200],
     )
     REMEDIATION_OUTCOMES.append(outcome)

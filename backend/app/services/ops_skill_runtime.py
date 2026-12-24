@@ -124,9 +124,9 @@ DIRECT_WRITE_PERMISSION_TERMS = (
     "mkdir:",
     "eacces",
     "eperm",
-    "权限不足",
-    "目录权限",
-    "无法创建目录",
+    "insufficient permissions",
+    "directory permissions",
+    "cannot create directory",
 )
 
 # Frameworks and databases frequently hide EACCES behind a higher-level error.
@@ -366,7 +366,7 @@ def _rank_permission_strategies(
         {
             "strategy_id": "root_workload_security_context",
             "confidence": round(max(0.0, min(root_score, 0.99)), 4),
-            "hypothesis": "当前非 root 身份无法写入已挂载的数据目录，需把 Pod 与故障容器运行身份提升为 UID/GID 0。",
+            "hypothesis": "The current non-root identity cannot write to the mounted data directory; the run identities of the Pod and the faulty container need to be elevated to UID/GID 0. ",
             "supporting_evidence": root_support,
             "contradicting_evidence": root_contradictions,
             "requires_human_approval": True,
@@ -374,7 +374,7 @@ def _rank_permission_strategies(
         {
             "strategy_id": "nonroot_group_ownership",
             "confidence": round(max(0.0, min(nonroot_score, 0.95)), 4),
-            "hypothesis": "卷支持 fsGroup 或目录属组修复，可保持业务容器非 root。",
+            "hypothesis": "The volume supports fsGroup or directory group ownership repair, so the business container can remain non-root. ",
             "supporting_evidence": nonroot_support,
             "contradicting_evidence": (
                 ["application_still_reports_exact_data_path_not_writable"]
@@ -385,7 +385,7 @@ def _rank_permission_strategies(
         {
             "strategy_id": "path_capacity_or_database_integrity",
             "confidence": round(0.90 if capacity_or_corruption else 0.28, 4),
-            "hypothesis": "目录容量、I/O 或数据库损坏导致打开失败，而非容器身份权限。",
+            "hypothesis": "Directory capacity, I/O, or database corruption causes the open failure, rather than container identity permissions. ",
             "supporting_evidence": capacity_or_corruption,
             "contradicting_evidence": (
                 ["configured_path_explicitly_not_writable"]

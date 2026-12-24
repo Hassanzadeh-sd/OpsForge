@@ -1,4 +1,4 @@
-"""SRE Run 与流式回答接口。"""
+"""SRE Run and streaming answer endpoints."""
 
 from ._registry import build_feature_router
 

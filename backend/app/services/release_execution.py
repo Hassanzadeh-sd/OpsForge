@@ -1,8 +1,8 @@
-"""发布治理到运维任务的转换服务。
+"""Conversion service from release governance to ops tasks. 
 
-本模块只负责把已审批发布转换成统一 OpsJob 计划，不直接访问 Kubernetes。
-真实变更仍由运维状态机和 MCP/Rancher 执行层完成，因此发布、AI 巡检和
-SRE Run 共用同一套门禁、进度、取消与恢复验证能力。
+This module only converts approved releases into unified OpsJob plans and does not access Kubernetes directly. 
+Real changes are still executed by the ops state machine and the MCP/Rancher execution layer, so releases, AI inspections, and
+SRE Runs share the same set of gates, progress tracking, cancellation, and recovery verification capabilities. 
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ async def submit_release_job(
     actor: str,
     enqueue_ops_job: EnqueueOpsJob,
 ) -> dict[str, Any]:
-    """将人工批准的发布申请转换成受控运维计划。"""
+    """Convert a human-approved release request into a controlled ops plan. """
     patch = copy.deepcopy(release.get("patch") or {})
     if release.get("image") and not release.get("manifest"):
         patch = {
@@ -117,9 +117,9 @@ async def submit_release_job(
         and not patch
         and not (is_emergency and emergency_action == "restart_component")
     ):
-        raise HTTPException(status_code=422, detail="发布申请缺少 image 或 patch，无法生成 Kubernetes 变更")
+        raise HTTPException(status_code=422, detail="The release request is missing image or patch; a Kubernetes change cannot be generated")
     if is_new_workload and not release.get("manifest"):
-        raise HTTPException(status_code=422, detail="新建发布缺少经过校验的 manifest")
+        raise HTTPException(status_code=422, detail="The new release is missing a validated manifest")
 
     plan = {
         "id": f"release-{release.get('id')}",
@@ -132,32 +132,32 @@ async def submit_release_job(
         "source": source,
         "target": f"{release.get('workload_kind')}/{release.get('workload_name')}",
         "summary": (
-            release.get("emergency_reason") or release.get("change_summary") or "恢复稳定性的紧急修复变更。"
+            release.get("emergency_reason") or release.get("change_summary") or "Emergency fix change to restore stability. "
             if is_emergency else
-            release.get("change_summary") or "通过 SLO 错误预算和变更风险门禁的应用发布。"
+            release.get("change_summary") or "Application release that passed the SLO error budget and change risk gates. "
         ),
         "steps": [
-            {"id": "workload_spec", "title": "读取发布前状态", "description": "记录当前镜像、Workload generation、Pod Ready 和 Events。"},
+            {"id": "workload_spec", "title": "Read the pre-release state", "description": "Record the current image, Workload generation, Pod Ready, and Events. "},
             {
                 "id": "release_gate",
-                "title": "复核 SLO 与紧急通道",
-                "description": "确认该动作只用于恢复稳定性，并保存错误预算豁免与审批证据。" if is_emergency else "执行前重新计算预算，防止审批后稳定性恶化。",
+                "title": "Re-check the SLO and the emergency channel",
+                "description": "Confirm that this action is only for restoring stability, and save the error budget waiver and approval evidence. " if is_emergency else "Recompute the budget before execution to prevent stability from degrading after approval. ",
             },
-            {"id": "dependency_topology", "title": "核对拓扑影响", "description": "保存关键依赖和爆炸半径证据。"},
+            {"id": "dependency_topology", "title": "Verify the topology impact", "description": "Save the critical dependency and blast radius evidence. "},
         ],
         "changes": [release_change],
         "success_criteria": (
-            ["上一稳定 ReplicaSet Ready", "新版本流量已回收", "Workload 可用副本恢复"]
+            ["Previous stable ReplicaSet Ready", "New version traffic has been drained", "Workload available replicas restored"]
             if progressive_command == "abort" else
-            ["新版本成为 stableRS", "全部新 Pod Ready", "错误率和延迟未突破 SLO 门槛"]
+            ["The new version becomes the stableRS", "All new Pods Ready", "Error rate and latency did not breach SLO thresholds"]
             if progressive_command == "promote" else
             [
-                "每个灰度批次 AnalysisRun 成功",
-                "Ready/Available 副本保持收敛",
-                "到达算法批准的最大灰度比例后停在人工晋级点",
+                "AnalysisRun succeeded for every canary batch",
+                "Ready/Available replicas remain converged",
+                "Stop at the manual promotion point after reaching the maximum canary percentage approved by the algorithm",
             ]
             if progressive_release else
-            ["新 Pod Ready", "Workload rollout 完成", "错误率和延迟未突破 SLO 门槛"]
+            ["New Pods Ready", "Workload rollout completed", "Error rate and latency did not breach SLO thresholds"]
         ),
         "requires_confirmation": True,
         "high_risk_confirmed": bool(release.get("approved_by")),
@@ -166,8 +166,8 @@ async def submit_release_job(
         "emergency_audit": release.get("emergency_audit") or {},
         "skill_execution_exempt": bool(progressive_release or progressive_command in {"promote", "abort"}),
         "skill_execution_exempt_reason": (
-            "应用发布由 SLO/错误预算/爆炸半径门禁和 Argo Rollouts AnalysisRun 约束，"
-            "不属于故障修复 Skill 路由。"
+            "应用发布由 SLO/错误预算/爆炸半径门禁和 Argo Rollouts AnalysisRun 约束, "
+            "不属于故障修复 Skill 路由. "
             if progressive_release or progressive_command in {"promote", "abort"} else ""
         ),
         "progressive_delivery": {
@@ -179,8 +179,8 @@ async def submit_release_job(
     }
     if progressive_command == "promote":
         plan["title"] = f"批准全量晋级 {release.get('service')}"
-        plan["summary"] = "灰度指标已通过；重新核对错误预算后，由操作员批准新版本全量晋级。"
+        plan["summary"] = "Canary metrics have passed; after re-checking the error budget, the operator approves full promotion of the new version. "
     elif progressive_command == "abort":
         plan["title"] = f"中止灰度发布 {release.get('service')}"
-        plan["summary"] = "停止新版本扩散并恢复上一稳定 ReplicaSet。"
+        plan["summary"] = "Stop the new version from spreading further and restore the previous stable ReplicaSet. "
     return await enqueue_ops_job(plan, actor, autonomous=False, confirmed=True)

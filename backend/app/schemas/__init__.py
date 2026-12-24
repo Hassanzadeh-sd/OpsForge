@@ -1,5 +1,5 @@
-"""API 请求与响应模型。
+"""API Request and response models.
 
-模型按功能拆分，路由与服务共用同一份契约，禁止在处理函数内部临时解析不受控字典。
+Models are split by function; routers and services share one contract, and ad-hoc parsing of uncontrolled dicts inside handlers is forbidden.
 """
 

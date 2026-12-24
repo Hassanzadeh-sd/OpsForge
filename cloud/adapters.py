@@ -27,14 +27,14 @@ class CloudAdapterSpec:
 
 DEFAULT_ADAPTERS = [
     CloudAdapterSpec("rancher", "private-cloud", "Rancher Multi-Cluster", True, ["kubernetes", "topology", "remediation"], "token", ["local"], "all-clusters", "namespace/workload allowlist + human approval"),
-    CloudAdapterSpec("generic-storage", "csi-storage", "通用 CSI / NFS / Ceph", False, ["storage", "csi", "metrics", "topology"], "secret-ref-or-service-account", [], "storage-pool/cluster", "read-only discovery + explicit PVC/PV change approval"),
-    CloudAdapterSpec("virtualization-platform", "virtualization", "通用虚拟化 / VM 平台", False, ["virtual-machine", "host", "network", "storage", "snapshot", "topology"], "secret-ref-or-service-account", [], "datacenter/cluster/resource-pool", "read-only discovery + typed action + human approval"),
-    CloudAdapterSpec("domestic-hci", "private-cloud", "国产 HCI / 私有云", False, ["hci", "virtualization", "network", "storage", "security", "topology"], "api-token-or-service-account", [], "tenant/resource-pool", "tenant-scoped token + manual approval for infrastructure changes"),
-    CloudAdapterSpec("aliyun", "aliyun", "阿里云全栈资源", False, ["ack", "ecs", "rds", "polardb", "oceanbase", "slb", "nas", "oss", "arms", "sls", "cms", "rocketmq"], "ram-role-or-secret-ref", [], "account/resource-group/region", "RAM least privilege + read-only discovery + approved change window"),
-    CloudAdapterSpec("huawei-cloud", "huawei-cloud", "华为云", False, ["cce", "ecs", "rds", "gaussdb", "dcs", "elb", "obs", "cloud-eye", "lts"], "agency-or-secret-ref", [], "account/project/region", "IAM least privilege + approved change window"),
-    CloudAdapterSpec("tencent-cloud", "tencent-cloud", "腾讯云", False, ["tke", "cvm", "cdb", "tdsql", "clb", "cfs", "cos", "cls", "monitor"], "cam-role-or-secret-ref", [], "account/project/region", "CAM least privilege + approved change window"),
-    CloudAdapterSpec("domestic-database", "database", "国产数据库", False, ["oceanbase", "gaussdb", "tidb", "dameng", "kingbase", "gbase"], "external-secret", [], "instance/cluster", "read-only evidence + DBA approval for mutation"),
-    CloudAdapterSpec("openstack", "private-cloud", "OpenStack / 国产虚拟化", False, ["compute", "network", "storage", "kubernetes"], "service-account", [], "tenant/project", "tenant-scoped account + approval"),
+    CloudAdapterSpec("generic-storage", "csi-storage", "Generic CSI / NFS / Ceph", False, ["storage", "csi", "metrics", "topology"], "secret-ref-or-service-account", [], "storage-pool/cluster", "read-only discovery + explicit PVC/PV change approval"),
+    CloudAdapterSpec("virtualization-platform", "virtualization", "Generic Virtualization / VM Platform", False, ["virtual-machine", "host", "network", "storage", "snapshot", "topology"], "secret-ref-or-service-account", [], "datacenter/cluster/resource-pool", "read-only discovery + typed action + human approval"),
+    CloudAdapterSpec("domestic-hci", "private-cloud", "Domestic HCI / Private Cloud", False, ["hci", "virtualization", "network", "storage", "security", "topology"], "api-token-or-service-account", [], "tenant/resource-pool", "tenant-scoped token + manual approval for infrastructure changes"),
+    CloudAdapterSpec("aliyun", "aliyun", "Alibaba Cloud Full-Stack Resources", False, ["ack", "ecs", "rds", "polardb", "oceanbase", "slb", "nas", "oss", "arms", "sls", "cms", "rocketmq"], "ram-role-or-secret-ref", [], "account/resource-group/region", "RAM least privilege + read-only discovery + approved change window"),
+    CloudAdapterSpec("huawei-cloud", "huawei-cloud", "Huawei Cloud", False, ["cce", "ecs", "rds", "gaussdb", "dcs", "elb", "obs", "cloud-eye", "lts"], "agency-or-secret-ref", [], "account/project/region", "IAM least privilege + approved change window"),
+    CloudAdapterSpec("tencent-cloud", "tencent-cloud", "Tencent Cloud", False, ["tke", "cvm", "cdb", "tdsql", "clb", "cfs", "cos", "cls", "monitor"], "cam-role-or-secret-ref", [], "account/project/region", "CAM least privilege + approved change window"),
+    CloudAdapterSpec("domestic-database", "database", "Domestic Databases", False, ["oceanbase", "gaussdb", "tidb", "dameng", "kingbase", "gbase"], "external-secret", [], "instance/cluster", "read-only evidence + DBA approval for mutation"),
+    CloudAdapterSpec("openstack", "private-cloud", "OpenStack / Domestic Virtualization", False, ["compute", "network", "storage", "kubernetes"], "service-account", [], "tenant/project", "tenant-scoped account + approval"),
 ]
 
 

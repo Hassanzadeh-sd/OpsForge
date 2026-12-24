@@ -120,7 +120,7 @@ def new_ops_harness(
         "completion": {
             "status": "pending",
             "recovered": False,
-            "reason": "尚未完成恢复验证。",
+            "reason": "尚未完成恢复验证. ",
         },
         "budgets": {
             "max_strategy_attempts": max(1, int(plan.get("max_attempts") or 12)),
@@ -312,7 +312,7 @@ def evaluate_completion(result: dict) -> dict:
         return {
             "status": "recovered",
             "recovered": True,
-            "reason": str(verification.get("message") or "恢复判据已通过。"),
+            "reason": str(verification.get("message") or "恢复判据已通过. "),
             "criteria": copy.deepcopy(criteria),
             "evaluated_at": _now(),
         }
@@ -326,7 +326,7 @@ def evaluate_completion(result: dict) -> dict:
         "reason": str(
             verification.get("message")
             or result.get("message")
-            or "尚未取得可验证的恢复证据。"
+            or "尚未取得可验证的恢复证据. "
         ),
         "evaluated_at": _now(),
     }

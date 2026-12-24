@@ -2,10 +2,10 @@
 
 VIRTUAL_MACHINE_DOMAIN_SPEC = {
     "id": "virtual_machine",
-    "name": "虚拟机 / 主机",
+    "name": "Virtual Machine / Host",
     "short_name": "VM",
-    "description": "云主机、虚拟机、裸机的系统、进程、服务、磁盘、网络和基线风险。",
-    "target_label": "主机 / 虚拟机",
+    "description": "System, process, service, disk, network and baseline risks of cloud hosts, virtual machines and bare metal.",
+    "target_label": "Host / Virtual Machine",
     "adapter_directory": "backend/app/adapters/virtual_machine",
     "skill_namespace": "virtual_machine.*",
     "required_evidence": [

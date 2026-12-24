@@ -1,1 +1,1 @@
-"""领域层：集中保存稳定的业务模型、算法和安全策略。"""
+"""Domain layer: stable business models, algorithms and safety policies."""

@@ -97,38 +97,38 @@ def _plugin_detail(plugin_id: str) -> dict:
     conditions: list[str] = []
     if provides:
         conditions.append(
-            f"当运行时请求服务 {', '.join(provides)}，且 scope 与 {scope} 匹配时，进入 Provider 候选。"
+            f"当运行时请求服务 {', '.join(provides)}, 且 scope 与 {scope} 匹配时, 进入 Provider 候选. "
         )
-        conditions.append("同一服务存在多个 Provider 时，先匹配最近作用域，再选择 priority 更高的插件。")
+        conditions.append("When multiple Providers exist for the same service, match the nearest scope first, then choose the plugin with the higher priority. ")
     if events:
         conditions.extend(
-            f"事件 {event} 发布时，以 {event_modes.get(event) or '运行时声明模式'} 调用。"
+            f"事件 {event} 发布时, 以 {event_modes.get(event) or '运行时声明模式'} 调用. "
             for event in events
         )
     if not conditions:
-        conditions.append("插件仅参与生命周期或组合配置，不会被业务路径主动调用。")
+        conditions.append("Plugins only participate in lifecycle or composition configuration and are never actively called by business paths. ")
     if requires:
-        conditions.append(f"仅当依赖服务 {', '.join(requires)} 全部满足版本约束后才会激活。")
+        conditions.append(f"仅当依赖服务 {', '.join(requires)} 全部满足版本约束后才会激活. ")
 
     requested = [str(item) for item in plugin.get("requested_permissions") or plugin.get("permissions") or []]
     granted = [str(item) for item in plugin.get("granted_permissions") or requested]
     denied = [str(item) for item in plugin.get("denied_permissions") or []]
     if runtime_type == "builtin":
         boundary = [
-            "内置受信插件运行在控制面，但任何生产变更仍必须经过 typed action、爆炸半径、人工审批、写后回读和恢复验证。",
-            "模型输出不能直接成为执行结果，也不能自行宣布恢复成功。",
+            "Built-in trusted plugins run in the control plane, but any production change must still pass through a typed action, blast radius evaluation, human approval, read-after-write, and recovery verification. ",
+            "Model output cannot directly become an execution result, nor can it declare recovery success on its own. ",
         ]
     elif runtime_type == "remote":
         boundary = [
-            "远程插件运行在独立进程；控制面只允许调用 manifest 中标记为 read_only 的操作。",
-            "网络目标必须命中允许列表或集群内 Service；响应大小、超时和敏感字段均受限制。",
-            "外置插件不能获得 kubernetes:mutate、ops:execute 或 secrets:read。",
+            "Remote plugins run in a separate process; the control plane only allows calling operations marked read_only in the manifest. ",
+            "Network targets must hit the allowlist or an in-cluster Service; response size, timeout, and sensitive fields are all limited. ",
+            "External plugins cannot obtain kubernetes:mutate, ops:execute, or secrets:read. ",
         ]
     else:
         boundary = [
-            "声明式插件不在 API 进程内执行任意代码，只注册服务合同、事件订阅和 UI 元数据。",
-            "外置插件只能提出运维动作；真实写操作由受控执行器在人工审批后完成。",
-            "明文 Token、密码、API Key 和私钥在安装前会被拒绝。",
+            "Declarative plugins do not execute arbitrary code in the API process; they only register service contracts, event subscriptions, and UI metadata. ",
+            "External plugins can only propose ops actions; real write operations are performed by the controlled executor after human approval. ",
+            "Plaintext tokens, passwords, API keys, and private keys are rejected before installation. ",
         ]
 
     recent_events = HARNESS_EVENT_STORE.events_for_plugin(plugin_id, limit=30)
@@ -251,21 +251,21 @@ def build_router() -> APIRouter:
     @router.post("/api/harness/plugins/generate")
     async def generate_plugin(body: PluginGenerateRequest, request: Request):
         """Use the configured compatible model to author a safe declarative plugin."""
-        prompt = f"""你是 OpsForge 插件架构师。根据团队需求生成一个可安装的 HarnessPlugin。
+        prompt = f"""你是 OpsForge 插件架构师. 根据团队需求生成一个可安装的 HarnessPlugin. 
 
-强制要求：
-- 只返回 JSON 对象：{{"manifest":"完整 YAML 字符串","explanation":"中文说明"}}。
-- apiVersion 必须是 opsforge.io/v1alpha1，kind 必须是 HarnessPlugin。
-- metadata.name 使用小写团队命名，例如 team.database-provider；版本使用 SemVer。
-- spec 必须声明 scope、priority、provides、requires、events、permissions、runtime、config、ui。
-- spec 必须声明 category（shared 或 domain）、domains 和 agents；公共能力使用 domains:[common]、agents:[all]，领域插件使用对应资源域。
-- 外置插件只能 inventory:read、evidence:read、events:publish、ops:propose、service:provide、ui:contribute；不得申请 secrets:read、subprocess:execute、kubernetes:mutate、ops:execute。
-- runtime.type 使用 declarative。凭据只能在 config 中使用 credential_ref，不得出现明文 Token、密码、API Key、URL 凭据。
-- config.agent_loop 写明 mode={body.orchestration_mode if body.include_agent_loop else 'disabled'}、max_steps=12、delegates=[evidence,planner,verifier]；这只是声明式编排，真实写操作仍由 OpsForge 人工审批执行器完成。
-- provides/requires 使用带 name/version 或 constraint 的对象；事件使用 name/mode 对象。
+强制要求: 
+- 只返回 JSON 对象: {{"manifest":"完整 YAML 字符串","explanation":"中文说明"}}. 
+- apiVersion 必须是 opsforge.io/v1alpha1, kind 必须是 HarnessPlugin. 
+- metadata.name 使用小写团队命名, 例如 team.database-provider; 版本使用 SemVer. 
+- spec 必须声明 scope, priority, provides, requires, events, permissions, runtime, config, ui. 
+- spec 必须声明 category (shared 或 domain), domains 和 agents; 公共能力使用 domains:[common], agents:[all], 领域插件使用对应资源域. 
+- 外置插件只能 inventory:read, evidence:read, events:publish, ops:propose, service:provide, ui:contribute; 不得申请 secrets:read, subprocess:execute, kubernetes:mutate, ops:execute. 
+- runtime.type 使用 declarative. 凭据只能在 config 中使用 credential_ref, 不得出现明文 Token, 密码, API Key, URL 凭据. 
+- config.agent_loop 写明 mode={body.orchestration_mode if body.include_agent_loop else 'disabled'}, max_steps=12, delegates=[evidence,planner,verifier]; 这只是声明式编排, 真实写操作仍由 OpsForge 人工审批执行器完成. 
+- provides/requires 使用带 name/version 或 constraint 的对象; 事件使用 name/mode 对象. 
 
-领域：{body.domain}
-团队需求：
+领域: {body.domain}
+团队需求: 
 {body.goal}
 """
         session_id = "plugin-authoring"

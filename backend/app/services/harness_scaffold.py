@@ -30,20 +30,20 @@ def build_plugin_project(manifest_source: str, package: dict[str, Any]) -> tuple
         "README.md": _block(f"""
             # {plugin_id}
 
-            OpsForge `{domain}` 领域插件项目。它提供事实、证据、恢复验证和 Skill，
-            不直接持有生产变更权限。
+            OpsForge `{domain}` 领域插件项目. 它提供事实, 证据, 恢复验证和 Skill, 
+            不直接持有生产变更权限. 
 
             ## 本地开发
 
-            1. 在 `provider/app.py` 中实现 `discover`、`collect_evidence`、`verify`。
-            2. 在 `skills/{skill_id}/SKILL.md` 中写清触发证据、动作提案、回滚和恢复判据。
-            3. 运行 `python -m pytest tests`。
-            4. 构建并推送 `{image}`，再应用 `deploy/deployment.yaml`。
-            5. 将 `manifest.yaml` 的 runtime 改为远程 Provider Service 地址，在 OpsForge
-               “平台能力 → 插件中心”校验并安装。
+            1. 在 `provider/app.py` 中实现 `discover`, `collect_evidence`, `verify`. 
+            2. 在 `skills/{skill_id}/SKILL.md` 中写清触发证据, 动作提案, 回滚和恢复判据. 
+            3. 运行 `python -m pytest tests`. 
+            4. 构建并推送 `{image}`, 再应用 `deploy/deployment.yaml`. 
+            5. 将 `manifest.yaml` 的 runtime 改为远程 Provider Service 地址, 在 OpsForge
+               '平台能力 → 插件中心'校验并安装. 
 
-            真实变更必须由插件返回 typed proposal，进入 OpsForge 的策略、爆炸半径、
-            人工逐项审批、领域执行器、同目标回读和恢复验证链路。
+            真实变更必须由插件返回 typed proposal, 进入 OpsForge 的策略, 爆炸半径, 
+            人工逐项审批, 领域执行器, 同目标回读和恢复验证链路. 
         """),
         "provider/app.py": _block(f''' 
             """Isolated read-only Provider for {plugin_id}."""
@@ -206,14 +206,14 @@ def build_plugin_project(manifest_source: str, package: dict[str, Any]) -> tuple
                 assert result["implemented"] is False
         """),
         "docs/SECURITY_BOUNDARY.md": _block("""
-            # 安全边界
+            # Security Boundary
 
-            - Provider 默认无生产写权限、无宿主机 Shell、无 Kubernetes mutation authority。
-            - 凭据仅通过工作负载身份或 Secret 引用注入，不进入 Manifest、模型上下文、事件和日志。
-            - 插件只能提供库存、证据、验证和 typed proposal。
-            - 任何真实变更都必须经过 OpsForge 策略与爆炸半径评估、人工审批、受控执行器、
-              同目标写后回读、恢复验证和不可篡改审计。
-            - 验证 API 返回、模型结论或旧实例健康都不能单独证明恢复。
+            - Providers by default have no production write permissions, no host Shell, and no Kubernetes mutation authority. 
+            - Credentials are injected only via workload identity or Secret references; they never enter manifests, model context, events, or logs. 
+            - Plugins may only provide inventory, evidence, verification, and typed proposals. 
+            - Any real change must go through OpsForge policy and blast radius evaluation, human approval, the controlled executor, 
+              read-after-write on the same target, recovery verification, and tamper-proof audit. 
+            - A verification API response, a model conclusion, or old instance health cannot alone prove recovery. 
         """),
         "pyproject.toml": _block("""
             [tool.pytest.ini_options]

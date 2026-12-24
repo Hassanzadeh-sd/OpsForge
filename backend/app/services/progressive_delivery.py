@@ -112,9 +112,9 @@ def derive_canary_policy(release: dict[str, Any], replicas: int) -> dict[str, An
         "manual_full_promotion": True,
         "unsupported": unsupported,
         "blocked_reason": (
-            f"当前 {replicas} 个副本的最小可执行灰度为 {replica_floor}%，"
-            f"超过算法批准的最大爆炸半径 {requested_max}%。"
-            f"请先将副本扩到至少 {required_replicas}，或接入 Istio/NGINX 流量路由后再发布。"
+            f"当前 {replicas} 个副本的最小可执行灰度为 {replica_floor}%, "
+            f"超过算法批准的最大爆炸半径 {requested_max}%. "
+            f"请先将副本扩到至少 {required_replicas}, 或接入 Istio/NGINX 流量路由后再发布. "
             if unsupported else ""
         ),
     }
@@ -176,9 +176,9 @@ def build_rollout(
     namespace = str(metadata.get("namespace") or release.get("namespace") or "default")
     selector = spec.get("selector") if isinstance(spec.get("selector"), dict) else {}
     if not selector:
-        raise ValueError("Deployment spec.selector 为空，无法创建安全的 Argo Rollout")
+        raise ValueError("Deployment spec.selector is empty; a safe Argo Rollout cannot be created")
     if policy.get("unsupported"):
-        raise ValueError(str(policy.get("blocked_reason") or "当前副本数无法满足灰度爆炸半径"))
+        raise ValueError(str(policy.get("blocked_reason") or "The current replica count cannot satisfy the canary blast radius"))
 
     template_name = analysis_template_name(str(release.get("id") or ""))
     steps: list[dict[str, Any]] = []
@@ -295,8 +295,8 @@ def progressive_status(
             "recovered": recovered if recovered else None,
             "progressive_phase": "rolled_back" if recovered else "aborting",
             "message": (
-                "Argo Rollouts 已中止新版本并恢复上一稳定 ReplicaSet。"
-                if recovered else "正在中止灰度并恢复上一稳定 ReplicaSet。"
+                "Argo Rollouts has aborted the new version and restored the previous stable ReplicaSet. "
+                if recovered else "Aborting the canary and restoring the previous stable ReplicaSet. "
             ),
         }
     if aborted:
@@ -308,9 +308,9 @@ def progressive_status(
             "progressive_phase": "rolled_back" if rollback_completed else "aborting",
             "release_succeeded": False,
             "message": (
-                "灰度指标未通过；Argo Rollouts 已自动恢复上一 stableRS，Ready/Available 副本已收敛。"
+                "Canary metrics did not pass; Argo Rollouts has automatically restored the previous stableRS, and Ready/Available replicas have converged. "
                 if rollback_completed else
-                "灰度指标未通过；Argo Rollouts 已停止扩散，正在恢复上一 stableRS。"
+                "Canary metrics did not pass; Argo Rollouts has stopped the rollout and is restoring the previous stableRS. "
             ),
         }
     if degraded:
@@ -325,7 +325,7 @@ def progressive_status(
                 "reason": status.get("message") or phase,
             }],
             "message": (
-                "灰度指标或 Workload 健康检查未通过，Argo Rollouts 已停止扩大影响面。"
+                "Canary metrics or Workload health checks did not pass; Argo Rollouts has stopped expanding the impact surface. "
             ),
         }
     if command == "promote":
@@ -342,8 +342,8 @@ def progressive_status(
             "recovered": completed if completed else None,
             "progressive_phase": "fully_promoted" if completed else "promoting",
             "message": (
-                "新版本已全量晋级，稳定 ReplicaSet、Ready/Available 副本和期望副本全部收敛。"
-                if completed else "已批准全量晋级，Argo Rollouts 正在收敛新稳定版本。"
+                "The new version has been fully promoted; the stable ReplicaSet, Ready/Available replicas, and desired replicas have all converged. "
+                if completed else "Full promotion has been approved; Argo Rollouts is converging on the new stable version. "
             ),
         }
 
@@ -366,11 +366,11 @@ def progressive_status(
                 "category": "progressive_delivery",
                 "reason": (
                     status.get("message")
-                    or "AnalysisRun 证据不足或结果不确定，灰度已在当前批次暂停"
+                    or "AnalysisRun evidence is insufficient or the result is inconclusive; the canary has been paused at the current batch"
                 ),
             }],
             "message": (
-                "SRE 指标证据不足或 AnalysisRun 结果不确定；灰度已停止扩大，等待人工中止或补齐指标。"
+                "SRE metric evidence is insufficient or the AnalysisRun result is inconclusive; canary expansion has stopped, waiting for a manual abort or for the missing metrics. "
             ),
         }
     return {
@@ -380,7 +380,7 @@ def progressive_status(
         "progressive_phase": "canary_validated" if canary_validated else "canary_running",
         "canary_validated": canary_validated,
         "message": (
-            "算法批准范围内的灰度批次与 SRE 指标门禁全部通过；已停在人工全量晋级点。"
-            if canary_validated else "Argo Rollouts 正在按批扩大灰度，并在每一批执行 SRE 指标门禁。"
+            "All canary batches within the algorithm-approved range and the SRE metric gates passed; it has stopped at the manual full-promotion point. "
+            if canary_validated else "Argo Rollouts is expanding the canary batch by batch and runs the SRE metric gate on each batch. "
         ),
     }

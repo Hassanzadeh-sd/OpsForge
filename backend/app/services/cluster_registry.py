@@ -68,7 +68,7 @@ class ClusterRegistry:
                 Fernet(configured)
                 return configured
             except ValueError as exc:
-                raise RuntimeError("CLUSTER_CREDENTIAL_ENCRYPTION_KEY 必须是 Fernet key") from exc
+                raise RuntimeError("CLUSTER_CREDENTIAL_ENCRYPTION_KEY must be a Fernet key") from exc
         key_path = self.path.with_suffix(self.path.suffix + ".key")
         if key_path.exists():
             return key_path.read_bytes().strip()
@@ -126,7 +126,7 @@ class ClusterRegistry:
             "verify_ssl": bool(verify_ssl),
         }
         if not payload["base_url"] or not payload["bearer_token"]:
-            raise ValueError("Rancher URL 和 Bearer Token 不能为空")
+            raise ValueError("Rancher URL and Bearer Token must not be empty")
         encrypted = self._fernet.encrypt(
             json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         )
@@ -171,7 +171,7 @@ class ClusterRegistry:
                 self._fernet.decrypt(row["encrypted_payload"]).decode("utf-8")
             )
         except (InvalidToken, UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise RuntimeError("Rancher 凭据无法解密；请检查持久化加密密钥") from exc
+            raise RuntimeError("Rancher credentials could not be decrypted; check the persistence encryption key") from exc
         return {
             "base_url": str(payload.get("base_url") or ""),
             "bearer_token": str(payload.get("bearer_token") or ""),
@@ -209,18 +209,18 @@ class ClusterRegistry:
         try:
             payload = yaml.safe_load(content) or {}
         except yaml.YAMLError as exc:
-            raise ValueError(f"kubeconfig YAML 无效：{exc}") from exc
+            raise ValueError(f"kubeconfig YAML 无效: {exc}") from exc
         contexts = {str(item.get("name")): item for item in payload.get("contexts") or [] if item.get("name")}
         context_name = selected_context or str(payload.get("current-context") or "")
         if not context_name or context_name not in contexts:
-            raise ValueError("请选择 kubeconfig 中有效的 context")
+            raise ValueError("Please select a valid context in the kubeconfig")
         cluster_name = str((contexts[context_name].get("context") or {}).get("cluster") or "")
         clusters = {str(item.get("name")): item.get("cluster") or {} for item in payload.get("clusters") or []}
         server = str((clusters.get(cluster_name) or {}).get("server") or "")
         if not server.startswith(("https://", "http://")):
-            raise ValueError("kubeconfig 缺少有效 Kubernetes API server")
-        # KubeConfigLoader 会执行 user.exec 认证插件。Web 上传阶段绝不能把一份
-        # 配置文件变成绕过审批的服务端命令执行入口，因此这里只接受内嵌凭据。
+            raise ValueError("The kubeconfig lacks a valid Kubernetes API server")
+        # KubeConfigLoader 会执行 user.exec 认证插件. Web 上传阶段绝不能把一份
+        # 配置文件变成绕过审批的服务端命令执行入口, 因此这里只接受内嵌凭据. 
         users: dict[str, dict[str, Any]] = {}
         for item in payload.get("users") or []:
             if not item.get("name"):
@@ -235,22 +235,22 @@ class ClusterRegistry:
         token = str(bearer_token or "").strip()
         if token:
             if user_name not in users:
-                raise ValueError("所选 context 没有关联有效 user，无法注入动态 Token")
+                raise ValueError("The selected context has no associated valid user; a dynamic token cannot be injected")
             # Dynamic enterprise tokens are pasted separately.  Replace, rather
             # than execute, an exec/auth-provider stanza so uploaded YAML can
             # never trigger a local command on the server.
             selected_user.clear()
             selected_user["token"] = token
         elif selected_user.get("exec") or selected_user.get("auth-provider"):
-            raise ValueError("Web kubeconfig 不允许 exec/auth-provider 动态认证；请使用内嵌 Token/证书，或通过 Rancher 纳管")
+            raise ValueError("Web kubeconfig does not allow exec/auth-provider dynamic authentication; use an embedded token/certificate, or onboard via Rancher")
         forbidden_file_fields = {
             "client-certificate", "client-key", "tokenFile", "passwordFile",
         }
         if forbidden_file_fields & set(selected_user):
-            raise ValueError("Web kubeconfig 不允许引用服务端本地凭据文件；请改用内嵌 Token/证书")
+            raise ValueError("Web kubeconfig must not reference server-local credential files; use an embedded token/certificate instead")
         selected_cluster = clusters.get(cluster_name) or {}
         if selected_cluster.get("certificate-authority"):
-            raise ValueError("Web kubeconfig 不允许引用服务端 CA 文件；请使用 certificate-authority-data")
+            raise ValueError("Web kubeconfig must not reference server-side CA files; use certificate-authority-data")
         return payload, context_name, server
 
     def contexts(self, content: str) -> list[dict[str, Any]]:
@@ -310,7 +310,7 @@ class ClusterRegistry:
         try:
             payload = yaml.safe_load(self._fernet.decrypt(row["encrypted_kubeconfig"]).decode())
         except InvalidToken as exc:
-            raise RuntimeError("集群凭据无法解密；请检查加密密钥") from exc
+            raise RuntimeError("Cluster credentials could not be decrypted; check the encryption key") from exc
         return self._configuration_from_payload(payload, row["context_name"])
 
     @staticmethod
@@ -388,7 +388,7 @@ class ClusterRegistry:
         """Atomically verify and replace the token in an existing kubeconfig."""
         token = str(bearer_token or "").strip()
         if not token:
-            raise ValueError("Bearer Token 不能为空")
+            raise ValueError("Bearer Token must not be empty")
         with closing(self._connect()) as db:
             row = db.execute(
                 "SELECT name,context_name,encrypted_kubeconfig FROM managed_clusters WHERE id=?",
@@ -399,7 +399,7 @@ class ClusterRegistry:
         try:
             content = self._fernet.decrypt(row["encrypted_kubeconfig"]).decode()
         except InvalidToken as exc:
-            raise RuntimeError("集群凭据无法解密；请检查加密密钥") from exc
+            raise RuntimeError("Cluster credentials could not be decrypted; check the encryption key") from exc
         return self.save_verified(
             content=content,
             name=str(row["name"]),
@@ -515,10 +515,10 @@ class ClusterRegistry:
             never_started = state_name == "waiting" and restart_counts.get(name, 0) == 0
             if never_started:
                 current_error = (
-                    "Kubernetes 日志暂不可用：容器尚未启动"
-                    f"（state=waiting, reason={reason or 'Waiting'}"
-                    f"{', message=' + message[:600] if message else ''}）。"
-                    "应先使用 Pod 状态与 Events 诊断。"
+                    "Kubernetes 日志暂不可用: 容器尚未启动"
+                    f" (state=waiting, reason={reason or 'Waiting'}"
+                    f"{', message=' + message[:600] if message else ''}). "
+                    "应先使用 Pod 状态与 Events 诊断. "
                 )
             else:
                 try:
@@ -762,7 +762,7 @@ class ClusterRegistry:
         name = str(metadata.get("name") or "")
         namespace = str(metadata.get("namespace") or "")
         if not api_version or not kind or not name:
-            raise ValueError("manifest 必须包含 apiVersion、kind 和 metadata.name")
+            raise ValueError("The manifest must include apiVersion, kind, and metadata.name")
         resource = DynamicClient(self.api_client(cluster_id)).resources.get(api_version=api_version, kind=kind)
         kwargs = {"name": name, "body": manifest, "content_type": "application/merge-patch+json"}
         if resource.namespaced:

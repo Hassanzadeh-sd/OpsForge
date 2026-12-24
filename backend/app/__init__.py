@@ -1,1 +1,1 @@
-"""OpsForge 后端应用包。"""
+"""OpsForge Backend application package."""

@@ -1,4 +1,4 @@
-"""拓扑、巡检、告警与受控运维接口的数据模型。"""
+"""Data models for the topology, inspection, alert and controlled operations endpoints."""
 
 from pydantic import BaseModel, Field, SecretStr
 
@@ -44,7 +44,7 @@ class TopologyImpactRequest(BaseModel):
 
 
 class ExternalTrafficFlowRequest(BaseModel):
-    """外部/跨集群数据流查询条件。"""
+    """External/Cross-cluster data flow query filters."""
 
     cluster: str = "all"
     cluster_id: str = ""
@@ -90,7 +90,7 @@ class OpsStepApprovalRequest(BaseModel):
 
 
 class OpsSkillScriptPolicy(BaseModel):
-    """Skill 的可审批脚本策略。"""
+    """Skill 's approvable script policy."""
 
     enabled: bool = False
     script_id: str = ""
@@ -101,7 +101,7 @@ class OpsSkillScriptPolicy(BaseModel):
 
 
 class OpsSkillDefinition(BaseModel):
-    """运维人员确认后发布的可匹配、可执行 Skill。"""
+    """matchable, executable  Skill. """
 
     id: str = ""
     name: str
@@ -130,7 +130,7 @@ class OpsSkillDefinition(BaseModel):
 
 
 class OpsSkillMatchRequest(BaseModel):
-    """用于单独测试 AI/规则是否能把问题匹配到正确 Skill。"""
+    """used to test  AI/whether the rules match the problem to the right  Skill. """
 
     question: str = ""
     alert: dict = Field(default_factory=dict)
@@ -150,14 +150,14 @@ class InspectionRequest(BaseModel):
 
 
 class InspectionPreviewRequest(BaseModel):
-    """基于最近一次巡检 finding 重新采集实时证据并生成预演。"""
+    """based on the most recent inspection  finding Re-collect live evidence and generate a dry run."""
 
     finding_id: str
     model_profile_id: str = ""
 
 
 class InfrastructureScanRequest(BaseModel):
-    """数据库、虚拟机、中间件等非 K8s 基础设施巡检请求。"""
+    """databases, VMs, middleware and other non- K8s Infrastructure inspection request."""
 
     resource_type: str = "all"
     resource_id: str = ""
@@ -167,7 +167,7 @@ class InfrastructureScanRequest(BaseModel):
 
 
 class InfrastructureInventorySyncRequest(BaseModel):
-    """外部 CMDB/云适配器推送标准化库存；请求体不得包含任何凭据。"""
+    """External CMDB/Cloud adapters push normalized inventory; request bodies must not contain credentials."""
 
     provider: str = Field(default="external", min_length=1, max_length=96)
     source: str = Field(default="api", min_length=1, max_length=128)
@@ -176,7 +176,7 @@ class InfrastructureInventorySyncRequest(BaseModel):
 
 
 class InfrastructureDiscoveryRequest(BaseModel):
-    """调用服务端白名单中的只读发现适配器。"""
+    """Call the server-side allowlisted read-only discovery adapters."""
 
     adapter_id: str = Field(min_length=1, max_length=96)
     resource_types: list[str] = Field(default_factory=list, max_length=16)

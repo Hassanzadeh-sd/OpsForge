@@ -15,7 +15,7 @@ from mcp.server.fastmcp import FastMCP
 mcp = FastMCP("k8s-mcp-server")
 
 # ----------------------------------------------------------------------
-# 通用 Kubernetes API 访问工具（使用 urllib，已通过认证验证）
+# 通用 Kubernetes API 访问工具 (使用 urllib, 已通过认证验证)
 # ----------------------------------------------------------------------
 _TOKEN_FILE = "/var/run/secrets/kubernetes.io/serviceaccount/token"
 _CA_FILE    = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
@@ -42,10 +42,10 @@ def _decode_kubeconfig_blob(value: str | None) -> bytes | None:
 
 
 def _load_kubeconfig_access() -> tuple[str, str, ssl.SSLContext]:
-    """加载本地 kubeconfig，用于演示机/开发机直接运行 MCP。
+    """Loads the local kubeconfig for running MCP directly on demo/development machines. 
 
-    生产容器内优先使用 ServiceAccount。只有不存在集群内 token 时，才会进入
-    kubeconfig 兼容模式，避免影响正式 K8s 部署。
+    Inside production containers, prefer the ServiceAccount. The kubeconfig compatibility mode is entered
+    only when no in-cluster token exists, so the official K8s deployment is not affected. 
     """
     import yaml
 
@@ -123,7 +123,7 @@ def _auth_headers() -> dict:
     return {"Authorization": f"Bearer {_TOKEN}"} if _TOKEN else {}
 
 def _k8s_get(path: str) -> dict:
-    """发送 GET 请求并返回 JSON 解析结果"""
+    """Sends a GET request and returns the parsed JSON result"""
     req = Request(
         _k8s_url(path),
         headers=_auth_headers()
@@ -132,7 +132,7 @@ def _k8s_get(path: str) -> dict:
         return json.loads(resp.read().decode())
 
 def _k8s_patch(path: str, body: dict) -> dict:
-    """发送 PATCH 请求（JSON）并返回 JSON"""
+    """Sends a PATCH request (JSON) and returns JSON"""
     data = json.dumps(body).encode()
     req = Request(
         _k8s_url(path),
@@ -147,7 +147,7 @@ def _k8s_patch(path: str, body: dict) -> dict:
         return json.loads(resp.read().decode())
 
 def _k8s_post(path: str, body: dict) -> dict:
-    """发送 POST 请求并返回 JSON 解析结果"""
+    """Sends a POST request and returns the parsed JSON result"""
     data = json.dumps(body).encode()
     req = Request(
         _k8s_url(path),
@@ -420,17 +420,17 @@ def _dependency_hints_from_pod_spec(spec: dict, metadata: dict) -> list[dict]:
             text_parts.extend([env.get("name", ""), str(env.get("value", ""))])
     text = " ".join(text_parts).lower()
     patterns = [
-        ("redis", "Redis/缓存", "data"),
-        ("mysql", "MySQL/数据库", "data"),
-        ("postgres", "PostgreSQL/数据库", "data"),
-        ("mongodb", "MongoDB/数据库", "data"),
-        ("kafka", "Kafka/消息队列", "data"),
-        ("rabbitmq", "RabbitMQ/消息队列", "data"),
-        ("nacos", "Nacos/配置中心", "infrastructure"),
-        ("consul", "Consul/服务发现", "infrastructure"),
-        ("csi-storage", "Generic 存储/云服务", "storage"),
-        ("obs", "对象存储 OBS", "storage"),
-        ("s3", "对象存储 S3", "storage"),
+        ("redis", "Redis/cache", "data"),
+        ("mysql", "MySQL/database", "data"),
+        ("postgres", "PostgreSQL/database", "data"),
+        ("mongodb", "MongoDB/database", "data"),
+        ("kafka", "Kafka/message queue", "data"),
+        ("rabbitmq", "RabbitMQ/message queue", "data"),
+        ("nacos", "Nacos/configuration center", "infrastructure"),
+        ("consul", "Consul/service discovery", "infrastructure"),
+        ("csi-storage", "Generic storage/cloud service", "storage"),
+        ("obs", "Object storage OBS", "storage"),
+        ("s3", "Object storage S3", "storage"),
     ]
     for keyword, label, dep_type in patterns:
         if keyword in text:
@@ -477,36 +477,36 @@ def classify_pod(pod: dict) -> dict:
     if phase in {"Succeeded", "Completed"} and is_job_like:
         return {
             "class": "batch",
-            "label": "批处理已完成",
+            "label": "Batch processing completed",
             "confidence": 0.94,
-            "reason": "Job/CronJob 一次性 Pod 已成功完成，不计入服务可用性风险",
+            "reason": "The Job/CronJob one-off Pod completed successfully; it does not count against service availability risk",
         }
     if namespace in INFRA_NAMESPACES or any(k in text for k in INFRA_KEYWORDS):
         return {
             "class": "infrastructure",
-            "label": "基础服务",
+            "label": "Infrastructure service",
             "confidence": 0.9,
-            "reason": "系统命名空间或基础设施组件特征",
+            "reason": "Characteristics of system namespaces or infrastructure components",
         }
     if any(k in text for k in DATA_KEYWORDS):
         return {
             "class": "data",
-            "label": "数据服务",
+            "label": "Data service",
             "confidence": 0.86,
-            "reason": "数据库/消息队列/缓存等有状态组件特征",
+            "reason": "Characteristics of stateful components such as databases, message queues, and caches",
         }
     if is_job_like:
         return {
             "class": "batch",
-            "label": "批处理",
+            "label": "Batch processing",
             "confidence": 0.8,
-            "reason": "Job/CronJob/worker/batch 特征",
+            "reason": "Job/CronJob/worker/batch characteristics",
         }
     return {
         "class": "application",
-        "label": "应用服务",
+        "label": "Application service",
         "confidence": 0.72,
-        "reason": "默认业务应用工作负载",
+        "reason": "Default business application workload",
     }
 
 
@@ -514,28 +514,28 @@ def _impact_for_workload(total: int, ready: int, category: str, completed: int =
     unavailable = max(total - ready, 0)
     if category == "batch" and completed > 0 and failed == 0 and completed >= total:
         level = "completed"
-        summary = "一次性任务已成功完成，不视为服务不可用风险"
+        summary = "One-off task completed successfully; not treated as a service availability risk"
     elif category == "batch" and failed > 0:
         level = "medium"
-        summary = f"批任务存在 {failed}/{total} 个失败 Pod，需要查看 Job 日志和事件"
+        summary = f"批任务存在 {failed}/{total} 个失败 Pod, 需要查看 Job 日志和事件"
     elif category == "batch":
         level = "low" if ready or completed else "medium"
-        summary = "批处理任务正在运行或等待调度，不按在线服务单副本风险放大"
+        summary = "The batch task is running or waiting to be scheduled; the single-replica risk amplification for online services does not apply"
     elif total <= 0:
         level = "unknown"
-        summary = "未发现副本"
+        summary = "No replicas found"
     elif total == 1:
         level = "critical" if ready == 0 else "high"
-        summary = "单副本，单 Pod 故障会直接影响该工作负载"
+        summary = "Single replica; a single Pod failure directly affects this workload"
     elif ready == 0:
         level = "critical"
-        summary = "所有副本不可用"
+        summary = "All replicas unavailable"
     elif unavailable > 0:
         level = "medium"
-        summary = f"{unavailable}/{total} 副本不可用，容量和可用性下降"
+        summary = f"{unavailable}/{total} 副本不可用, 容量和可用性下降"
     else:
         level = "low"
-        summary = "副本全部 Ready"
+        summary = "All replicas Ready"
     if category in {"infrastructure", "data"} and level in {"medium", "high"}:
         level = "critical" if category == "infrastructure" else "high"
     return {
@@ -562,14 +562,14 @@ def _storage_dependency_for_claim(pvc: dict, pv_index: dict) -> dict:
     pv_spec = pv.get("spec", {})
     csi = pv_spec.get("csi") or {}
     provisioner = csi.get("driver") or pv_spec.get("storageClassName") or spec.get("storageClassName") or "unknown"
-    label = "持久化存储"
+    label = "Persistent storage"
     text = " ".join([name, pv_name, provisioner, spec.get("storageClassName") or ""]).lower()
     if "csi-storage" in text or "everest" in text or "csi-disk" in text or "csi-nas" in text:
-        label = "Generic 存储"
+        label = "Generic storage"
     elif "nfs" in text:
-        label = "NFS 存储"
+        label = "NFS storage"
     elif "ceph" in text or "rbd" in text:
-        label = "Ceph 存储"
+        label = "Ceph storage"
     return {
         "kind": "Storage",
         "type": "storage",
@@ -608,7 +608,7 @@ def _ingress_dependencies(ingresses: list[dict]) -> list[dict]:
                 "type": "ingress",
                 "name": meta.get("name", ""),
                 "service": svc,
-                "label": "Ingress 入口",
+                "label": "Ingress entry point",
                 "hosts": hosts,
                 "class": spec.get("ingressClassName") or (meta.get("annotations") or {}).get("kubernetes.io/ingress.class"),
                 "source": "ingress",
@@ -642,7 +642,7 @@ def _istio_dependencies(namespace: str) -> list[dict]:
                 "type": "mesh",
                 "name": meta.get("name", ""),
                 "service": svc,
-                "label": "Istio 流量治理",
+                "label": "Istio traffic governance",
                 "hosts": spec.get("hosts", []),
                 "gateways": spec.get("gateways", []) or gateway_names,
                 "source": "istio",
@@ -721,7 +721,7 @@ def get_pod_logs(
         if container:
             query["container"] = container
         path = f"/api/v1/namespaces/{quote(namespace, safe='')}/pods/{quote(pod_name, safe='')}/log?{urlencode(query)}"
-        # 日志接口返回纯文本，直接读取
+        # 日志接口返回纯文本, 直接读取
         req = Request(
             _k8s_url(path),
             headers={"Authorization": f"Bearer {_TOKEN}"}
@@ -1803,7 +1803,7 @@ def list_pod_metrics(namespace: str = "default") -> dict:
 
 @mcp.tool()
 def get_cluster_summary() -> dict:
-    """获取集群摘要：命名空间数、Pod数、Deployment数、节点数、高重启Pod"""
+    """Get the cluster summary: namespace count, Pod count, Deployment count, node count, high-restart Pods"""
     try:
         # 获取所有命名空间
         ns_data = _k8s_get("/api/v1/namespaces")
@@ -1887,7 +1887,7 @@ def get_cluster_summary() -> dict:
 
 @mcp.tool()
 def list_all_pods() -> dict:
-    """列出所有命名空间的 Pod，按命名空间分组"""
+    """List Pods in all namespaces, grouped by namespace"""
     try:
         ns_data = _k8s_get("/api/v1/namespaces")
         namespaces = [ns["metadata"]["name"] for ns in ns_data.get("items", [])]
@@ -1911,7 +1911,7 @@ def list_all_pods() -> dict:
 
 @mcp.tool()
 def list_all_deployments() -> dict:
-    """列出所有命名空间的 Deployment，按命名空间分组"""
+    """List Deployments in all namespaces, grouped by namespace"""
     try:
         ns_data = _k8s_get("/api/v1/namespaces")
         namespaces = [ns["metadata"]["name"] for ns in ns_data.get("items", [])]
@@ -1941,7 +1941,7 @@ def list_all_deployments() -> dict:
 
 @mcp.tool()
 def list_namespaces() -> dict:
-    """列出所有命名空间"""
+    """List all namespaces"""
     try:
         data = _k8s_get("/api/v1/namespaces")
         namespaces = [
@@ -2100,7 +2100,7 @@ def get_resilience_topology(namespace: str = "all") -> dict:
                             "kind": "DependencyHint",
                             "type": hint.get("type", "external"),
                             "name": hint.get("name", ""),
-                            "label": hint.get("label", "依赖线索"),
+                            "label": hint.get("label", "Dependency clues"),
                             "source": hint.get("source", "pod_spec_hint"),
                             "confidence": hint.get("confidence", 0.5),
                         })
@@ -2147,7 +2147,7 @@ def get_external_traffic_candidates(namespace: str = "all") -> dict:
     """
     try:
         ns = str(namespace or "all")
-        if ns.lower() in {"", "all", "*", "所有", "所有namespace"}:
+        if ns.lower() in {"", "all", "*", "All", "all namespaces"}:
             pods = _safe_k8s_get("/api/v1/pods").get("items", [])
             services = _safe_k8s_get("/api/v1/services").get("items", [])
             endpoints = _safe_k8s_get("/api/v1/endpoints").get("items", [])

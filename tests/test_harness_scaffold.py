@@ -53,7 +53,7 @@ class HarnessScaffoldTests(unittest.TestCase):
             self.assertIn("read_only", provider)
             self.assertNotIn("subprocess", provider)
             security = archive.read(root + "docs/SECURITY_BOUNDARY.md").decode("utf-8")
-            self.assertIn("人工审批", security)
+            self.assertIn("human approval", security)
 
 
 if __name__ == "__main__":

@@ -215,7 +215,7 @@ class ClusterRegistryTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as directory:
             registry = ClusterRegistry(Path(directory) / "clusters.db")
-            with self.assertRaisesRegex(ValueError, "不允许 exec"):
+            with self.assertRaisesRegex(ValueError, "does not allow exec"):
                 registry.save(content=unsafe, name="unsafe")
 
     def test_dynamic_token_replaces_exec_without_executing_it(self):
