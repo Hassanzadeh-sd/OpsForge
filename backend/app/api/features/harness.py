@@ -97,18 +97,18 @@ def _plugin_detail(plugin_id: str) -> dict:
     conditions: list[str] = []
     if provides:
         conditions.append(
-            f"当运行时请求服务 {', '.join(provides)}, 且 scope 与 {scope} 匹配时, 进入 Provider 候选. "
+            f"When the runtime requests services {', '.join(provides)}, and scope  {scope} matches, it goes into Provider candidates. "
         )
         conditions.append("When multiple Providers exist for the same service, match the nearest scope first, then choose the plugin with the higher priority. ")
     if events:
         conditions.extend(
-            f"事件 {event} 发布时, 以 {event_modes.get(event) or '运行时声明模式'} 调用. "
+            f"When event {event} is published,, call it with {event_modes.get(event) or 'runtime-declared mode'} . "
             for event in events
         )
     if not conditions:
         conditions.append("Plugins only participate in lifecycle or composition configuration and are never actively called by business paths. ")
     if requires:
-        conditions.append(f"仅当依赖服务 {', '.join(requires)} 全部满足版本约束后才会激活. ")
+        conditions.append(f"Activation happens only when all dependent services {', '.join(requires)} satisfy the version constraints. ")
 
     requested = [str(item) for item in plugin.get("requested_permissions") or plugin.get("permissions") or []]
     granted = [str(item) for item in plugin.get("granted_permissions") or requested]
@@ -251,21 +251,21 @@ def build_router() -> APIRouter:
     @router.post("/api/harness/plugins/generate")
     async def generate_plugin(body: PluginGenerateRequest, request: Request):
         """Use the configured compatible model to author a safe declarative plugin."""
-        prompt = f"""你是 OpsForge 插件架构师. 根据团队需求生成一个可安装的 HarnessPlugin. 
+        prompt = f"""You are the OpsForge plugin architect. From the team requirements, generate an installable HarnessPlugin. 
 
-强制要求: 
-- 只返回 JSON 对象: {{"manifest":"完整 YAML 字符串","explanation":"中文说明"}}. 
-- apiVersion 必须是 opsforge.io/v1alpha1, kind 必须是 HarnessPlugin. 
-- metadata.name 使用小写团队命名, 例如 team.database-provider; 版本使用 SemVer. 
-- spec 必须声明 scope, priority, provides, requires, events, permissions, runtime, config, ui. 
-- spec 必须声明 category (shared 或 domain), domains 和 agents; 公共能力使用 domains:[common], agents:[all], 领域插件使用对应资源域. 
-- 外置插件只能 inventory:read, evidence:read, events:publish, ops:propose, service:provide, ui:contribute; 不得申请 secrets:read, subprocess:execute, kubernetes:mutate, ops:execute. 
-- runtime.type 使用 declarative. 凭据只能在 config 中使用 credential_ref, 不得出现明文 Token, 密码, API Key, URL 凭据. 
-- config.agent_loop 写明 mode={body.orchestration_mode if body.include_agent_loop else 'disabled'}, max_steps=12, delegates=[evidence,planner,verifier]; 这只是声明式编排, 真实写操作仍由 OpsForge 人工审批执行器完成. 
-- provides/requires 使用带 name/version 或 constraint 的对象; 事件使用 name/mode 对象. 
+Mandatory requirements: 
+- Return only JSON objects: {{"manifest":"full YAML string","explanation":"Chinese explanation"}}. 
+- apiVersion must be opsforge.io/v1alpha1, kind must be HarnessPlugin. 
+- metadata.name uses lowercase team naming, For example team.database-provider; versions use SemVer. 
+- spec must declare scope, priority, provides, requires, events, permissions, runtime, config, ui. 
+- spec must declare category (shared or domain), domains and agents; common capabilities use domains:[common], agents:[all], domain plugins use the corresponding resource domain. 
+- External plugins may only inventory:read, evidence:read, events:publish, ops:propose, service:provide, ui:contribute; and must not request secrets:read, subprocess:execute, kubernetes:mutate, ops:execute. 
+- runtime.type  declarative. Credentials may only be used in config as credential_ref, and plaintext Token, password, API Key, URL credentials are forbidden. 
+- config.agent_loop must state mode={body.orchestration_mode if body.include_agent_loop else 'disabled'}, max_steps=12, delegates=[evidence,planner,verifier]; this is only declarative orchestration, real write operations are still completed by the OpsForge human-approval executor. 
+- provides/requires use name/version or constraint objects; events use name/mode objects. 
 
-领域: {body.domain}
-团队需求: 
+Domain: {body.domain}
+Team requirements: 
 {body.goal}
 """
         session_id = "plugin-authoring"

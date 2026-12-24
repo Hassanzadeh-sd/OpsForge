@@ -88,7 +88,7 @@ def _extract_open_document(data: bytes, extension: str) -> str:
                 if archive.getinfo(name).file_size <= 12 * 1024 * 1024:
                     parts.extend(_xml_text(archive.read(name), include_values=include_values))
     except (zipfile.BadZipFile, KeyError) as exc:
-        raise HTTPException(status_code=422, detail=f"Office 文档结构无效: {type(exc).__name__}") from exc
+        raise HTTPException(status_code=422, detail=f"Office document structure is invalid: {type(exc).__name__}") from exc
     return "\n".join(parts)
 
 
@@ -113,7 +113,7 @@ def _extract_pdf(data: bytes) -> str:
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=422, detail=f"PDF 文本抽取失败: {type(exc).__name__}: {str(exc)[:120]}") from exc
+        raise HTTPException(status_code=422, detail=f"PDF text extraction failed: {type(exc).__name__}: {str(exc)[:120]}") from exc
 
 
 def extract_knowledge_file(data: bytes, filename: str) -> tuple[str, str]:
@@ -121,7 +121,7 @@ def extract_knowledge_file(data: bytes, filename: str) -> tuple[str, str]:
     extension = Path(filename).suffix.lower()
     if extension not in KNOWLEDGE_FILE_EXTENSIONS:
         supported = ", ".join(sorted(KNOWLEDGE_FILE_EXTENSIONS))
-        raise HTTPException(status_code=415, detail=f"不支持 {extension or '无扩展名'} 文件; 支持: {supported}")
+        raise HTTPException(status_code=415, detail=f"Unsupported {extension or 'no extension'} file; supported: {supported}")
     if extension == ".pdf":
         content = _extract_pdf(data)
     elif extension in {".docx", ".pptx", ".xlsx", ".odt"}:

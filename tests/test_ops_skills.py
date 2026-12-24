@@ -746,7 +746,7 @@ class OpsSkillCatalogTests(unittest.TestCase):
             self.assertEqual(row["succeeded"], 1)
             self.assertEqual(row["rolled_back"], 1)
             self.assertEqual(row["success_rate"], 1.0)
-            self.assertIn("executed 才计为 Skill 调用", reloaded.usage_stats()["definition"])
+            self.assertIn("only executed counts", reloaded.usage_stats()["definition"])
 
     def test_skill_match_exposes_required_weighted_score_breakdown(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -786,7 +786,7 @@ class OpsSkillCatalogTests(unittest.TestCase):
                 result["selection_algorithm"]["id"],
                 "contextual_bayesian_utility_v4",
             )
-            self.assertIn("Beta 后验成功率", result["policy"])
+            self.assertIn("Beta posterior success rates", result["policy"])
             self.assertEqual(match["selection_algorithm"], "contextual_bayesian_utility_v4")
 
     def test_root_cause_hypotheses_drive_skill_ranking_without_keyword_runbook(self):
@@ -1690,7 +1690,7 @@ class OpsSkillApiTests(unittest.IsolatedAsyncioTestCase):
                 progress=progress,
             )
         self.assertEqual(result["status"], "planned")
-        self.assertNotIn("证据仍不足", result["message"])
+        self.assertNotIn("evidence is still insufficient", result["message"])
         replacement = result["alternative_plans"][0]
         self.assertEqual(replacement["permission_recovery_stage"], "root")
         root_spec = replacement["changes"][0]["patch"]["spec"]["template"]["spec"]
@@ -1912,7 +1912,7 @@ class OpsSkillApiTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(HTTPException) as context:
                 await server.upsert_ops_skill(definition, request)
         self.assertEqual(context.exception.status_code, 422)
-        self.assertIn("企业批准目录", str(context.exception.detail))
+        self.assertIn("enterprise-approved directory", str(context.exception.detail))
 
     async def test_high_risk_plan_requires_explicit_second_confirmation(self):
         plan = {

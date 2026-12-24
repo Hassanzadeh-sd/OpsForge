@@ -517,7 +517,7 @@ def _impact_for_workload(total: int, ready: int, category: str, completed: int =
         summary = "One-off task completed successfully; not treated as a service availability risk"
     elif category == "batch" and failed > 0:
         level = "medium"
-        summary = f"批任务存在 {failed}/{total} 个失败 Pod, 需要查看 Job 日志和事件"
+        summary = f"The batch job has {failed}/{total} failed Pod, check the Job logs and events"
     elif category == "batch":
         level = "low" if ready or completed else "medium"
         summary = "The batch task is running or waiting to be scheduled; the single-replica risk amplification for online services does not apply"
@@ -532,7 +532,7 @@ def _impact_for_workload(total: int, ready: int, category: str, completed: int =
         summary = "All replicas unavailable"
     elif unavailable > 0:
         level = "medium"
-        summary = f"{unavailable}/{total} 副本不可用, 容量和可用性下降"
+        summary = f"{unavailable}/{total} replicas unavailable,, capacity and availability are reduced"
     else:
         level = "low"
         summary = "All replicas Ready"

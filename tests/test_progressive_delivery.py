@@ -69,7 +69,7 @@ class ProgressivePolicyTests(unittest.TestCase):
         self.assertTrue(policy["unsupported"])
         self.assertEqual(policy["replica_weight_floor"], 34)
         self.assertEqual(policy["required_replicas_for_envelope"], 10)
-        self.assertIn("超过算法批准", policy["blocked_reason"])
+        self.assertIn("exceeds the algorithm-approved", policy["blocked_reason"])
 
     def test_policy_uses_only_weights_inside_approved_envelope(self):
         policy = derive_canary_policy(release_payload(), 20)

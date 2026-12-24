@@ -30,20 +30,20 @@ def build_plugin_project(manifest_source: str, package: dict[str, Any]) -> tuple
         "README.md": _block(f"""
             # {plugin_id}
 
-            OpsForge `{domain}` 领域插件项目. 它提供事实, 证据, 恢复验证和 Skill, 
-            不直接持有生产变更权限. 
+            OpsForge `{domain}` domain plugin project. It provides facts, evidence, recovery verification and Skill, 
+            and does not directly hold production change permissions. 
 
-            ## 本地开发
+            ## Local Development
 
-            1. 在 `provider/app.py` 中实现 `discover`, `collect_evidence`, `verify`. 
-            2. 在 `skills/{skill_id}/SKILL.md` 中写清触发证据, 动作提案, 回滚和恢复判据. 
-            3. 运行 `python -m pytest tests`. 
-            4. 构建并推送 `{image}`, 再应用 `deploy/deployment.yaml`. 
-            5. 将 `manifest.yaml` 的 runtime 改为远程 Provider Service 地址, 在 OpsForge
-               '平台能力 → 插件中心'校验并安装. 
+            1. In `provider/app.py` implement `discover`, `collect_evidence`, `verify`. 
+            2. In `skills/{skill_id}/SKILL.md` clearly document the trigger evidence, action proposals, rollback, and recovery criteria. 
+            3. Run `python -m pytest tests`. 
+            4. Build and push `{image}`, then apply `deploy/deployment.yaml`. 
+            5. Change `manifest.yaml`  runtime to the remote Provider Service address, In OpsForge
+               'Platform Capabilities → Plugin Hub' to validate and install it. 
 
-            真实变更必须由插件返回 typed proposal, 进入 OpsForge 的策略, 爆炸半径, 
-            人工逐项审批, 领域执行器, 同目标回读和恢复验证链路. 
+            Real changes must be returned by plugins as a typed proposal, it goes into OpsForge policy, blast radius, 
+            per-item human approval, domain executors, same-target read-back, and recovery verification chain. 
         """),
         "provider/app.py": _block(f''' 
             """Isolated read-only Provider for {plugin_id}."""

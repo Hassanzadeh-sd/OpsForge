@@ -460,54 +460,54 @@ async def diagnose(state: SREState) -> SREState:
         "node": (context.get("diagnostics") or {}).get("node", {}),
     })
     operator_skills = _redact_sensitive(state.get("operator_skills") or [])
-    prompt = f"""你是一个资深 AIOps / SRE 诊断专家. 请分析以下 Kubernetes 告警和集群上下文, 给出可执行, 简洁, 能让初级运维照着完成的生产诊断结论. 
+    prompt = f"""You are a senior AIOps / SRE diagnosis expert. Analyze the following Kubernetes alert and cluster context, and give an actionable, concise, production diagnosis conclusion that a junior operator can follow to completion. 
 
-## 告警信息
+## Alert Information
 {safe_alert}
 
-## 集群上下文
+## Cluster Context
 Pods: {json.dumps(safe_pods, ensure_ascii=False)}
 Events: {json.dumps(safe_events, ensure_ascii=False)}
 Deep evidence: {json.dumps(safe_diagnostics, ensure_ascii=False)[:14000]}
 
-## 按需加载的运维 Skills
-以下内容来自匹配到的标准 Agent Skill. 把它作为专家 Runbook 使用, 但不得绕过真实证据, 动作白名单, RBAC 或人工确认: 
+## On-Demand Ops Skills
+The following content comes from the matched standard Agent Skill. Use it as an expert Runbook , but do not bypass real evidence, the action allowlist, RBAC or human approval: 
 {json.dumps(operator_skills, ensure_ascii=False)[:12000]}
 
-## 任务
-请以 JSON 格式返回诊断结果, 包含以下字段: 
-- root_cause: 根因分析 (中文)
-- root_cause_candidates: 候选根因数组, 每项包含 id, hypothesis, confidence, supporting_evidence, contradicting_evidence, required_next_evidence. 必须同时考虑至少 2 个可解释当前症状的候选, 除非 Kubernetes 状态已经给出唯一确定原因
-- skill_routing: 包含 primary_skill_id, secondary_skill_ids, skill_dependencies, strategy_id, strategy_confidence, rationale. 只能引用'按需加载的运维 Skills'中已有 id; 通常只选一个主 Skill. 仅当根因跨两个不同领域且后一个依赖前一个结果时才给 secondary_skill_ids, 并为每条依赖给出 {{from_skill_id,to_skill_id,reason,gate_evidence}}; 缺少依赖原因或启动证据时 secondary_skill_ids 必须为空. strategy_id 必须是证据推导出的具体恢复策略, 而不是 Skill 名称
-- impact: 影响范围
-- confidence: 置信度 (0-1)
-- risk_level: 风险等级 (low/medium/high/critical)
-- blast_radius: 影响面 (namespace/service/workload/user-facing 维度)
-- signals: 关键证据数组, 每项包含 source 和 finding
-- immediate_actions: 本次故障专属的专家步骤对象数组, 每项包含 title, description, probe, expected_evidence, decision_rule, on_match, on_miss. probe 只能从 current_logs/previous_logs/events/workload_spec/pod_metrics/node_conditions/service_endpoints/dns/network_policy/dependency_topology/storage_chain/csi_status/pod_security_context/image_pull_secrets/registry_connectivity/scheduler_constraints/quota/pvc_binding/hpa/recent_changes/pdb_state/certificate_chain/webhook_status/config_ref_exists/cluster_inventory/control_plane_health/workload_inventory/gpu_health/node_system_metrics/node_system_logs/collector_status/telemetry_pipeline/data_freshness/query_schema/sample_records/query_error/query_validation/entity_inventory/topology_model/ebpf_flows/trace_relationships 中选择
-- prevention: 后续预防建议数组
-- suggested_action: 建议操作, 只能是 execute_plan/investigate; 不要再使用 observe 作为运维结论
-- proposed_changes: 候选动作数组, 每项包含 type, 目标字段, reason, rollback 和必要参数. type 可从 create_workload/patch_workload/restart/scale_out/recreate_pod/patch_hpa/expand_pvc/create_pvc/create_pv/patch_workload_volume/patch_workload_runtime_security/cordon_node/evict_pod/uncordon_node/rollback_workload/patch_service/patch_service_account/create_configmap/patch_pdb/apply_manifest/patch_resource/delete_resource/run_shell/exec_pod/exec_node 中选择. 声明式动作要给 manifest 或 api_version/kind/name/namespace/patch; Shell 动作要给 command, timeout_seconds, Pod/节点动作还要给 pod_name/container_name 或 node_name. 任何动作都必须有直接证据并等待人工审批, 不得猜测目标, 路径, Secret 值或配置内容. 
-- need_human_approval: 是否需要人工审批 (true/false)
+## Task
+Return the diagnosis result in JSON format, with the following fields: 
+- root_cause: root cause analysis (Chinese)
+- root_cause_candidates: array of candidate root causes, each containing id, hypothesis, confidence, supporting_evidence, contradicting_evidence, required_next_evidence. At least 2 candidates that can explain the current symptoms must be considered, unless the Kubernetes state already indicates one definite cause
+- skill_routing: containing primary_skill_id, secondary_skill_ids, skill_dependencies, strategy_id, strategy_confidence, rationale. Only ids already present in 'On-Demand Ops Skills' may be referenced; choose the primary id; typically only one Skill. Provide secondary_skill_ids only when the root cause spans two different domains and the latter depends on the former's result. In that case list secondary_skill_ids, and give {{from_skill_id,to_skill_id,reason,gate_evidence}}; when a dependency reason or gate evidence is missing, secondary_skill_ids must be empty. strategy_id must be a concrete recovery strategy derived from evidence, rather than the Skill name
+- impact: impact scope
+- confidence: confidence (0-1)
+- risk_level: risk level (low/medium/high/critical)
+- blast_radius: impact surface (namespace/service/workload/user-facing dimensions)
+- signals: array of key evidence items, each containing source and finding
+- immediate_actions: array of expert step objects specific to this incident, each containing title, description, probe, expected_evidence, decision_rule, on_match, on_miss. probe can only be chosen from current_logs/previous_logs/events/workload_spec/pod_metrics/node_conditions/service_endpoints/dns/network_policy/dependency_topology/storage_chain/csi_status/pod_security_context/image_pull_secrets/registry_connectivity/scheduler_constraints/quota/pvc_binding/hpa/recent_changes/pdb_state/certificate_chain/webhook_status/config_ref_exists/cluster_inventory/control_plane_health/workload_inventory/gpu_health/node_system_metrics/node_system_logs/collector_status/telemetry_pipeline/data_freshness/query_schema/sample_records/query_error/query_validation/entity_inventory/topology_model/ebpf_flows/trace_relationships 
+- prevention: array of follow-up prevention recommendations
+- suggested_action: the recommended action, restricted to execute_plan/investigate; do not use observe as the ops conclusion
+- proposed_changes: array of candidate actions, each containing type, target field, reason, rollback and required parameters. type can be chosen from create_workload/patch_workload/restart/scale_out/recreate_pod/patch_hpa/expand_pvc/create_pvc/create_pv/patch_workload_volume/patch_workload_runtime_security/cordon_node/evict_pod/uncordon_node/rollback_workload/patch_service/patch_service_account/create_configmap/patch_pdb/apply_manifest/patch_resource/delete_resource/run_shell/exec_pod/exec_node . Declarative actions must provide a manifest manifest or api_version/kind/name/namespace/patch; Shell actions must provide command, timeout_seconds, Pod/node actions must also provide pod_name/container_name or node_name. Every action must have direct evidence and wait for human approval, must not guess targets, paths, Secret values or configuration content. 
+- need_human_approval: whether human approval is required (true/false)
 
-决策原则: 
-1. 不要把 CrashLoop 默认等同于 restart. 优先根据证据选择 OOM 资源修复, 探针修复, 配置/存储权限修复, 镜像凭据修复或调度修复. 
-2. ImagePullBackOff 在没有明确默认 imagePullSecret 时不要建议重启; 应该输出检查 tag, registry, secret, 节点网络的步骤. 
-3. 只有匹配到的 Skill 明确允许 run_shell/exec_pod/exec_node 时才能生成命令; 命令必须完整展示目标, 风险, 回滚和超时, 并进入逐步人工审批. 优先使用 Kubernetes API/YAML, 不要把 kubectl 字符串伪装成声明式动作. 
-4. 如果用户问题与 Kubernetes/SRE 无关, root_cause 写'非运维问题', suggested_action=investigate, immediate_actions 给出正常回答要点, 不要生成变更. 
-5. immediate_actions 必须根据当前对象的真实证据动态生成, 不得照抄固定流程. 每一步写清'查什么, 为何查, 什么结果支持/排除哪个根因, 下一步怎么走'; 覆盖范围确认, 并行取证, 至少两个根因分支, 变更门禁, 最小变更, SLI/SLO 恢复验证和失败后的不同策略, 通常为 6-10 项. 
-6. 必须区分症状与根因. 没有 previous logs, Events 或真实配置证据时, 不得把 restart 当作默认修复. 
-7. 对复杂问题应覆盖 rollout 回归, PDB 死锁, Service selector/Endpoint, Quota/LimitRange, DNS/CNI, CSI/PVC, 证书/Webhook, 节点压力和依赖故障等分支. 
-8. 命中运维 Skill 时, 遵循其中的证据顺序和恢复判据; Skill 与实时证据冲突时以实时证据为准. 
-9. 如果日志不存在, Pod 已删除或 container 尚未产生日志, 先用 Events/状态/Workload 模板判断是否有 PVC, 镜像, ConfigMap, 配额或调度阻断; 没有模板级阻断时, 可以提出 recreate_pod 作为诊断性重建, 重建后必须重新采集 current/previous logs. 
-10. 不得只做字面关键词匹配. 先把应用/框架包装后的错误还原成底层资源操作, 再与 Pod YAML 交叉验证. 例如 `unable/can't open database file` 可能是父目录不存在, volumeMount/subPath 错误, 只读根文件系统, 容器 UID/GID 无写权限, 磁盘满或数据库文件损坏; 只有日志路径, volumeMount, securityContext, PVC/PV/Events 中至少一类旁证支持时, 才提高'写路径权限'置信度并匹配卷权限 Skill. lock/WAL/PID/temp file 创建失败使用同一推理方法. 
-11. 对每个候选根因列出支持证据和反证. 不要因为 Skill 名称, 用户描述或单个相似词强行命中; 先输出候选根因, 再选择主 Skill. 主 Skill 的某一阶段验证失败不等于整个 Skill 失败, 可连续 Skill 应基于失败后新证据进入下一阶段. 
-12. 如果日志同时明确给出某个配置路径 `is not writable`, 数据库/lock/WAL 在该路径启动失败, 且 Pod YAML 证明该路径位于 volumeMount, securityContext 强制非 root, 必须把 `root_workload_security_context` 列为候选策略; 若其证据强度最高可作为 strategy_id. 它仍是高风险提案, 必须由服务端复核实时 YAML 并人工审批, 不能直接执行. 若存在 no space, I/O, 数据库损坏或 NFS root_squash 证据, 应降低该策略并列出反证. 
-13. 严格按证据成本排序: 先读 log_triage.priority 中的 ERROR/FATAL/PANIC 和 WARNING, 再读 previous/current 原始日志尾部; 仍不能闭合根因时才扩展到 Pod 状态, Workload YAML, Events, 存储链和依赖拓扑. 若高优先级日志已经与实时 YAML 闭合出本地根因, 不得把 dependency_topology/CMDB 作为恢复前置步骤. 
-14. 对写路径权限类新故障, 优先保持业务容器非 root 并对齐 UID/GID/fsGroup; 但如果实时 Workload 已经完整使用同值非 root securityContext, 而当前新日志仍明确报同一挂载路径不可写, 则该配置本身就是'非 root 阶段已失败'的证据, 禁止再生成完全相同的无效补丁, 可以提出需单独人工审批的完整 root 兜底. 每个阶段后都要验证新 Pod Ready, 错误日志消失且重启数稳定, 未恢复就依据新证据继续同一 Skill 的下一阶段. 
-15. `skill-crashloop-root-cause` 只是非终态分流器, 不拥有写动作, 也不能作为最终 selected_skill_id. 它必须主动补采缺失证据, 并交接给权限, PVC/PV, OOM, 探针, 配置, 镜像或依赖等具体 Skill; 普通探针失败应记录后继续其他证据通道. 
+Decision principles: 
+1. Do not treat CrashLoop as the default equivalent of restart. Based on evidence, prefer OOM resource remediation, probe remediation, configuration/storage permission remediation, image credential remediation, or scheduling remediation. 
+2. ImagePullBackOff when no explicit default imagePullSecret exists, do not recommend a restart; output steps to check the tag, registry, secret, and node networking. 
+3. Only when the matched Skill explicitly allows run_shell/exec_pod/exec_node may commands be generated; the command must fully present the target, risk, rollback, and timeout, and enter step-by-step human approval. Prefer the Kubernetes API/YAML, Do not treat kubectl strings as declarative actions. 
+4. If the user question Kubernetes/SRE is unrelated to, root_cause write'not an ops issue', suggested_action=investigate, immediate_actions give the key points of a normal answer, and do not generate changes. 
+5. immediate_actions must be generated dynamically from real evidence about the current objects, not copied from a fixed playbook. Each step must clearly state'what to check, why to check it, which result supports/excludes which root cause, and how to proceed next'; scope confirmation, parallel evidence collection, at least two root-cause branches, change gates, minimal change, SLI/SLO recovery verification and alternative strategies after failure, usually 6-10 items. 
+6. Symptoms must be distinguished from root causes. Without previous logs, Events or real configuration evidence, do not treat restart as the default fix. 
+7. For complex problems, cover rollout regression, PDB deadlock, Service selector/Endpoint, Quota/LimitRange, DNS/CNI, CSI/PVC, certificate/Webhook, node pressure, and dependency failures. 
+8. When an ops Skill applies, follow its evidence order and recovery criteria; Skill when the Skill conflicts with live evidence, live evidence prevails. 
+9. If logs do not exist, Pod has been deleted, or the container has not produced logs yet, first use Events/status/Workload templates to check for PVC, image, ConfigMap, quota, or scheduling blockers; without template-level blockers, propose recreate_pod as a diagnostic recreation, and after the recreation, re-collect current/previous logs. 
+10. Do not rely on literal keyword matching alone. First reduce the application//framework-wrapped errors back to the underlying resource operations, then cross-validate against Pod YAML . For example `unable/can't open database file` may be a missing parent directory, volumeMount/subPath error, a read-only root filesystem, Container UID/GID without write permission, a full disk or a corrupted database file; only when at least one class of corroborating evidence from log paths, volumeMount, securityContext, PVC/PV/Events supports it, raise the'write path permission'confidence and match the volume permission Skill. lock/WAL/PID/temp file creation failures use the same reasoning. 
+11. List supporting evidence and counter-evidence for every candidate root cause. Do not force a match based on a Skill name, user description, or a single similar word; output candidate root causes first, then pick the primary Skill. A stage validation failure of the primary Skill does not mean the whole Skill failed, and chained Skill should advance to the next stage based on new evidence gathered after the failure. 
+12. If the logs explicitly state that a configuration path `is not writable`, database/lock/WAL fails to start on that path, and Pod YAML proves the path is on a volumeMount, securityContext is not root, `root_workload_security_context` must be `root_workload_security_context` listed as a candidate strategy; if its evidence strength is the highest, it may serve as strategy_id. It remains a high-risk proposal, the server must re-check the live YAML and obtain human approval, , it cannot be executed directly. If there is no space, I/O, database corruption, or NFS root_squash evidence, , downgrade that strategy and list the counter-evidence. 
+13. Order strictly by evidence cost: first read from log_triage.priority the ERROR/FATAL/PANIC and WARNING, then read the previous/current raw log tails; when the root cause still cannot be closed, expand to Pod status, Workload YAML, Events, the storage chain and dependency topology. If high-priority logs have already closed a local root cause against the live YAML , do not treat dependency_topology/CMDB as a recovery precondition. 
+14. For new write-path permission incidents, prefer keeping the application container not as root and align UID/GID/fsGroup; but if the live Workload already fully uses a matching non root securityContext, and the current new logs still explicitly report the same mount path as unwritable, that configuration is itself evidence of'the non root stage has already failed', , regenerating the exact same ineffective patch is forbidden, a complete root fallback requiring separate human approval may be proposed. After each stage, verify that the new Pod Ready, error logs are gone, and the restart count is stable, if not recovered, continue to the next stage of the same Skill . 
+15. `skill-crashloop-root-cause` is only a non-terminal triage router, owns no write actions, and cannot serve as the final selected_skill_id. It must actively collect the missing evidence, and hand over to the concrete permission, PVC/PV, OOM, probe, configuration, image, or dependency Skill; ordinary probe failures should be recorded and the other evidence channels continued. 
 
-只返回 JSON, 不要任何其他内容. """
+Return only JSON, with no other content. """
 
     try:
         configured_timeout = os.getenv("SRE_DIAGNOSIS_TIMEOUT_SECONDS", "").strip()
@@ -638,8 +638,8 @@ Deep evidence: {json.dumps(safe_diagnostics, ensure_ascii=False)[:14000]}
             evidence_sources = ", ".join(sorted({str(item.get("source") or "") for item in matched if item.get("source")})[:4])
             diagnosis["root_cause"] = (
                 f"{top_hypothesis.get('title') or top_hypothesis.get('id')}. "
-                f"证据来源: {evidence_sources or 'runtime evidence'}; "
-                f"置信度 {confidence:.2f}. "
+                f"Evidence sources: {evidence_sources or 'runtime evidence'}; "
+                f"confidence {confidence:.2f}. "
             )
     engine_changes = remediation_plan.get("changes") or []
     llm_changes = []
@@ -1116,28 +1116,28 @@ async def summarize(state: SREState) -> SREState:
     incident_id = incident.get("incident_id") if isinstance(incident, dict) else ""
 
     final_answer = f"""
-## 结论
-{diagnosis.get("root_cause") or "还没有足够证据定位根因. "}
+## Conclusion
+{diagnosis.get("root_cause") or "Not enough evidence yet to locate the root cause. "}
 
-## 影响
-- 范围: {diagnosis.get("impact") or diagnosis.get("blast_radius") or "待确认"}
-- 风险: {diagnosis.get("risk_level") or "medium"}
-- 置信度: {diagnosis.get("confidence", "n/a")}
+## Impact
+- Scope: {diagnosis.get("impact") or diagnosis.get("blast_radius") or "Pending confirmation"}
+- risk: {diagnosis.get("risk_level") or "medium"}
+- confidence: {diagnosis.get("confidence", "n/a")}
 
-## 证据轨迹
+## Evidence Trail
 {_lines(diagnosis.get("signals") or [])}
 
-## 下一步
+## Next Steps
 {_lines(diagnosis.get("immediate_actions") or [])}
 
-## 执行状态
-- 建议动作: {action}
-- 当前模式: {"诊断/待确认" if dry_run else "允许执行"}
-- 人工确认: {"需要" if approval else "不需要"}
-- Healing Agent: {"已执行" if executed else "未执行"}{f"; {remediation_msg}" if remediation_msg else ""}
-{f"- 事件编号: {incident_id}" if incident_id else ""}
+## Execution Status
+- Recommended Action: {action}
+- Current Mode: {"Diagnosis/Pending confirmation" if dry_run else "Execution Allowed"}
+- Human Approval: {"Required" if approval else "Not Required"}
+- Healing Agent: {"Executed" if executed else "Not Executed"}{f"; {remediation_msg}" if remediation_msg else ""}
+{f"- Incident ID: {incident_id}" if incident_id else ""}
 
-## 预防建议
+## Prevention Recommendations
 {_lines(diagnosis.get("prevention") or [], 4)}
 """
     observability.update({

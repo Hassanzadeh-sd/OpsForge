@@ -47,7 +47,7 @@ def _validate_release_manifest(raw_yaml: str, request: dict[str, Any]) -> tuple[
     try:
         documents = [item for item in yaml.safe_load_all(raw_yaml) if item is not None]
     except yaml.YAMLError as exc:
-        raise HTTPException(status_code=422, detail=f"YAML 解析失败: {exc}") from exc
+        raise HTTPException(status_code=422, detail=f"YAML parsing failed: {exc}") from exc
     if len(documents) != 1 or not isinstance(documents[0], dict):
         raise HTTPException(status_code=422, detail="Each release must submit one and only one Kubernetes Workload YAML. ")
     manifest = documents[0]
@@ -69,7 +69,7 @@ def _validate_release_manifest(raw_yaml: str, request: dict[str, Any]) -> tuple[
     pod_spec = (((spec.get("template") or {}).get("spec")) or {})
     forbidden = [key for key in ("hostNetwork", "hostPID", "hostIPC") if pod_spec.get(key)]
     if forbidden:
-        raise HTTPException(status_code=422, detail=f"生产发布禁止启用: {', '.join(forbidden)}")
+        raise HTTPException(status_code=422, detail=f"Forbidden to enable in production releases: {', '.join(forbidden)}")
     if pod_spec.get("serviceAccountName") and pod_spec.get("automountServiceAccountToken", True):
         raise HTTPException(status_code=422, detail="When a Workload uses a ServiceAccount, automountServiceAccountToken=false must be set explicitly, or a security exception approval is required. ")
     for volume in pod_spec.get("volumes") or []:
@@ -82,13 +82,13 @@ def _validate_release_manifest(raw_yaml: str, request: dict[str, Any]) -> tuple[
         if not isinstance(container, dict) or not container.get("name") or not container.get("image"):
             raise HTTPException(status_code=422, detail="Every container must include name and image. ")
         if not _image_is_immutable(str(container.get("image"))):
-            raise HTTPException(status_code=422, detail=f"容器 {container.get('name')} 必须使用不可变镜像 tag 或 sha256 digest. ")
+            raise HTTPException(status_code=422, detail=f"Container {container.get('name')} must use an immutable image tag or sha256 digest. ")
         security = container.get("securityContext") or {}
         if security.get("privileged") or security.get("allowPrivilegeEscalation") is True:
-            raise HTTPException(status_code=422, detail=f"容器 {container.get('name')} 禁止 privileged/allowPrivilegeEscalation. ")
+            raise HTTPException(status_code=422, detail=f"Container {container.get('name')} must not enable privileged/allowPrivilegeEscalation. ")
         add_caps = set(((security.get("capabilities") or {}).get("add")) or [])
         if add_caps & {"SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE", "ALL"}:
-            raise HTTPException(status_code=422, detail=f"容器 {container.get('name')} 请求了禁止的 Linux capability. ")
+            raise HTTPException(status_code=422, detail=f"Container {container.get('name')} requests a forbidden Linux capability. ")
     safe_manifest = {
         "apiVersion": "apps/v1",
         "kind": kind,
@@ -140,15 +140,15 @@ def _release_strategy_text(gate: dict[str, Any]) -> str:
     strategy = gate.get("selected_strategy") or {}
     if strategy:
         return (
-            f"建议灰度首批 {_percent(strategy.get('first_ratio'))}, 每批最多增加 {_percent(strategy.get('step_ratio'))}, "
-            f"最高不超过 {_percent(strategy.get('max_ratio'))}; 每批观察 {strategy.get('observation_window_min', 20)} 分钟, "
-            f"预计 {strategy.get('batches', 1)} 批完成. "
+            f"Recommended canary first batch {_percent(strategy.get('first_ratio'))}, each batch adds at most {_percent(strategy.get('step_ratio'))}, "
+            f"capped at {_percent(strategy.get('max_ratio'))}; observe each batch for {strategy.get('observation_window_min', 20)} minutes, "
+            f"about {strategy.get('batches', 1)} batches to complete. "
         )
     envelope = gate.get("safety_envelope") or {}
     return (
-        "当前没有候选灰度策略落入安全包络. 建议先只做 1% 以内人工灰度或影子验证, "
-        f"并把首批比例压到 {_percent(envelope.get('first_ratio_limit', 0.01))} 以下, "
-        "待错误率, P99, 重启和下游错误稳定后再重新判定. "
+        "No candidate Canary strategy currently falls within the safety envelope. It is recommended to first do only manual Canary within 1% or shadow verification, "
+        f"and cap the first-batch ratio below {_percent(envelope.get('first_ratio_limit', 0.01))} , "
+        "and re-evaluate only after error rate, P99, restarts, and downstream errors stabilize. "
     )
 
 
@@ -160,8 +160,8 @@ def _blast_text(gate: dict[str, Any]) -> str:
     dependencies = len(radius.get("related_dependencies") or [])
     paths = len(radius.get("critical_paths") or [])
     return (
-        f"影响等级 {blast.get('impact_level', 'unknown')}, 放大系数 {blast.get('amplification_factor', 0)}, "
-        f"关键路径 {paths} 条; 预计影响服务 {services} 个, Pod {pods} 个, 共享依赖 {dependencies} 个. "
+        f"Impact level {blast.get('impact_level', 'unknown')}, amplification factor {blast.get('amplification_factor', 0)}, "
+        f"critical paths {paths} in total; estimated affected services {services} in total, Pod {pods} in total, shared dependencies {dependencies} in total. "
     )
 
 
@@ -207,7 +207,7 @@ async def _scan_release_images(images: list[str]) -> dict[str, Any]:
     except Exception as exc:
         return {
             "status": "degraded",
-            "summary": f"镜像扫描服务暂时不可用: {type(exc).__name__}: {exc}. 本次只保留离线安全校验结果. ",
+            "summary": f"Image scan service temporarily unavailable: {type(exc).__name__}: {exc}. Only the offline security validation result is retained this time. ",
             "images": images,
             "risk_level": "unknown",
         }
@@ -215,7 +215,7 @@ async def _scan_release_images(images: list[str]) -> dict[str, Any]:
         risk_level = _scanner_risk_level(data)
         return {
             "status": str(data.get("status") or "ok"),
-            "summary": str(data.get("summary") or data.get("message") or f"镜像扫描完成, 风险等级 {risk_level}. "),
+            "summary": str(data.get("summary") or data.get("message") or f"Image scan completed, risk level {risk_level}. "),
             "images": data.get("images") or images,
             "risk_level": risk_level,
             "critical": data.get("critical") or data.get("critical_count") or 0,
@@ -233,14 +233,14 @@ def _image_report(payload: dict[str, Any], manifest_validation: dict[str, Any] |
     image = payload.get("image")
     if manifest_validation:
         return (
-            f"YAML 已通过生产安全校验, 包含 {manifest_validation.get('containers', 0)} 个容器, "
-            f"镜像均为不可变版本, 未发现 privileged, hostPath 或高危 capability; 校验指纹 {manifest_validation.get('digest')}. "
+            f"YAML has passed production security validation, containing {manifest_validation.get('containers', 0)} containers, "
+            f"all images are immutable versions, with no privileged, hostPath or high-risk capability; verification fingerprint {manifest_validation.get('digest')}. "
             f"{' ' + scan_summary if scan_summary else ''}"
         )
     if image:
         return (
-            f"镜像 {image} 已通过不可变版本检查. 未提交完整 YAML 时, 平台只能校验镜像格式, "
-            "建议补充期望状态 YAML 以检查探针, 资源限制, ServiceAccount 和安全上下文. "
+            f"image {image} has passed the immutable version check. When no complete YAML applies, the platform can only validate the image format, "
+            "It is recommended to add the desired-state YAML to check probes, resource limits, ServiceAccounts, and security contexts. "
             f"{' ' + scan_summary if scan_summary else ''}"
         )
     return "No image change found; this change is mainly a configuration or Workload desired-state change. "
@@ -271,8 +271,8 @@ def _build_release_report(
         "emergency_review": "Emergency fix requires human review before execution",
     }
     short_risks = [
-        f"短期可能出现 rollout 卡住, Ready 副本不足, 错误率上升或 P99 延迟抬升; 当前差分风险 {_risk_label(diff_risk)} ({diff_risk:.2f}). ",
-        f"拓扑放大系数 {amp:.2f}, 若关键路径上存在共享中间件或上游流量, 故障会被放大到依赖链路. ",
+        f"and in the short term, possible issues include rollout stalls, Ready replica shortage, error rate rise or P99 latency elevation; current differential risk {_risk_label(diff_risk)} ({diff_risk:.2f}). ",
+        f"Topology amplification factor {amp:.2f}, if shared middleware or upstream traffic exists on the critical path, the failure will be amplified along the dependency chain. ",
     ]
     if budget.get("freeze_changes") and not is_emergency:
         short_risks.insert(0, "The error budget is exhausted; routine releases will be frozen outright. ")
@@ -292,20 +292,20 @@ def _build_release_report(
     if is_emergency:
         recommendations.insert(0, "Before execution, confirm the impact scope, rollback conditions, and verification criteria; after execution, the recovery criteria must be checked. ")
     evidence = [
-        f"SLO 目标 {budget.get('target_percent', 99.9)}%, 错误预算状态 {budget_state}, 剩余预算 {_percent(budget.get('remaining_ratio'))}, 燃烧率 {budget.get('burn_rate', 0)}x. ",
-        f"门禁算法 {((gate.get('algorithm') or {}).get('name') or 'SemanticGrayReleaseGate')}, 候选灰度策略 {len(gate.get('candidate_strategies') or [])} 个, 安全包络预算上限 {_percent(envelope.get('budget_cost_limit'))}. ",
+        f"SLO target {budget.get('target_percent', 99.9)}%, error budget status {budget_state}, remaining budget {_percent(budget.get('remaining_ratio'))}, burn rate {budget.get('burn_rate', 0)}x. ",
+        f"Gate algorithm {((gate.get('algorithm') or {}).get('name') or 'SemanticGrayReleaseGate')}, candidate canary strategies {len(gate.get('candidate_strategies') or [])} in total, safety envelope budget cap {_percent(envelope.get('budget_cost_limit'))}. ",
         _blast_text(gate),
         _image_report(payload, manifest_validation, image_scan),
         gate.get("reason") or "The gate did not return a detailed reason; it has been handled as requiring human review. ",
     ]
     return {
         "headline": (
-            f"{decision_map.get(verdict, '需要人工复核')}: {payload.get('service')} "
+            f"{decision_map.get(verdict, 'Human review required')}: {payload.get('service')} "
             f"{payload.get('workload_kind')}/{payload.get('workload_name')}"
         ),
         "risk_decision": (
-            f"{decision_map.get(verdict, '需要人工复核')}. 风险等级 {_risk_label(max(diff_risk, amp / 3.0))}; "
-            f"依据是错误预算, 灰度候选策略, 拓扑爆炸半径, 历史风险和当前观测差分. "
+            f"{decision_map.get(verdict, 'Human review required')}. risk level {_risk_label(max(diff_risk, amp / 3.0))}; "
+            f"The basis is the error budget, canary candidate strategies, topological blast radius, historical risk, and the current observation differential. "
         ),
         "allowed_scope": _release_strategy_text(gate),
         "blast_radius": _blast_text(gate),
@@ -449,13 +449,13 @@ async def _evaluate_progressive_analysis(
         )
     elif not checks["error_rate"]["passed"]:
         reasons.append(
-            f"错误率 {float(checks['error_rate']['value']):.6f} 超过门槛 {max_error_rate:.6f}. "
+            f"Error rate {float(checks['error_rate']['value']):.6f} exceeds the threshold {max_error_rate:.6f}. "
         )
     if latency_query and checks["p99_latency_ms"]["status"] != "ok":
         reasons.append("The P99 PromQL returned no live value. ")
     elif latency_query and not checks["p99_latency_ms"]["passed"]:
         reasons.append(
-            f"P99 {float(checks['p99_latency_ms']['value']):.2f}ms 超过门槛 {max_p99_ms:.2f}ms. "
+            f"P99 {float(checks['p99_latency_ms']['value']):.2f}ms exceeds the threshold {max_p99_ms:.2f}ms. "
         )
     if safe:
         reasons.append("The live error rate, optional P99, and current error budget are all within the approved boundaries. ")
@@ -606,7 +606,7 @@ def build_reliability_router(deps: ReliabilityDependencies) -> APIRouter:
                 "status": "degraded",
                 "verdict": "manual_review",
                 "action": "human_approval",
-                "reason": f"风险门禁降级: {type(exc).__name__}: {exc}. 请人工核对拓扑, SLO 预算和回滚方案后再批准. ",
+                "reason": f"Risk gate downgrade: {type(exc).__name__}: {exc}. Please manually verify the topology, SLO budget, and rollback plan before approving. ",
                 "risk": {"risk_score": 0.62, "risk_level": "medium"},
                 "algorithm": {"name": "SemanticGrayReleaseGate", "fallback": True},
             }
@@ -622,7 +622,7 @@ def build_reliability_router(deps: ReliabilityDependencies) -> APIRouter:
                 **gate,
                 "verdict": "blocked",
                 "action": "block_image_risk",
-                "reason": f"镜像安全扫描未通过: {image_scan.get('summary') or image_scan.get('risk_level')}",
+                "reason": f"Image security scan failed: {image_scan.get('summary') or image_scan.get('risk_level')}",
             }
         elif is_emergency:
             gate = {
@@ -630,8 +630,8 @@ def build_reliability_router(deps: ReliabilityDependencies) -> APIRouter:
                 "verdict": "emergency_review",
                 "action": "break_glass_approval",
                 "reason": (
-                    "紧急修复通道仅豁免错误预算冻结, 不豁免 YAML 安全校验, 人工审批, 审计和恢复验证. "
-                    f" 动作: {payload['emergency_action']}; 理由: {payload['emergency_reason'].strip()}"
+                    "The emergency remediation channel only exempts the Error Budget freeze, not YAML safety validation, Human Approval, Audit, or Recovery Verification. "
+                    f" Action: {payload['emergency_action']}; Reason: {payload['emergency_reason'].strip()}"
                 ),
                 "emergency": True,
             }
@@ -676,8 +676,8 @@ def build_reliability_router(deps: ReliabilityDependencies) -> APIRouter:
             raise HTTPException(
                 status_code=503,
                 detail=(
-                    "发布审计状态无法写入. 请检查 RELIABILITY_STORE_PATH 是否挂载为可写目录, "
-                    f"当前错误: {type(exc).__name__}: {exc}"
+                    "Release Audit state cannot be written. Check whether RELIABILITY_STORE_PATH is mounted as a writable directory, "
+                    f"Current error: {type(exc).__name__}: {exc}"
                 ),
             ) from exc
         return {"status": "ok", "release": release}

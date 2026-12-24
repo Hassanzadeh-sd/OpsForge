@@ -88,7 +88,7 @@ class ClusterRegistryTests(unittest.TestCase):
             tail_lines=180,
         )
         core.read_namespaced_pod_log.assert_not_called()
-        self.assertIn("容器尚未启动", logs["grafana"]["current_error"])
+        self.assertIn("the container has not started", logs["grafana"]["current_error"])
         self.assertEqual(logs["grafana"]["container_state"]["reason"], "ContainerCreating")
 
     def test_workload_patch_uses_strategic_merge_for_named_container_lists(self):

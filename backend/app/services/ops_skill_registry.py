@@ -1686,9 +1686,9 @@ class OpsSkillRegistry:
             return {
                 "status": "ok",
                 "definition": (
-                    "matched/selected 按同一故障与证据阶段去重; planned 表示可执行 Skill handler 已生成方案; "
-                    "executed 才计为 Skill 调用中的真实动作调用数; incidents_resolved/incidents_handled "
-                    "才用于衡量解决问题数量与故障恢复成功率. "
+                    "matched/selected are deduplicated by the same fault and evidence stage; planned means an executable Skill handler has generated a plan; "
+                    "only executed counts as real Action invocations within Skill calls; incidents_resolved/incidents_handled "
+                    "are what measures the number of solved issues and the fault recovery success rate. "
                 ),
                 "totals": totals,
                 "skills": rows,
@@ -2085,9 +2085,9 @@ class OpsSkillRegistry:
                     "selection_algorithm": "contextual_bayesian_utility_v4",
                     "weights": weights,
                     "why": (
-                        "综合模型候选根因, 实时证据覆盖, 语义相似度, 同类故障后验成功率, "
-                        "当前故障链失败记录与变更风险计算; 历史少的 Skill 只提高取证优先级, "
-                        "不会因此获得变更权限. "
+                        "Combines model candidate Root Causes, live evidence coverage, semantic similarity, posterior success rates for similar faults, "
+                        "current fault chain failure records, and change risk calculation; Skills with less history only gain higher evidence collection priority, "
+                        "and do not gain change permissions because of it. "
                     ),
                 })
         matches.sort(key=lambda item: (
@@ -2102,9 +2102,9 @@ class OpsSkillRegistry:
             "matches": matches[: max(1, min(20, top_k))],
             "query_terms": sorted(query_tokens)[:80],
             "policy": (
-                "ContextualBayesianSkillRouter/v4 联合模型候选根因, 实时证据覆盖, "
-                "语义相似度, Beta 后验成功率, 风险和当前故障链失败惩罚; "
-                "执行时只选择最高效用 Skill, 低于 70% 先执行只读取证后重新排序. "
+                "ContextualBayesianSkillRouter/v4 jointly models candidate Root Causes, live evidence coverage, "
+                "semantic similarity, Beta posterior success rates, risk, and current fault chain failure penalties; "
+                "at execution time only the highest-utility Skill is selected, and below 70% read-only evidence collection runs first before re-ranking. "
             ),
             "execution_threshold": 0.70,
             "selection_algorithm": {
@@ -2123,7 +2123,7 @@ class OpsSkillRegistry:
             for index, text in enumerate(skill.get("diagnostic_steps") or []):
                 steps.append({
                     "id": f"skill:{skill.get('id')}:{index}",
-                    "title": f"运维 Skill: {skill.get('name')}",
+                    "title": f"Ops Skill: {skill.get('name')}",
                     "description": text,
                     "status": "pending",
                     "skill_id": skill.get("id"),

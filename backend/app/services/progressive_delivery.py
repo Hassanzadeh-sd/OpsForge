@@ -112,9 +112,9 @@ def derive_canary_policy(release: dict[str, Any], replicas: int) -> dict[str, An
         "manual_full_promotion": True,
         "unsupported": unsupported,
         "blocked_reason": (
-            f"当前 {replicas} 个副本的最小可执行灰度为 {replica_floor}%, "
-            f"超过算法批准的最大爆炸半径 {requested_max}%. "
-            f"请先将副本扩到至少 {required_replicas}, 或接入 Istio/NGINX 流量路由后再发布. "
+            f"With the current {replicas} replicas, the minimum executable canary fraction is {replica_floor}%, "
+            f"which exceeds the algorithm-approved maximum blast radius of {requested_max}%. "
+            f"Please scale the replicas to at least {required_replicas}, or connect Istio/NGINX traffic routing before releasing. "
             if unsupported else ""
         ),
     }

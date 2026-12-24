@@ -753,7 +753,7 @@ class ObservableExecutionTests(unittest.IsolatedAsyncioTestCase):
                 "cluster-a", "monitoring", "grafana-new", pod,
             )
         rancher_get.assert_not_called()
-        self.assertIn("容器尚未启动", logs["grafana"]["current_error"])
+        self.assertIn("the container has not started", logs["grafana"]["current_error"])
         self.assertIn("ContainerCreating", logs["grafana"]["current_error"])
         self.assertEqual(logs["grafana"]["container_state"]["state"], "waiting")
 
@@ -3322,8 +3322,8 @@ spec:
             })
             self.assertEqual(response.status_code, 200, response.text)
             report = response.json()["release"]["report"]
-            self.assertIn("灰度", report["allowed_scope"])
-            self.assertIn("镜像", report["image_check"])
+            self.assertIn("canary", report["allowed_scope"])
+            self.assertIn("has passed the immutable version check", report["image_check"])
             self.assertGreaterEqual(len(report["evidence"]), 4)
 
     def test_standard_release_blocks_high_risk_image_scan(self):

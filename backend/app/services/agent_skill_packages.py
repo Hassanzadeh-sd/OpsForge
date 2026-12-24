@@ -273,7 +273,7 @@ def _parse_skill_md(content: str, directory_name: str) -> tuple[dict[str, Any], 
     try:
         metadata = yaml.safe_load(match.group(1)) or {}
     except yaml.YAMLError as exc:
-        raise AgentSkillPackageError(f"SKILL.md frontmatter 不是有效 YAML: {exc}") from exc
+        raise AgentSkillPackageError(f"SKILL.md frontmatter is not valid YAML: {exc}") from exc
     name = str(metadata.get("name") or "")
     description = str(metadata.get("description") or "").strip()
     if not SKILL_NAME_PATTERN.fullmatch(name) or name != directory_name:
@@ -291,7 +291,7 @@ def _declared_skill_name(content: str) -> str:
     try:
         metadata = yaml.safe_load(match.group(1)) or {}
     except yaml.YAMLError as exc:
-        raise AgentSkillPackageError(f"SKILL.md frontmatter 不是有效 YAML: {exc}") from exc
+        raise AgentSkillPackageError(f"SKILL.md frontmatter is not valid YAML: {exc}") from exc
     name = str(metadata.get("name") or "")
     if not SKILL_NAME_PATTERN.fullmatch(name):
         raise AgentSkillPackageError("The SKILL.md name does not conform to the Agent Skills specification")
@@ -304,7 +304,7 @@ def _load_policy(path: Path) -> dict[str, Any]:
     try:
         value = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except (OSError, UnicodeError, yaml.YAMLError) as exc:
-        raise AgentSkillPackageError(f"ops-policy.yaml 无法读取: {exc}") from exc
+        raise AgentSkillPackageError(f"ops-policy.yaml cannot be read: {exc}") from exc
     if not isinstance(value, dict):
         raise AgentSkillPackageError("ops-policy.yaml must be a YAML object")
     return value
@@ -314,11 +314,11 @@ def read_package(package_dir: Path) -> dict[str, Any]:
     """Parse a standard directory package into a runtime registry record. """
     skill_md = package_dir / "SKILL.md"
     if not skill_md.is_file():
-        raise AgentSkillPackageError(f"{package_dir.name} 缺少 SKILL.md")
+        raise AgentSkillPackageError(f"{package_dir.name} is missing SKILL.md")
     try:
         content = skill_md.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as exc:
-        raise AgentSkillPackageError(f"SKILL.md 无法读取: {exc}") from exc
+        raise AgentSkillPackageError(f"SKILL.md cannot be read: {exc}") from exc
     metadata, body = _parse_skill_md(content, package_dir.name)
     policy = _load_policy(package_dir / "references" / "ops-policy.yaml")
     identity = policy.get("identity") or {}
@@ -392,7 +392,7 @@ def write_package(root: Path, skill: dict[str, Any]) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     target = root / name
     if target.exists() and not target.is_dir():
-        raise AgentSkillPackageError(f"Skill 目标路径不是目录: {target}")
+        raise AgentSkillPackageError(f"Skill target path is not a directory: {target}")
     target.mkdir(parents=True, exist_ok=True)
     (target / "references").mkdir(exist_ok=True)
     (target / "agents").mkdir(exist_ok=True)
@@ -434,10 +434,10 @@ def _safe_archive_member(info: zipfile.ZipInfo) -> PurePosixPath | None:
     if not info.filename or info.is_dir() or path.name in {".DS_Store", "Thumbs.db"}:
         return None
     if path.is_absolute() or ".." in path.parts or any(part in {".git", "node_modules", "__pycache__"} for part in path.parts):
-        raise AgentSkillPackageError(f"ZIP 包含不安全路径: {info.filename}")
+        raise AgentSkillPackageError(f"ZIP contains an unsafe path: {info.filename}")
     mode = (info.external_attr >> 16) & 0xFFFF
     if mode and stat.S_ISLNK(mode):
-        raise AgentSkillPackageError(f"ZIP 不允许符号链接: {info.filename}")
+        raise AgentSkillPackageError(f"ZIP does not allow symlinks: {info.filename}")
     return path
 
 
@@ -446,7 +446,7 @@ def _scan_text_secrets(filename: str, data: bytes) -> None:
         return
     text = data.decode("utf-8", errors="ignore")
     if any(pattern.search(text) for pattern in SECRET_PATTERNS):
-        raise AgentSkillPackageError(f"{filename} 疑似包含凭据或私钥, 请移除后再导入")
+        raise AgentSkillPackageError(f"{filename} appears to contain credentials or a private key, please remove it before importing")
 
 
 def import_archive(root: Path, filename: str, data: bytes) -> list[dict[str, Any]]:
@@ -454,7 +454,7 @@ def import_archive(root: Path, filename: str, data: bytes) -> list[dict[str, Any
     if not filename.lower().endswith(".zip"):
         raise AgentSkillPackageError("Please upload an Agent Skill package in .zip format")
     if not data or len(data) > MAX_PACKAGE_BYTES:
-        raise AgentSkillPackageError(f"Skill ZIP 必须小于 {MAX_PACKAGE_BYTES // 1024 // 1024} MiB")
+        raise AgentSkillPackageError(f"Skill ZIP must be smaller than {MAX_PACKAGE_BYTES // 1024 // 1024} MiB")
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile as exc:
@@ -462,7 +462,7 @@ def import_archive(root: Path, filename: str, data: bytes) -> list[dict[str, Any
     with archive:
         members = [item for item in archive.infolist() if _safe_archive_member(item)]
         if len(members) > MAX_PACKAGE_FILES:
-            raise AgentSkillPackageError(f"Skill ZIP 文件数不能超过 {MAX_PACKAGE_FILES}")
+            raise AgentSkillPackageError(f"Skill ZIP file count cannot exceed {MAX_PACKAGE_FILES}")
         if sum(item.file_size for item in members) > MAX_PACKAGE_BYTES:
             raise AgentSkillPackageError("The Skill ZIP exceeds the size limit after extraction")
         with tempfile.TemporaryDirectory(prefix="opsforge-skill-import-") as directory:

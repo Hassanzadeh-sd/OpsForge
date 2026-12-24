@@ -295,7 +295,7 @@ def _problem_title(plan: dict[str, Any], symptoms: list[str]) -> str:
         if symptom in symptom_set:
             return _SYMPTOM_LABELS[symptom]
     title = str(plan.get("title") or "").strip()
-    return title[:240] if title else f"{plan.get('target') or 'Kubernetes 目标'} 故障"
+    return title[:240] if title else f"{plan.get('target') or 'Kubernetes target'} incident"
 
 
 def _strategy_id_from_changes(changes: list[dict[str, Any]], plan: dict[str, Any]) -> str:

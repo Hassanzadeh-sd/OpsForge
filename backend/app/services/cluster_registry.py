@@ -209,7 +209,7 @@ class ClusterRegistry:
         try:
             payload = yaml.safe_load(content) or {}
         except yaml.YAMLError as exc:
-            raise ValueError(f"kubeconfig YAML 无效: {exc}") from exc
+            raise ValueError(f"kubeconfig YAML is invalid: {exc}") from exc
         contexts = {str(item.get("name")): item for item in payload.get("contexts") or [] if item.get("name")}
         context_name = selected_context or str(payload.get("current-context") or "")
         if not context_name or context_name not in contexts:
@@ -515,10 +515,10 @@ class ClusterRegistry:
             never_started = state_name == "waiting" and restart_counts.get(name, 0) == 0
             if never_started:
                 current_error = (
-                    "Kubernetes 日志暂不可用: 容器尚未启动"
+                    "Kubernetes logs temporarily unavailable: the container has not started yet"
                     f" (state=waiting, reason={reason or 'Waiting'}"
                     f"{', message=' + message[:600] if message else ''}). "
-                    "应先使用 Pod 状态与 Events 诊断. "
+                    "Diagnose using Pod status and Events first. "
                 )
             else:
                 try:
@@ -818,7 +818,7 @@ class ClusterRegistry:
         )
         status_resource = resource.subresources.get("status")
         if status_resource is None:
-            raise RuntimeError(f"{api_version} {kind} 没有声明 status 子资源")
+            raise RuntimeError(f"{api_version} {kind} does not declare a status subresource")
         kwargs: dict[str, Any] = {
             "name": name,
             "body": patch,

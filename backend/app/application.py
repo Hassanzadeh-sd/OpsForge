@@ -1,8 +1,8 @@
-"""OpsForge 控制面的兼容运行时与应用装配模块. 
+"""Compatibility runtime and application assembly module of the OpsForge control plane. 
 
-历史接口实现暂时保留在这里, 以保证生产行为和测试契约不因目录迁移而改变. 
-HTTP 路由, 请求模型和新增业务必须分别放入 ``api/features``, ``schemas`` 和
-``services``; 本文件只接受从旧实现向独立服务迁出的兼容改动. 
+Legacy interface implementations are temporarily kept here so that production behavior and test contracts are not changed by directory migration. 
+HTTP routes, request models, and new business logic must be placed in ``api/features``, ``schemas``, and
+``services`` respectively; this file only accepts compatibility changes that migrate old implementations out into standalone services. 
 """
 from fastapi import FastAPI, Request, HTTPException, File, Form, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
@@ -327,7 +327,7 @@ def _authorized_console(request: Request) -> bool:
 
 
 def _request_is_admin(request: Request) -> bool:
-    """管理员能力默认关闭; 开启后仍必须通过 Secret 注入的身份校验. """
+    """Admin capabilities are disabled by default; once enabled, identity verification injected via Secret is still required. """
     if not _env_bool("CONSOLE_ADMIN_MODE", "false"):
         return False
     admin_users = set(_csv_env("CONSOLE_ADMIN_USERS", "admin"))
@@ -376,7 +376,7 @@ async def console_session(request: Request):
             "upload_knowledge": is_admin,
             "manage_skills": is_admin,
         },
-        "message": "Admin configuration capability enabled" if is_admin else "当前为只读配置视图; 运维审批能力按原有门禁执行",
+        "message": "Admin configuration capability enabled" if is_admin else "This is currently a read-only configuration view; Ops approval capabilities follow the existing gates",
     }
 
 
@@ -468,7 +468,7 @@ def _change_result_audit_receipt(result: Any) -> dict:
 
 
 def _safe_audit_event(audit_action: str, actor: str, audit_target: str, outcome: str, **details) -> dict | None:
-    """审计失败不能阻断人工确认或变更执行, 只把失败原因回填到任务事件. """
+    """Audit failures must not block Human Confirmation or change execution; only write the failure reason back to the task events. """
     try:
         reserved = {
             "action": "detail_action",
@@ -537,7 +537,7 @@ async def request_bulkhead_middleware(request: Request, call_next):
                     "error": (
                         "Administrator identity verification failed"
                         if mode_enabled else
-                        "CONSOLE_ADMIN_MODE=false, 模型, 知识库, Skill 与基础设施接入写入已关闭"
+                        "CONSOLE_ADMIN_MODE=false; write access for model, Knowledge Base, Skill, and infrastructure integration is disabled"
                     ),
                     "admin_mode": mode_enabled,
                 },
@@ -568,7 +568,7 @@ async def request_bulkhead_middleware(request: Request, call_next):
             content={
                 "status": "busy",
                 "error": str(exc),
-                "message": "平台当前并发已达到保护阈值, 请稍后重试. ",
+                "message": "The platform has reached its concurrency protection threshold; please retry later. ",
                 "runtime": {"requests": REQUEST_BULKHEAD.snapshot()},
             },
         ))
@@ -847,7 +847,7 @@ def _restore_ops_jobs() -> None:
                 job.update({
                     "status": "resume_pending",
                     "stage": "worker_restarted",
-                    "message": "API Worker 在任务未闭环时重启; 旧审批已失效, 启动后将自动重新取证并继续故障链. ",
+                    "message": "The API Worker restarted while the task was not yet closed out; old approvals are invalid, and after startup it will automatically re-collect evidence and continue the fault chain. ",
                     "pending_approval": None,
                     "approved_change_index": 0,
                     "last_consumed_approval": None,
@@ -857,7 +857,7 @@ def _restore_ops_jobs() -> None:
                     "timestamp": now,
                     "stage": "worker_restarted",
                     "level": "warning",
-                    "message": "系统不会沿用重启前审批; 将从实时集群状态恢复持续诊断, 任何新变更都重新逐项审批. ",
+                    "message": "The system will not reuse approvals from before the restart; it will resume continuous diagnosis from live Cluster state, and any new change will be re-approved item by item. ",
                 })
                 prior_result = job.get("result") if isinstance(job.get("result"), dict) else {}
                 job["result"] = {
@@ -868,13 +868,13 @@ def _restore_ops_jobs() -> None:
                         **(prior_result.get("verification") or {}),
                         "status": "unknown",
                         "recovered": None,
-                        "message": "Worker 重启后必须重新读取目标状态, 不能沿用重启前恢复结论. ",
+                        "message": "After a Worker restart, the target state must be re-read; recovery conclusions from before the restart must not be reused. ",
                     },
-                    "blocked_reason": "执行 Worker 重启, 内存中的执行租约和旧审批已失效; 任务将自动恢复只读取证. ",
+                    "blocked_reason": "The execution Worker restarted; in-memory execution leases and old approvals are invalid, and the task will automatically resume read-only evidence collection. ",
                     "operator_steps": [
-                        "刷新目标 Workload, Pod, Events, 日志和变更回执, 确认重启前动作是否已被 API 接受. ",
-                        "等待系统自动恢复同一故障链并生成新方案, 无需重新创建任务. ",
-                        "重新核对新方案指纹并逐步审批; 旧 approval_id 永不复用. ",
+                        "Refresh the target Workload, Pod, Events, logs, and change receipts to confirm whether pre-restart Actions were accepted by the API. ",
+                        "Wait for the system to automatically resume the same fault chain and generate a new plan; there is no need to create the task again. ",
+                        "Re-verify the new plan fingerprint and approve step by step; the old approval_id is never reused. ",
                     ],
                 }
             OPS_JOBS[str(job["id"])] = job
@@ -1084,7 +1084,7 @@ async def process_health():
 # Health
 # ============================================================
 async def health():
-    """健康检查: 每个核心后端必须从明确的健康端点返回 2xx. """
+    """Health check: every core backend must return 2xx from an explicit health endpoint. """
     import asyncio
 
     async def check_one(name: str, url: str) -> dict:
@@ -1179,7 +1179,7 @@ def _chat_scope(req: ChatRequest) -> dict:
 
 
 def _pod_matches_workload(pod: dict, workload_name: str, workload_type: str = "") -> bool:
-    """判断 Pod 是否属于用户选择的 Workload, 优先使用 owner 信息, 名称前缀只做兜底. """
+    """Determines whether a Pod belongs to the Workload selected by the user, preferring owner information with the name prefix only as a fallback. """
     workload_name = str(workload_name or "").strip()
     if not workload_name:
         return True
@@ -1200,7 +1200,7 @@ def _pod_matches_workload(pod: dict, workload_name: str, workload_type: str = ""
 
 
 def _pod_evidence_priority(pod: dict) -> tuple[int, int, str]:
-    """给一个 Workload 下的多个 Pod 排序, 优先读取最能解释故障的 Pod. """
+    """Sorts multiple Pods under one Workload, prioritizing the Pod that best explains the fault. """
     category, severity, _ = _classify_pod_issue(pod, [])
     severity_score = {"P0": 500, "P1": 400, "P2": 260, "P3": 120}.get(str(severity or ""), 0)
     category_score = {
@@ -1230,7 +1230,7 @@ def _select_representative_pod(
     workload_type: str = "",
     requested_pod: str = "",
 ) -> tuple[dict | None, list[dict]]:
-    """从 Workload/Pod 范围内选择最值得下钻日志和事件的 Pod. """
+    """Selects the Pod within the Workload/Pod scope that most deserves log and event drill-down. """
     requested_pod = str(requested_pod or "").strip()
     if requested_pod:
         selected = next((pod for pod in pods if requested_pod == str(pod.get("name") or "")), None)
@@ -1357,7 +1357,7 @@ def _enforce_chat_target_binding(req: ChatRequest, data: dict) -> dict:
             })
             plan["changes"] = bind_changes(plan.get("changes") or [])
             if rejected:
-                plan["evidence_gap"] = "已拒绝模型生成的跨目标动作; 请基于当前指定对象重新取证和规划. "
+                plan["evidence_gap"] = "Rejected the model-generated cross-target Action; please re-collect evidence and re-plan based on the currently specified object. "
         diagnosis["proposed_changes"] = bind_changes(diagnosis.get("proposed_changes") or [])
     decision = raw.get("decision") or {}
     if isinstance(decision, dict):
@@ -1426,11 +1426,11 @@ def _fallback_chat_intent(req: ChatRequest, reason: str = "rule_fallback") -> di
     if likely_sre:
         mode, confidence, route_reason = "sre", 0.88, "Matched ops/stability/cloud-native related semantics"
     elif scope["ops_scope_selected"] and not clear_general:
-        mode, confidence, route_reason = "sre", 0.76, "已选择集群/命名空间/工作负载上下文, 按运维意图处理"
+        mode, confidence, route_reason = "sre", 0.76, "Cluster/Namespace/Workload context selected; handling according to the Ops intent"
     elif scope["namespace_selected"] and any(item in text for item in vague_ops) and not clear_general:
         mode, confidence, route_reason = "sre", 0.72, "A namespace is selected and the question contains troubleshooting/analysis/remediation phrasing"
     else:
-        mode, confidence, route_reason = "general", 0.78 if clear_general else 0.62, "未发现运维意图, 按通用问答处理"
+        mode, confidence, route_reason = "general", 0.78 if clear_general else 0.62, "No Ops intent detected; handling as general Q&A"
     return {
         "mode": mode,
         "confidence": confidence,
@@ -1617,7 +1617,7 @@ async def _general_chat_response(req: ChatRequest, intent: dict | None = None) -
                 "summary": user_text,
             },
             "diagnosis": {
-                "root_cause": "通用对话问题, 不触发 Kubernetes 故障诊断. ",
+                "root_cause": "General conversation question; does not trigger Kubernetes fault diagnosis. ",
                 "impact": "No cluster change impact",
                 "confidence": 1,
                 "risk_level": "none",
@@ -1844,7 +1844,7 @@ async def _chat_response_data(req: ChatRequest, intent: dict | None = None) -> d
                         "source": "rancher",
                         "pods": {"pods": []},
                         "requested_scope": {"cluster": "all", "namespace": req.namespace or "all"},
-                        "target_binding_error": "跨集群证据采集失败; 不会回退到本地集群或生成变更. ",
+                        "target_binding_error": "Cross-cluster evidence collection failed; the system will not fall back to the local Cluster or generate changes. ",
                     }
                     request_payload["k8s_context_error"] = f"{type(context_exc).__name__}: {_redact_text(str(context_exc))}"
             # 只扫描目录包元数据, 命中后才加载对应 SKILL.md; 匹配输入同时包含已采集的真实证据. 
@@ -1906,7 +1906,7 @@ def _remember_chat_result(req: ChatRequest, data: dict, started_at: datetime):
 
 
 async def proxy_chat(req: ChatRequest):
-    """代理到 Open WebUI Adapter (最终调用 SRE Graph)"""
+    """Proxies to the Open WebUI Adapter (ultimately calling SRE Graph)"""
     started_at = datetime.now(timezone.utc)
     intent = await _route_chat_intent(req)
     data = await _chat_response_data(req, intent)
@@ -1982,14 +1982,14 @@ async def proxy_chat_stream(req: ChatRequest):
         yield _chat_stream_event({
             "type": "status",
             "stage": "collecting" if intent.get("mode") == "sre" else "answering",
-            "message": "读取指定对象的日志, Events, 配置与依赖证据" if intent.get("mode") == "sre" else "Organize the answer",
+            "message": "Reads logs, Events, configuration, and dependency evidence of the specified object" if intent.get("mode") == "sre" else "Organize the answer",
         })
         try:
             data = await _chat_response_data(req, intent)
             yield _chat_stream_event({
                 "type": "status",
                 "stage": "evidence_ready",
-                "message": "证据与候选方案已完成校验, 正在生成回答",
+                "message": "Evidence and candidate plans have been validated; generating the answer",
             })
             collected: list[str] = []
             try:
@@ -2008,7 +2008,7 @@ async def proxy_chat_stream(req: ChatRequest):
                     collected.append(fallback)
                     yield _chat_stream_event({"type": "delta", "text": fallback})
                 else:
-                    suffix = "\n\n> 流式连接提前结束, 已保留当前已生成内容; 执行计划仍以页面下方结构化数据为准. "
+                    suffix = "\n\n> The streaming connection ended early; the content generated so far has been preserved. The execution plan remains subject to the structured data below on the page. "
                     collected.append(suffix)
                     yield _chat_stream_event({"type": "delta", "text": suffix})
                 raw = data.setdefault("raw", {})
@@ -2054,7 +2054,7 @@ async def rank_chat_risks(req: ChatRiskRankRequest):
     baseline = sorted(risks, key=lambda item: (-item["baseline_score"], item["name"]))
     source = "deterministic_fallback"
     rationales = {
-        item["key"]: "依据严重级别, 不可用副本, 重启次数和现有异常证据排序. "
+        item["key"]: "Sorts by severity, unavailable replicas, restart count, and existing anomaly evidence. "
         for item in baseline
     }
     ordered_keys = [item["key"] for item in baseline]
@@ -2063,10 +2063,10 @@ async def rank_chat_risks(req: ChatRiskRankRequest):
         def call_ranker() -> dict:
             from agents.llm_client import get_llm
             prompt = (
-                "你是生产值班 SRE 的风险队列排序器. 只对输入中的真实对象重新排序, 不得增加, 删除或改名. "
-                "排序优先级依次考虑: 当前业务不可用程度, 影响副本比例, P0/P1, 持续重启/调度失败, 存储网络等阻断性根因, "
-                "潜在爆炸半径; 单纯高重启次数不能压过完全不可用的核心 Workload. "
-                "只返回 JSON: {ordered_keys:[...],rationales:{key:'一句运维人员能看懂的理由'}}. \n"
+                "You are the risk queue sorter for on-duty production SRE. Reorder only the real objects in the input; you must not add, delete, or rename any. "
+                "Sorting priority considers, in order: current business unavailability, affected replica ratio, P0/P1, continuous restarts/scheduling failures, blocking Root Causes such as storage or network, "
+                "and potential Blast Radius; a high restart count alone must not outrank a completely unavailable core Workload. "
+                "Return only JSON: {ordered_keys:[...],rationales:{key:'one reason that an operator can understand'}}. \n"
                 f"范围={req.cluster}/{req.namespace}\n风险对象={json.dumps(_redact_sensitive(risks), ensure_ascii=False)[:14000]}"
             )
             response = get_llm(
@@ -2106,25 +2106,25 @@ APP_KNOWLEDGE_DOCS = [
     {
         "id": "sre-chat",
         "title": "SRE Run",
-        "content": "SRE Run 是核心入口. 用户描述现象后, 系统会先判断是否为运维问题, 再采集 Rancher/Kubernetes 上下文, Pod 日志, Events, Workload 模板, Service/Endpoint, PVC/PV, 节点状态和 CMDB 拓扑, 最终输出诊断结论, 证据, 可确认执行计划. 非运维问题会切换到普通 LLM 回答. ",
+        "content": "SRE Run is the core entry point. After the user describes a symptom, the system first determines whether it is an Ops issue, then collects Rancher/Kubernetes context, Pod logs, Events, Workload templates, Service/Endpoint, PVC/PV, Node status, and CMDB topology, and finally outputs a diagnosis conclusion, evidence, and a confirmable execution plan. Non-Ops issues fall back to a plain LLM answer. ",
         "tags": ["chat", "sre", "stream", "diagnosis"],
     },
     {
         "id": "inspection",
         "title": "AI Inspection",
-        "content": "AI 巡检可按所有集群, 指定集群或 namespace 扫描问题 Pod/Workload. 生产模式会额外扫描健康对象中的未来风险, 例如单副本, 资源边界缺失, 探针缺失, 可变镜像 tag, 高权限 securityContext 和 hostNetwork. ",
+        "content": "AI Inspection can scan problem Pods/Workloads across all Clusters, a specified Cluster, or a namespace. Production mode additionally scans healthy objects for future risks, such as single replicas, missing resource boundaries, missing probes, mutable image tags, privileged securityContext, and hostNetwork. ",
         "tags": ["inspection", "production", "risk", "rancher"],
     },
     {
         "id": "topology",
         "title": "Topology Impact",
-        "content": "拓扑影响模块从 CMDB, Rancher, Service, Pod, Workload, Kafka/ELK 等关系形成数据流图, 用 ChangeSensitiveBlastRadius 算法计算影响等级, 关键路径, 放大系数和变更门禁依据. 3D 拓扑用于看清跨集群数据流和依赖传播. ",
+        "content": "The topology impact module builds a data flow graph from CMDB, Rancher, Service, Pod, Workload, Kafka/ELK, and other relationships, and uses the ChangeSensitiveBlastRadius algorithm to compute impact levels, critical paths, amplification factors, and change gate criteria. The 3D topology is used to see cross-cluster data flows and dependency propagation clearly. ",
         "tags": ["topology", "cmdb", "blast-radius", "kafka"],
     },
     {
         "id": "effectiveness",
         "title": "Operational Effectiveness",
-        "content": "运维成效模块记录每次巡检, 模型测评和运维执行结果, 展示模型成功率, 变更次数, 恢复 Pod, 风险降低率和审计记录, 用于量化不同模型的真实运维能力. ",
+        "content": "The Ops effectiveness module records every Inspection, model evaluation, and Ops execution result, showing model success rates, change counts, recovered Pods, risk reduction rates, and Audit records to quantify the real Ops capability of different models. ",
         "tags": ["effectiveness", "model", "audit"],
     },
 ]
@@ -2134,31 +2134,31 @@ OPS_KNOWLEDGE_DOCS = [
     {
         "id": "crashloop",
         "title": "CrashLoop/OOM/Startup Failure",
-        "content": "先看 previous logs, 当前 logs, Events, lastState, 退出码, OOMKilled, 探针失败和最近配置变更. OOM 可调整 resources; 慢启动/探针失败可加 startupProbe; 配置/Secret/PVC 错误要修模板; 代码异常不自动改业务镜像. ",
+        "content": "First check previous logs, current logs, Events, lastState, exit codes, OOMKilled, probe failures, and recent configuration changes. OOM can be addressed by adjusting resources; slow startup/probe failures can add a startupProbe; configuration/Secret/PVC errors require template fixes; code exceptions do not automatically change the business image. ",
         "tags": ["crashloop", "oom", "probe", "logs"],
     },
     {
         "id": "image-pull",
         "title": "Image Pull Failure",
-        "content": "检查 ErrImagePull/ImagePullBackOff Events, 镜像 tag, registry DNS/网络, 仓库鉴权, imagePullSecret. 只有配置了 DEFAULT_IMAGE_PULL_SECRET 且证据显示鉴权失败时, 系统才自动生成 imagePullSecrets patch. ",
+        "content": "Check ErrImagePull/ImagePullBackOff Events, image tags, registry DNS/network, repository authentication, and imagePullSecret. Only when DEFAULT_IMAGE_PULL_SECRET is configured and evidence shows an authentication failure will the system automatically generate an imagePullSecrets patch. ",
         "tags": ["image", "registry", "secret"],
     },
     {
         "id": "storage",
         "title": "Storage and Config Mounting",
-        "content": "检查 FailedMount, FailedAttachVolume, PVC/PV/StorageClass, CSI, ConfigMap/Secret, 实际失败路径, 运行用户, volumeMount 和最近模板变更. 目录权限类问题必须动态匹配 Skill 决定 YAML/命令; 底层 NFS/Ceph/宿主机权限由平台侧处理. ",
+        "content": "Check FailedMount, FailedAttachVolume, PVC/PV/StorageClass, CSI, ConfigMap/Secret, the actual failing path, the running user, volumeMount, and recent template changes. Directory permission issues must dynamically match a Skill to decide the YAML/commands; underlying NFS/Ceph/host permissions are handled on the platform side. ",
         "tags": ["storage", "pvc", "configmap", "secret"],
     },
     {
         "id": "network",
         "title": "Network and Dependencies",
-        "content": "检查 Service selector, EndpointSlice, DNS, NetworkPolicy, Ingress, Service Mesh, Kafka/Redis/MySQL 等依赖链路. 没有充分证据时不自动改网络策略, 只给验证步骤和审批建议. ",
+        "content": "Check Service selectors, EndpointSlices, DNS, NetworkPolicy, Ingress, Service Mesh, and dependency chains such as Kafka/Redis/MySQL. Without sufficient evidence, network policies are not changed automatically; only verification steps and approval recommendations are provided. ",
         "tags": ["network", "service", "dns", "kafka"],
     },
     {
         "id": "production-readiness",
         "title": "Production Mode Risks",
-        "content": "健康对象也要查未来风险: 单副本, 缺 requests/limits, 缺探针, latest 镜像, 高权限 securityContext, hostNetwork, 缺 PDB/HPA 或拓扑分散策略. 可安全自动 patch 的项进入确认流程, 业务语义项需要人工补充参数. ",
+        "content": "Healthy objects are also checked for future risks: single replicas, missing requests/limits, missing probes, latest images, privileged securityContext, hostNetwork, missing PDB/HPA, or topology spread policies. Items that can be safely patched automatically enter the confirmation flow; business-semantic items require humans to supply parameters. ",
         "tags": ["production", "security", "resources", "risk"],
     },
 ]
@@ -2426,12 +2426,12 @@ async def _retrieve_knowledge(question: str, domain: str, limit: int = 5, use_ve
 
 def _fallback_knowledge_answer(question: str, docs: list[dict], include_principle: bool) -> str:
     if not docs:
-        return "我没有检索到相关知识. 建议先说明你在哪个模块遇到问题, 或描述 Pod/Workload 的 namespace, 名称和错误现象. "
-    lines = ["可以这样做: "]
+        return "I did not retrieve relevant knowledge. Please first state which module you encountered the problem in, or describe the namespace, name, and error symptoms of the Pod/Workload. "
+    lines = ["You can do the following: "]
     for doc in docs[:3]:
         lines.append(f"- {doc['title']}: {doc['content']}")
     if include_principle:
-        lines.append("原理简述: 系统先用关键词/标签检索知识片段, 再把片段和用户问题交给当前模型生成回答; 模型不可用时直接返回检索摘要. ")
+        lines.append("How it works: the system first retrieves knowledge fragments by keywords/tags, then passes the fragments and the user question to the current model to generate an answer; when the model is unavailable, the retrieval summary is returned directly. ")
     return "\n".join(lines)
 
 
@@ -2530,7 +2530,7 @@ async def add_knowledge_document(req: KnowledgeDocumentRequest):
     return {
         "status": "ok" if embedding_status in {"ready", "not_requested"} else "degraded",
         "document": clean_doc,
-        "message": "Knowledge added and vectorization completed" if embedding_status == "ready" else "知识已添加, 当前使用关键词兜底检索",
+        "message": "Knowledge added and vectorization completed" if embedding_status == "ready" else "Knowledge added; keyword fallback retrieval is currently in use",
     }
 
 
@@ -2772,9 +2772,9 @@ async def platform_self_heal_run(request: Request):
         "namespace": changes[0].get("namespace", "k8s-agent"),
         "target": f"{changes[0].get('workload_type', 'Deployment')}/{changes[0].get('workload_name', 'opsforge')}",
         "steps": [
-            {"title": "Check platform Agent health", "description": "读取 /api/health 与服务探针结果, 确认故障服务. ", "status": "pending"},
-            {"title": "Change Risk Gate", "description": "评估本次平台自修复是否会影响控制面可用性. ", "status": "pending"},
-            {"title": "Execute self-healing change", "description": "根据策略执行 restart/patch/scale, 并验证服务恢复. ", "status": "pending"},
+            {"title": "Check platform Agent health", "description": "Read /api/health and service probe results to identify the failing services. ", "status": "pending"},
+            {"title": "Change Risk Gate", "description": "Evaluate whether this platform self-repair would affect control plane availability. ", "status": "pending"},
+            {"title": "Execute self-healing change", "description": "Execute restart/patch/scale according to the policy and verify service recovery. ", "status": "pending"},
         ],
         "changes": changes,
         "requires_confirmation": True,
@@ -2789,7 +2789,7 @@ async def platform_self_heal_run(request: Request):
     PLATFORM_LAST_SELF_HEAL_AT = time.time()
     return {
         "status": result.get("status", "queued"),
-        "message": "平台自修复计划已进入统一运维队列; 每项真实变更仍需操作员逐步确认. ",
+        "message": "The platform self-repair plan has entered the unified Ops queue; every real change still requires operator confirmation step by step. ",
         "reason": (payload or {}).get("reason", ""),
         "decision": decision,
         "result": result,
@@ -2830,7 +2830,7 @@ async def test_model_profile(profile_id: str):
         llm = get_llm(temperature=0.0, max_tokens=80, profile_id=profile_id)
 
         def _call():
-            return llm.invoke("只返回一句中文: 模型接入成功")
+            return llm.invoke("Return only one sentence: model integration succeeded")
 
         resp = await asyncio.wait_for(asyncio.to_thread(_call), timeout=float(os.getenv("MODEL_PROFILE_TEST_TIMEOUT_SECONDS", "30")))
         metadata = getattr(resp, "response_metadata", {}) or {}
@@ -2874,7 +2874,7 @@ def _benchmark_context(req: ModelBenchmarkRequest) -> dict:
             })
     return {
         "scope": {"cluster": req.cluster, "namespace": req.namespace},
-        "prompt": req.prompt or "请基于这些巡检证据输出根因判断, 优先级, 可执行修复计划, 风险门禁和验证方式. ",
+        "prompt": req.prompt or "Based on this Inspection evidence, output Root Cause judgments, priorities, executable remediation plans, risk gates, and verification methods. ",
         "findings": findings[:10],
         "source": "latest-inspection" if findings else "synthetic-sre-case",
     }
@@ -2988,9 +2988,9 @@ def _score_benchmark_answer(answer: str, context: dict, latency_ms: int, usage: 
             "name": "FrontierSRE-Production-Rubric",
             "version": "2026.1",
             "weights": {item["id"]: item["weight"] for item in criteria},
-            "principle": "真实证据优先于语言流畅度; 可执行修复必须同时具备安全门禁, 回滚和恢复验证. ",
+            "principle": "Real evidence takes precedence over language fluency; executable remediation must include safety gates, Rollback, and Recovery Verification. ",
         },
-        "explain": "总分为六个生产 SRE 维度的加权和; 每项均保留命中证据, 缺失项与改进建议. ",
+        "explain": "The total score is a weighted sum of six production SRE dimensions; each retains matched evidence, missing items, and improvement suggestions. ",
     }
 
 
@@ -3009,15 +3009,15 @@ async def run_model_benchmark(req: ModelBenchmarkRequest):
 
             llm = get_llm(temperature=0.05, max_tokens=min(1800, profile.max_tokens), profile_id=profile.id)
             prompt = (
-                "你是 Kubernetes/AIOps 模型测评对象. 请不要闲聊, 基于证据输出: "
-                "1. 根因排序; 2. 可执行修复计划; 3. 变更风险门禁; 4. 恢复验证; 5. 需要人工确认的项. "
-                "不要输出 JSON. \n\n"
+                "You are the model under Kubernetes/AIOps evaluation. Do not make small talk; output based on evidence: "
+                "1. Root Cause ranking; 2. Executable remediation plan; 3. Change risk gates; 4. Recovery Verification; 5. Items requiring Human Confirmation. "
+                "Do not output JSON. \n\n"
                 f"{json.dumps(_redact_sensitive(context), ensure_ascii=False)[:12000]}"
             )
 
             def _call():
                 return llm.invoke([
-                    SystemMessage(content="你是顶级 Kubernetes SRE 专家, 回答要简洁, 证据驱动, 可执行. "),
+                    SystemMessage(content="You are a top-tier Kubernetes SRE expert; answers must be concise, evidence-driven, and executable. "),
                     HumanMessage(content=prompt),
                 ])
 
@@ -3041,7 +3041,7 @@ async def run_model_benchmark(req: ModelBenchmarkRequest):
                 "profile_id": profile_id,
                 "status": "failed",
                 "latency_ms": latency_ms,
-                "score": {"total": 0, "explain": "模型调用失败, 无法评分. "},
+                "score": {"total": 0, "explain": "Model invocation failed; scoring is not possible. "},
                 "error": f"{type(exc).__name__}: {_redact_text(str(exc))}",
             }
         results.append(result)
@@ -3059,13 +3059,13 @@ async def run_model_benchmark(req: ModelBenchmarkRequest):
                 "Evidence Grounding": 22, "Root Cause Reasoning": 20, "Repair Depth": 22,
                 "Safe Change": 16, "Recovery Verification": 12, "Response Efficiency": 8,
             },
-            "formula": "总分 = Σ(维度得分 × 维度权重); S>=90, A>=80, B>=70, C>=60, 否则 D. ",
+            "formula": "Total score = Σ(dimension score × dimension weight); S>=90, A>=80, B>=70, C>=60, otherwise D. ",
             "basis": [
                 "Google SRE SLO/error budget and progressive risk control principles",
-                "Kubernetes 声明式变更, 最小权限, 可回滚与 rollout 收敛验证",
+                "Kubernetes declarative changes, least privilege, rollback capability, and rollout convergence verification",
                 "DORA change failure rate/recovery time and OpenTelemetry observability evidence chains",
             ],
-            "scope": "这是公开, 可审计的 frontier AI infrastructure SRE 基准, 不冒充任何组织未公开的内部评分标准. ",
+            "scope": "This is a public, auditable frontier AI infrastructure SRE benchmark and does not impersonate any organization's unpublished internal scoring standards. ",
         },
         "results": sorted(results, key=lambda x: (x.get("score") or {}).get("total", 0), reverse=True),
     }
@@ -3106,7 +3106,7 @@ async def model_benchmark(limit: int = 20):
             "weights": {"Evidence Grounding": 22, "Root Cause Reasoning": 20, "Repair Depth": 22, "Safe Change": 16, "Recovery Verification": 12, "Response Efficiency": 8},
             "formula": "Total score = Σ(dimension score × dimension weight)",
             "basis": ["SLO/Error Budget", "Kubernetes Safe Changes", "Recovery Verification", "DORA Effectiveness", "OpenTelemetry Evidence Chain"],
-            "scope": "公开可审计的生产 SRE 基准; 离线答案评分与线上真实修复成效分开记录. ",
+            "scope": "A public, auditable production SRE benchmark; offline answer scoring and online real remediation effectiveness are recorded separately. ",
         },
         "leaderboard": sorted(rows, key=lambda x: x["avg_score"], reverse=True),
         "runs": list(reversed(runs)),
@@ -3124,9 +3124,9 @@ async def ai_effectiveness():
 async def algorithm_registry():
     return {
         "status": "ok",
-        "positioning": "本项目的核心不是普通聊天, 而是算法驱动的 AIOps 决策控制面. ",
+        "positioning": "The core of this project is not ordinary chat but an algorithm-driven AIOps decision control plane. ",
         "patent": {
-            "title": "一种云原生灰度发布门禁控制方法, 系统及存储介质",
+            "title": "A cloud-native Canary release gate control method, system, and storage medium",
             "mapped_modules": [
                 "Change Semantic Operators",
                 "Change-Sensitive Causal Propagation Graph",
@@ -3238,7 +3238,7 @@ def _algorithm_live_cases() -> dict:
                 "id": "live-blast-radius",
                 "title": "Topology Impact analysis / Blast Radius",
                 "algorithm": "ChangeSensitiveBlastRadius",
-                "where_used": "拓扑影响分析, SRE Run 影响判断, 自动运维前审批门禁",
+                "where_used": "Topology impact analysis, SRE Run impact judgment, and pre-autonomous-Ops approval gates",
                 "input": {"finding": top_finding.get("title"), "cluster": top_finding.get("cluster"), "namespace": top_finding.get("namespace")},
                 "output": {
                     "impact_level": blast.get("impact_level"),
@@ -3246,13 +3246,13 @@ def _algorithm_live_cases() -> dict:
                     "amplification_factor": blast.get("amplification_factor"),
                     "critical_paths": (blast.get("blast_radius") or {}).get("critical_paths", [])[:4],
                 },
-                "action_effect": "影响分数 high/critical 时, 修复动作必须先展示影响路径, dry-run 与人工确认. ",
+                "action_effect": "When the impact score is high/critical, remediation Actions must first present the impact path, dry-run, and Human Confirmation. ",
             },
             {
                 "id": "live-release-gate",
                 "title": "Change risk analysis / Canary gate",
                 "algorithm": "SemanticGrayReleaseGate",
-                "where_used": "修复配置, 扩缩容, 发布变更前的通过/暂停/回滚/人工审批判断",
+                "where_used": "Pass/pause/rollback/Human Approval decisions before configuration fixes, scaling, and release changes",
                 "input": {"change": "pod_change", "target": selected.get("title")},
                 "output": {
                     "verdict": release.get("verdict"),
@@ -3261,7 +3261,7 @@ def _algorithm_live_cases() -> dict:
                     "risk": release.get("risk"),
                     "selected_strategy": release.get("selected_strategy"),
                 },
-                "action_effect": "如果不在安全包络内, 系统不会直接执行扩大影响面的变更, 而会要求人工审批或最小灰度. ",
+                "action_effect": "If outside the safety envelope, the system will not directly execute changes that expand the impact scope; it will require Human Approval or a minimal Canary. ",
             },
         ])
     if LAST_INSPECTION_PAYLOAD:
@@ -3269,7 +3269,7 @@ def _algorithm_live_cases() -> dict:
             "id": "live-inspection-priority",
             "title": "AI Inspection Anomaly Ranking / Automated Ops Queuing",
             "algorithm": "InspectionEvidencePriority",
-            "where_used": "AI 巡检结果排序, 自动运维优先队列, 告警去重",
+            "where_used": "AI Inspection result ranking, autonomous Ops priority queues, and Alert deduplication",
             "input": {
                 "findings": len(findings),
                 "source": LAST_INSPECTION_PAYLOAD.get("source"),
@@ -3279,7 +3279,7 @@ def _algorithm_live_cases() -> dict:
                 "algorithm": LAST_INSPECTION_PAYLOAD.get("inspection_algorithm"),
                 "top_risks": (LAST_INSPECTION_PAYLOAD.get("summary") or {}).get("priority_top", []),
             },
-            "action_effect": "分数最高的问题会排在最前, 并且自动运维只对有可执行 plan 的对象发起动作. ",
+            "action_effect": "The highest-scoring issues are ranked first, and autonomous Ops only initiates Actions on objects that have an executable plan. ",
         })
     return {"cases": cases, "source": "latest-inspection" if LAST_INSPECTION_PAYLOAD else "waiting-for-runtime-data"}
 
@@ -3288,7 +3288,7 @@ async def algorithm_workbench():
     live = _algorithm_live_cases()
     return {
         "status": "ok",
-        "positioning": "算法展示模块呈现算法在实际 AIOps 流程中的运行结果, 而不是静态说明. ",
+        "positioning": "The algorithm showcase module presents the running results of algorithms in the actual AIOps flow rather than static descriptions. ",
         "runtime_source": live["source"],
         "cases": live["cases"],
         "recent_decisions": list(reversed(ALGORITHM_DECISIONS_STORE[-30:])),
@@ -3297,19 +3297,19 @@ async def algorithm_workbench():
                 "module": "Topology Impact Analysis",
                 "algorithm": "ChangeSensitiveBlastRadius",
                 "api": "/api/topology/impact",
-                "effect": "计算单 Pod/Workload 变化对 Service, 依赖, 架构的爆炸半径和传播路径. ",
+                "effect": "Computes the Blast Radius and propagation paths of a single Pod/Workload change on Services, dependencies, and architecture. ",
             },
             {
                 "module": "Change Risk Analysis",
                 "algorithm": "SemanticGrayReleaseGate",
                 "api": "/api/release-gate/evaluate",
-                "effect": "计算错误预算安全包络, 决定通过, 暂停, 回滚或人工审批. ",
+                "effect": "Computes the Error Budget safety envelope to decide pass, pause, Rollback, or Human Approval. ",
             },
             {
                 "module": "AI Inspection and Automated Ops",
                 "algorithm": "InspectionEvidencePriority",
                 "api": "/api/inspection/run",
-                "effect": "根据严重级别, 问题类型, 影响面, 冗余风险和证据置信度排序. ",
+                "effect": "Sorts by severity, issue type, impact scope, redundancy risk, and evidence confidence. ",
             },
         ],
     }
@@ -3319,7 +3319,7 @@ async def algorithm_workbench():
 # Alert
 # ============================================================
 async def proxy_alert(request: Request):
-    """模拟 Alertmanager Webhook, 触发完整 SRE 流程"""
+    """Simulates an Alertmanager Webhook to trigger the full SRE flow"""
     started_at = datetime.now(timezone.utc)
     incoming = await request.json()
     body, meta = _normalize_alertmanager_body(incoming)
@@ -3672,12 +3672,12 @@ def _fallback_blast_radius_policy(req: TopologyImpactRequest, graph: dict, selec
             "critical_paths": critical_paths,
         },
         "aiops_value": [
-            "将 source/target 与 from/to 混用的 CMDB 边统一成算法输入, 避免影响面归零. ",
-            "用图遍历, 风险权重, 依赖数量和传播深度形成可解释的变更审批基线. ",
+            "Unifies CMDB edges that mix source/target and from/to conventions into algorithm input to avoid the impact scope collapsing to zero. ",
+            "Uses graph traversal, risk weights, dependency counts, and propagation depth to form an explainable change approval baseline. ",
         ],
         "recommended_actions": [
-            "优先验证关键路径上的 Service, Pod, Kafka/ELK 或数据依赖是否存在同向异常. ",
-            "如果影响等级为 high/critical, 执行修复前应开启人工确认和变更门禁. ",
+            "Prioritizes verifying whether Services, Pods, Kafka/ELK, or data dependencies on the critical path show anomalies in the same direction. ",
+            "If the impact level is high/critical, enable Human Confirmation and change gates before executing remediation. ",
         ],
         "error": f"{type(error).__name__}: {error}",
     }
@@ -3728,7 +3728,7 @@ async def analyze_topology_impact(req: TopologyImpactRequest):
             "critical_paths": (policy.get("blast_radius") or {}).get("critical_paths", [])[:5],
         },
         {"selected": (req.selected or {}).get("title") or (req.selected or {}).get("id"), "scenario": req.scenario},
-        "用于决定影响面, 关键路径, 是否需要人工确认和后续变更门禁. ",
+        "Used to determine impact scope, critical paths, whether Human Confirmation is needed, and subsequent change gates. ",
     )
     try:
         def _call_llm() -> str:
@@ -3739,7 +3739,7 @@ async def analyze_topology_impact(req: TopologyImpactRequest):
 
             llm = get_llm(temperature=0.05, max_tokens=1800)
             result = llm.invoke([
-                SystemMessage(content="你是企业级 Kubernetes AIOps 产品中的 SRE 拓扑影响分析专家. "),
+                SystemMessage(content="You are the SRE topology impact analysis expert in an enterprise-grade Kubernetes AIOps product. "),
                 HumanMessage(content=_topology_prompt(policy, req)),
             ])
             return getattr(result, "content", str(result))
@@ -3797,7 +3797,7 @@ async def evaluate_gray_release_gate(req: ReleaseGateRequest):
                 "selected_strategy": result.get("selected_strategy"),
             },
             {"change": req.change, "runtime": req.runtime},
-            "用于决定发布/修复变更是通过, 暂停, 回滚还是转人工审批. ",
+            "Used to decide whether a release/remediation change passes, pauses, rolls back, or escalates to Human Approval. ",
         )
         return result
     except Exception as e:
@@ -3869,7 +3869,7 @@ def _normalize_rancher_base_url(raw: str) -> str:
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
         raise ValueError("RANCHER_URL must be a valid http/https address")
     if parsed.username or parsed.password or parsed.query or parsed.fragment:
-        raise ValueError("RANCHER_URL 不能包含账号, 密码, 查询参数或 fragment")
+        raise ValueError("RANCHER_URL must not contain an account, password, query parameters, or a fragment")
     return normalized
 
 
@@ -4266,7 +4266,7 @@ async def _rancher_execution_configuration(cluster_id: str):
         payload = response.json()
     content = str(payload.get("config") or payload.get("kubeconfig") or "")
     if not content:
-        raise RuntimeError("Rancher 未返回临时 kubeconfig; 当前 Token 可能缺少 generateKubeconfig 权限")
+        raise RuntimeError("Rancher did not return a temporary kubeconfig; the current Token may lack the generateKubeconfig permission")
     return await asyncio.to_thread(CLUSTER_REGISTRY.configuration_from_content, content)
 
 
@@ -4708,7 +4708,7 @@ async def upsert_rancher_connection(req: RancherConnectionUpsertRequest):
         raise HTTPException(
             status_code=422,
             detail={
-                "message": "Rancher 连接验证失败, 当前 ConfigMap/加密配置保持不变",
+                "message": "Rancher connection verification failed; the current ConfigMap/encrypted configuration remains unchanged",
                 "error": f"{type(exc).__name__}: {_redact_text(str(exc))}",
             },
         ) from exc
@@ -4744,9 +4744,9 @@ async def delete_rancher_connection_override():
         "status": "deleted" if deleted else "unchanged",
         "active_connection": _rancher_connection_metadata(),
         "message": (
-            "页面 Rancher 覆盖配置已删除, 已回退到 ConfigMap/Secret. "
+            "The page-level Rancher override configuration has been deleted and has fallen back to ConfigMap/Secret. "
             if deleted
-            else "没有页面 Rancher 覆盖配置; ConfigMap/Secret 未被修改. "
+            else "There is no page-level Rancher override configuration; ConfigMap/Secret was not modified. "
         ),
     }
 
@@ -4754,7 +4754,7 @@ async def delete_rancher_connection_override():
 async def rancher_status():
     managed = _managed_cluster_metadata()
     if not _rancher_enabled():
-        return {"enabled": bool(managed), "status": "ok" if managed else "disabled", "clusters": managed, "cluster_count": len(managed), "cluster_sources": ["kubeconfig"] if managed else [], "connection": _rancher_connection_metadata(), "message": f"已通过 kubeconfig 纳管 {len(managed)} 个集群. " if managed else "Rancher 尚未配置, 可在 Web 页面选择 Rancher 或 kubeconfig 纳管集群. "}
+        return {"enabled": bool(managed), "status": "ok" if managed else "disabled", "clusters": managed, "cluster_count": len(managed), "cluster_sources": ["kubeconfig"] if managed else [], "connection": _rancher_connection_metadata(), "message": f"已通过 kubeconfig 纳管 {len(managed)} 个集群. " if managed else "Rancher is not configured yet; you can onboard Clusters via Rancher or kubeconfig on the Web page. "}
     try:
         clusters = [*(await _rancher_clusters()), *managed]
         return {
@@ -4778,7 +4778,7 @@ async def rancher_status():
             "cluster_count": len(managed),
             "cluster_sources": ["kubeconfig"] if managed else [],
             "connection": _rancher_connection_metadata(),
-            "message": f"Rancher 暂不可用; {len(managed)} 个 kubeconfig 集群仍可正常纳管. " if managed else "Rancher 连接失败. ",
+            "message": f"Rancher 暂不可用; {len(managed)} 个 kubeconfig 集群仍可正常纳管. " if managed else "Rancher connection failed. ",
         }
 
 
@@ -4805,7 +4805,7 @@ async def upsert_managed_cluster(req: ManagedClusterUpsertRequest):
             bearer_token=req.bearer_token.get_secret_value() if req.bearer_token else "",
         )
         if verified["status"] != "connected":
-            raise HTTPException(status_code=422, detail={"message": "kubeconfig 连接验证失败, 未覆盖已有凭据", "cluster": verified})
+            raise HTTPException(status_code=422, detail={"message": "kubeconfig connection verification failed; existing Credentials were not overwritten", "cluster": verified})
         await RANCHER_INVENTORY_CACHE.invalidate()
         return verified
     except HTTPException:
@@ -4833,7 +4833,7 @@ async def refresh_managed_cluster_token(cluster_id: str, req: ManagedClusterToke
     except (ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if verified["status"] != "connected":
-        raise HTTPException(status_code=422, detail={"message": "新 Token 验证失败, 未覆盖已有凭据", "cluster": verified})
+        raise HTTPException(status_code=422, detail={"message": "New Token verification failed; existing Credentials were not overwritten", "cluster": verified})
     await RANCHER_INVENTORY_CACHE.invalidate()
     return verified
 
@@ -4856,7 +4856,7 @@ async def rancher_inventory():
             "clusters": [],
             "inventory": [],
             "summary": {"clusters": 0, "namespaces": 0, "pods": 0, "workloads": 0, "nodes": 0},
-            "message": "Rancher 尚未配置; 请在 Web 页面上传 kubeconfig 纳管集群. ",
+            "message": "Rancher is not configured yet; please upload a kubeconfig on the Web page to onboard Clusters. ",
         }
     cache_key = f"cluster:inventory:{_rancher_base()}:{os.getenv('RANCHER_CLUSTER_IDS', 'all')}:{','.join(item['id'] for item in managed)}"
     cached = await RANCHER_INVENTORY_CACHE.get(cache_key)
@@ -4903,7 +4903,7 @@ async def rancher_inventory():
         "inventory": inventory,
         "summary": summary,
         "errors": errors,
-        "node_condition_standard": "Ready=True 为节点就绪; DiskPressure/MemoryPressure/PIDPressure/NetworkUnavailable=True 才是异常, False 表示无对应压力. ",
+        "node_condition_standard": "Ready=True means the Node is ready; only DiskPressure/MemoryPressure/PIDPressure/NetworkUnavailable=True is abnormal, while False means no corresponding pressure. ",
     }
     await RANCHER_INVENTORY_CACHE.set(cache_key, payload)
     return {**payload, "cache": {"hit": False, "ttl_seconds": RANCHER_INVENTORY_CACHE.ttl_seconds}}
@@ -4916,7 +4916,7 @@ async def unified_resources(
     limit: int = 500,
     cursor: str = "",
 ):
-    """聚合 Kubernetes 与全栈基础设施资源, 供资源浏览器和外部系统统一调用. """
+    """Aggregates Kubernetes and full-stack infrastructure resources for unified access by the resource browser and external systems. """
     kubernetes_payload, infrastructure_payload = await asyncio.gather(
         rancher_inventory(),
         asyncio.to_thread(infrastructure_providers_payload),
@@ -4985,7 +4985,7 @@ async def _managed_topology_payload() -> dict:
         "status": "degraded" if diagnostics["errors"] else "ok" if nodes else "empty",
         "enabled": True,
         "source": "encrypted-kubeconfig",
-        "message": "拓扑由已纳管集群的实时 Kubernetes 对象构建. ",
+        "message": "The topology is built from live Kubernetes objects of onboarded Clusters. ",
         "nodes": nodes,
         "edges": list(unique_edges.values()),
         "diagnostics": diagnostics,
@@ -5358,7 +5358,7 @@ async def _fetch_beyla_direct_pod_log_flows(
             "id": "ebpf_beyla_direct",
             "status": "empty",
             "collectors": 0,
-            "hint": "纳管清单中没有匹配到 Beyla DaemonSet Pod. ",
+            "hint": "No Beyla DaemonSet Pod was matched in the onboarded inventory. ",
         }
 
     semaphore = asyncio.Semaphore(concurrency)
@@ -5467,9 +5467,9 @@ async def _fetch_beyla_direct_pod_log_flows(
         "node_coverage": node_coverage,
         "errors": errors[:20],
         "hint": (
-            "Alloy/Loki 未返回 flow, 已直接从已纳管集群的 Beyla Pod 日志恢复真实数据. "
+            "Alloy/Loki returned no flows; real data has been recovered directly from the Beyla Pod logs of onboarded Clusters. "
             if flows else
-            "Beyla Pod 可访问但当前日志窗口没有 network_flow; 请先制造跨 Pod/Service 流量并检查 collector 日志. "
+            "The Beyla Pod is reachable but the current log window contains no network_flow; please first generate cross-Pod/Service traffic and check the collector logs. "
         ),
     }
 
@@ -5490,7 +5490,7 @@ async def _beyla_node_coverage(req: ExternalTrafficFlowRequest, stream_labels: l
         return {
             "status": "unknown",
             "error": f"{type(exc).__name__}: {_redact_text(str(exc))}",
-            "hint": "无法在时限内读取节点/DaemonSet 清单; 流量数据仍保留, 但不能宣称全节点覆盖. ",
+            "hint": "Unable to read the Node/DaemonSet inventory within the time limit; traffic data is retained but full-Node coverage cannot be claimed. ",
         }
 
     requested_cluster = str(req.cluster_id or req.cluster or "all")
@@ -5554,9 +5554,9 @@ async def _beyla_node_coverage(req: ExternalTrafficFlowRequest, stream_labels: l
         "observed_flow_nodes": public_nodes(observed),
         "contract": "all compatible Linux nodes have one Ready Beyla collector; flow-observed nodes emitted real network_flow data in the selected window",
         "hint": (
-            "Beyla 尚未覆盖所有兼容 Linux 节点; 先修复列出的缺失 DaemonSet Pod, 再评估拓扑完整性. "
+            "Beyla does not yet cover all compatible Linux Nodes; fix the listed missing DaemonSet Pods first, then evaluate topology completeness. "
             if missing_collectors else
-            "全节点采集器已就绪; 没有业务流量的节点在当前窗口可能不会产生 network_flow. "
+            "The all-Node collector is ready; Nodes without business traffic may not produce network_flow in the current window. "
         ),
     }
 
@@ -5617,7 +5617,7 @@ async def _fetch_beyla_loki_flows(req: ExternalTrafficFlowRequest) -> tuple[list
         return [], [{
             "id": "ebpf_beyla",
             "status": "not_configured",
-            "hint": "LOKI_URL 未配置. 若使用 manifests/ebpf-beyla.yaml, 请同时部署 grafana-observability.yaml, 让 Alloy 收集 Beyla flow 日志到 Loki. ",
+            "hint": "LOKI_URL is not configured. If you use manifests/ebpf-beyla.yaml, also deploy grafana-observability.yaml so that Alloy collects Beyla flow logs into Loki. ",
         }]
 
     namespace = os.getenv("BEYLA_LOKI_NAMESPACE", "opsforge-ebpf").strip() or "opsforge-ebpf"
@@ -5726,10 +5726,10 @@ async def _fetch_beyla_loki_flows(req: ExternalTrafficFlowRequest) -> tuple[list
             "node_coverage": node_coverage,
             "stream_labels": stream_labels[:5],
             "hint": (
-                "已通过备用 Loki label 查询发现 Beyla 流; 请把页面显示的 effective_query 固化到 BEYLA_LOKI_QUERY. "
+                "Beyla flows were discovered via a fallback Loki label query; please persist the effective_query shown on the page into BEYLA_LOKI_QUERY. "
                 if flows and effective_query != query else ""
                 if flows else
-                "Loki 可达但没有解析到 network_flow; 检查 Beyla network.enable/print_flows, 日志采集器是否收集该 namespace, 以及页面展示的查询尝试. "
+                "Loki is reachable but no network_flow was parsed; check Beyla network.enable/print_flows, whether the log collector gathers that namespace, and the query attempts shown on the page. "
             ),
         }]
     except Exception as exc:
@@ -5866,7 +5866,7 @@ async def _observed_flow_only_topology(cmdb_error: str = "") -> dict:
         "status": "ok" if observed_flows else "degraded",
         "enabled": True,
         "source": cfg.get("url") or "beyla-loki",
-        "message": "CMDB 不可用, 已使用 eBPF/CNI 真实观测流量生成临时拓扑. " if cmdb_error else "已使用 eBPF/CNI 真实观测流量生成拓扑. ",
+        "message": "CMDB is unavailable; a temporary topology has been generated from real eBPF/CNI observed traffic. " if cmdb_error else "The topology has been generated from real eBPF/CNI observed traffic. ",
         "summary": {},
         "diagnostics": {"cmdb_error": cmdb_error} if cmdb_error else {},
         "nodes": [],
@@ -5962,7 +5962,7 @@ async def _fetch_configured_observed_flows(req: ExternalTrafficFlowRequest) -> t
         return [], [{
             "id": "observed_flow",
             "status": "not_configured",
-            "hint": "配置 EBPF_FLOW_URL/FLANNEL_EBPF_FLOW_URL/CANAL_EBPF_FLOW_URL/CALICO_FLOW_URL/HUBBLE_FLOW_URL 后可接入真实网络流; 也可以直接 kubectl apply -f manifests/ebpf-beyla.yaml, 从 0 部署 Beyla eBPF Collector. ",
+            "hint": "Configure EBPF_FLOW_URL/FLANNEL_EBPF_FLOW_URL/CANAL_EBPF_FLOW_URL/CALICO_FLOW_URL/HUBBLE_FLOW_URL to ingest real network flows; alternatively run kubectl apply -f manifests/ebpf-beyla.yaml directly to deploy the Beyla eBPF Collector from scratch. ",
         }]
     source_system = str(cfg.get("source_system") or "observed_flow")
     headers = {"Accept": "application/json"}
@@ -6083,9 +6083,9 @@ async def external_traffic_flows(req: ExternalTrafficFlowRequest):
         *source_status,
     ]
     payload["message"] = (
-        "已输出集群边界外的数据流. observed 表示 flannel/canal/calico/cilium 对应 eBPF Collector, Calico Flow 或 Kiali 等真实网络观测, inferred 表示 K8s/CMDB 配置推断. "
+        "Data flows outside the Cluster boundary have been output. observed means real network observation via the corresponding flannel/canal/calico/cilium eBPF Collector, Calico Flow, or Kiali; inferred means inference from K8s/CMDB configuration. "
         if payload["summary"]["total"]
-        else "当前范围没有发现集群外或跨集群数据流; flannel/canal/calico 环境如需真实字节级流量, 请接入企业 eBPF Collector, Calico Flow/Goldmane, Kiali 或 Flow Observation. "
+        else "No out-of-cluster or cross-cluster data flows were found in the current scope; for real byte-level traffic in flannel/canal/calico environments, integrate an enterprise eBPF Collector, Calico Flow/Goldmane, Kiali, or Flow Observation. "
     )
     await EXTERNAL_TRAFFIC_CACHE.set(cache_key, payload)
     return {**payload, "cache": {"hit": False, "ttl_seconds": EXTERNAL_TRAFFIC_CACHE.ttl_seconds}}
@@ -6234,7 +6234,7 @@ async def prometheus_summary(cluster: str = "all"):
     if not SERVICES.get("prometheus"):
         fallback = await _rancher_metrics_fallback(cluster)
         if fallback.get("enabled"):
-            return await cached_response({"status": "ok", "enabled": True, "source": "rancher-metrics-api", "message": "PROMETHEUS_URL 未配置, 已使用 Rancher metrics API 汇总. ", **fallback})
+            return await cached_response({"status": "ok", "enabled": True, "source": "rancher-metrics-api", "message": "PROMETHEUS_URL is not configured; summaries were aggregated via the Rancher metrics API. ", **fallback})
         return await cached_response({"status": "disabled", "enabled": False, "message": "PROMETHEUS_URL is not configured"})
     cluster_pattern = await _prometheus_cluster_pattern(cluster)
     query_attempts = []
@@ -6262,7 +6262,7 @@ async def prometheus_summary(cluster: str = "all"):
                     "cluster_label": selected_label,
                     "cluster_pattern": cluster_pattern,
                     "fallback_to_rancher": True,
-                    "message": "Prometheus 核心指标查询失败, 已通过 Rancher metrics API 汇总. ",
+                    "message": "Prometheus core metric queries failed; summaries were aggregated via the Rancher metrics API. ",
                     **rancher_fallback,
                     "query_attempts": query_attempts,
                 })
@@ -6287,7 +6287,7 @@ async def prometheus_summary(cluster: str = "all"):
                         "cluster_label": selected_label,
                         "cluster_pattern": cluster_pattern,
                         "fallback_to_rancher": True,
-                        "message": "Prometheus 未匹配到多集群指标或查询失败, 已通过 Rancher metrics API 汇总. ",
+                        "message": "Prometheus did not match multi-cluster metrics or the query failed; summaries were aggregated via the Rancher metrics API. ",
                         **rancher_fallback,
                         "query_attempts": query_attempts,
                     })
@@ -6304,7 +6304,7 @@ async def prometheus_summary(cluster: str = "all"):
             "queries": queries,
             "fallback_queries": fallback_queries,
             "query_attempts": query_attempts,
-            "message": "Prometheus 指标未匹配到所选集群标签, 已回退到未按集群切分的全局指标. " if fallback_to_global else "",
+            "message": "Prometheus metrics did not match the selected Cluster labels; fallback to global metrics not split by Cluster. " if fallback_to_global else "",
         })
     except Exception as e:
         rancher_fallback = await _rancher_metrics_fallback(cluster)
@@ -6315,7 +6315,7 @@ async def prometheus_summary(cluster: str = "all"):
                 "cluster": cluster,
                 "source": "rancher-metrics-api",
                 "fallback_to_rancher": True,
-                "message": "Prometheus 查询异常, 已自动降级为 Rancher metrics API. ",
+                "message": "Prometheus query error; automatically degraded to the Rancher metrics API. ",
                 "prometheus_error": f"{type(e).__name__}: {e}",
                 **rancher_fallback,
             })
@@ -6344,7 +6344,7 @@ def _increased_memory_quantity(value: str | None) -> str:
 
 
 def _probe_patch_from_container(container: dict) -> dict:
-    """从已有探针复制 handler, 生成 Kubernetes 可接受的探针调优 patch. """
+    """Copies the handler from existing probes to generate a Kubernetes-acceptable probe tuning patch. """
     handler_keys = ("httpGet", "tcpSocket", "exec", "grpc")
     source = (
         container.get("startupProbe")
@@ -6380,7 +6380,7 @@ def _probe_patch_from_container(container: dict) -> dict:
 
 
 def _container_patch_base(container_name: str, container: dict) -> dict:
-    """JSON merge patch 会替换 containers 列表, 因此容器 patch 必须保留 image. """
+    """A JSON merge patch replaces the containers list, so a container patch must preserve the image. """
     patch = {"name": container_name}
     image = str((container or {}).get("image") or "").strip()
     if image:
@@ -6417,7 +6417,7 @@ def _expert_playbook_catalog() -> list[dict]:
         {
             "category": "Network/Dependencies",
             "diagnostics": ["Service/Endpoint", "DNS", "NetworkPolicy", "Ingress/Service Mesh", "Kafka/database connection"],
-            "safe_mutations": ["无充分证据时不自动改网络策略, 只生成验证清单"],
+            "safe_mutations": ["Without sufficient evidence, network policies are not changed automatically; only a verification checklist is generated"],
             "human_required": ["Open production network policy", "External dependency account/ACL/firewall change"],
         },
         {
@@ -6429,7 +6429,7 @@ def _expert_playbook_catalog() -> list[dict]:
         {
             "category": "Control Plane/Admission/Certificates",
             "diagnostics": ["API Server latency", "admission webhook", "CABundle/SAN/Validity", "controller leader election", "etcd signals"],
-            "safe_mutations": ["默认只读诊断, 隔离故障范围, 给出精确权限申请"],
+            "safe_mutations": ["Read-only diagnosis by default; isolate the fault scope and provide a precise permission request"],
             "human_required": ["Webhook failurePolicy", "Certificate rotation", "Control plane component change"],
         },
         {
@@ -6536,8 +6536,8 @@ def _workload_production_risk_findings(workload: dict, *, cluster: dict | None =
                 "code": "missing_resources",
                 "severity": "P2",
                 "title": f"容器 {cname} 缺少完整 requests/limits",
-                "why_it_matters": "生产中缺少资源边界会导致调度不准, 抢占不可控, HPA/容量判断失真. ",
-                "safe_action": "补齐保守的 cpu/memory requests 与 limits, 执行后观察实际用量再微调. ",
+                "why_it_matters": "In production, missing resource boundaries cause inaccurate scheduling, uncontrollable preemption, and distorted HPA/capacity judgments. ",
+                "safe_action": "Fill in conservative cpu/memory requests and limits, then fine-tune after observing actual usage. ",
             })
             patch_containers.append(_default_resource_patch(container))
         has_readiness = bool(container.get("readinessProbe") or container.get("readiness_probe"))
@@ -6548,16 +6548,16 @@ def _workload_production_risk_findings(workload: dict, *, cluster: dict | None =
                 "code": "probe_policy_gap",
                 "severity": "P2",
                 "title": f"容器 {cname} 探针策略不完整",
-                "why_it_matters": "缺少 readiness/liveness/startup 会让流量过早进入或故障实例长期留在服务后端. ",
-                "safe_action": "需要基于应用真实健康检查端口/路径生成探针; 未确认路径前不自动写入伪探针. ",
+                "why_it_matters": "Missing readiness/liveness/startup probes let traffic enter too early or faulty instances linger in service backends. ",
+                "safe_action": "Probes must be generated from the application's real health check port/path; fake probes are not written automatically before the path is confirmed. ",
             })
         if _image_tag_is_mutable(container.get("image", "")):
             risks.append({
                 "code": "mutable_image_tag",
                 "severity": "P1",
                 "title": f"容器 {cname} 使用可变镜像 tag",
-                "why_it_matters": "latest/dev/snapshot 或无 tag 会让同一 YAML 在不同时间部署出不同镜像, 回滚和审计都不可靠. ",
-                "safe_action": "改为不可变版本号或 digest; 需要你确认目标镜像版本后才能自动 patch. ",
+                "why_it_matters": "latest/dev/snapshot or missing tags make the same YAML deploy different images at different times, making Rollback and Audit unreliable. ",
+                "safe_action": "Change to an immutable version or digest; automatic patching requires you to confirm the target image version first. ",
             })
             high = True
         if security_context.get("privileged") is True or security_context.get("allowPrivilegeEscalation") is True:
@@ -6565,8 +6565,8 @@ def _workload_production_risk_findings(workload: dict, *, cluster: dict | None =
                 "code": "privilege_escalation",
                 "severity": "P1",
                 "title": f"容器 {cname} 存在高权限运行风险",
-                "why_it_matters": "privileged 或提权会扩大容器逃逸/横向移动影响面, 生产默认应关闭. ",
-                "safe_action": "关闭 allowPrivilegeEscalation; privileged=false 需要先确认驱动/采集类组件例外. ",
+                "why_it_matters": "privileged or elevated privileges expand the container escape/lateral movement impact scope and should be disabled by default in production. ",
+                "safe_action": "Disable allowPrivilegeEscalation; privileged=false requires confirming driver/collector component exceptions first. ",
             })
             high = True
             security_patches.append({
@@ -6579,16 +6579,16 @@ def _workload_production_risk_findings(workload: dict, *, cluster: dict | None =
             "code": "single_replica",
             "severity": "P2",
             "title": "Production mode found a single-replica workload",
-            "why_it_matters": "单 Pod 故障, 节点维护或滚动发布会直接影响该服务可用性. ",
-            "safe_action": "提升到 2 副本; 若这是有状态单实例, 请打 aiops.example.com/single-replica-ok=true 豁免. ",
+            "why_it_matters": "Single-Pod failures, Node maintenance, or rolling releases directly affect this service's availability. ",
+            "safe_action": "Scale up to 2 replicas; if this is a stateful single instance, apply the aiops.example.com/single-replica-ok=true exemption. ",
         })
     if pod_spec.get("hostNetwork") or pod_spec.get("hostPID") or pod_spec.get("hostIPC"):
         risks.append({
             "code": "host_namespace",
             "severity": "P1",
             "title": "Workload uses host network/process namespace",
-            "why_it_matters": "hostNetwork/hostPID/hostIPC 会显著扩大爆炸半径, 只有网络/节点代理类组件应豁免. ",
-            "safe_action": "核对是否为平台组件; 业务应用建议移除 host 级权限后灰度发布. ",
+            "why_it_matters": "hostNetwork/hostPID/hostIPC significantly expands the Blast Radius; only network/Node agent components should be exempted. ",
+            "safe_action": "Verify whether it is a platform component; business applications are advised to remove host-level privileges and release via Canary. ",
         })
         high = True
 
@@ -6603,7 +6603,7 @@ def _workload_production_risk_findings(workload: dict, *, cluster: dict | None =
                 kind,
                 name,
                 {"spec": {"template": {"spec": {"containers": patch_containers}}}},
-                "生产模式发现资源边界缺失; 补齐保守 requests/limits, 减少调度和容量风险. ",
+                "Production mode detected missing resource boundaries; fill in conservative requests/limits to reduce scheduling and capacity risk. ",
             ))
         if security_patches:
             changes.append(_workload_patch_change(
@@ -6611,7 +6611,7 @@ def _workload_production_risk_findings(workload: dict, *, cluster: dict | None =
                 kind,
                 name,
                 {"spec": {"template": {"spec": {"containers": security_patches}}}},
-                "生产模式发现容器提权风险; 关闭 allowPrivilegeEscalation, 降低横向影响面. ",
+                "Production mode detected container privilege escalation risk; disable allowPrivilegeEscalation to reduce the lateral impact scope. ",
             ))
         if replicas <= 1 and kind.lower() in {"deployment", "statefulset"}:
             changes.append(_workload_patch_change(
@@ -6619,7 +6619,7 @@ def _workload_production_risk_findings(workload: dict, *, cluster: dict | None =
                 kind,
                 name,
                 {"spec": {"replicas": 2}},
-                "生产模式发现单副本风险; 提升到 2 副本以覆盖节点维护, 滚动发布和单 Pod 故障. ",
+                "Production mode detected single-replica risk; scale to 2 replicas to cover Node maintenance, rolling releases, and single-Pod failures. ",
             ))
 
     severity = "P1" if high or any(r.get("severity") == "P1" for r in risks) else "P2"
@@ -6680,38 +6680,38 @@ def _ops_plan_from_finding(finding: dict) -> dict:
     patchable_workload = str(workload_type).lower() in {"deployment", "statefulset", "daemonset", "replicaset"}
     if category == "production_risk":
         steps = [
-            {"title": "Verify production configuration risks", "description": "检查资源边界, 镜像 tag, 探针, 安全上下文, 副本数和 host 级权限. ", "status": "pending"},
-            {"title": "Distinguish auto-repairable items from items requiring confirmation", "description": "只对资源边界, 提权关闭和副本数这类可审计 patch 生成候选动作; 镜像版本和业务探针路径需要人工确认. ", "status": "pending"},
-            {"title": "Execute change gate", "description": "计算影响面, 风险级别和回滚方式, 等待人工确认后再提交 Kubernetes patch. ", "status": "pending"},
+            {"title": "Verify production configuration risks", "description": "Check resource boundaries, image tags, probes, security contexts, replica counts, and host-level privileges. ", "status": "pending"},
+            {"title": "Distinguish auto-repairable items from items requiring confirmation", "description": "Generate candidate Actions only for auditable patches such as resource boundaries, privilege de-escalation, and replica counts; image versions and business probe paths require Human Confirmation. ", "status": "pending"},
+            {"title": "Execute change gate", "description": "Compute the impact scope, risk level, and Rollback method, then wait for Human Confirmation before submitting the Kubernetes patch. ", "status": "pending"},
         ]
     elif category == "crashloop":
         steps = [
-            {"title": "View logs", "description": "读取 CrashLoop Pod 最近日志和上一次退出日志, 确认启动失败/OOM/异常栈. ", "status": "pending"},
-            {"title": "Check configuration and storage volumes", "description": "核对 ConfigMap, Secret, PVC, 挂载路径, 启动参数和环境变量. ", "status": "pending"},
-            {"title": "Check probes and resource limits", "description": "检查 liveness/readiness, CPU/Memory limit, 近期镜像或配置变更. ", "status": "pending"},
-            {"title": "Select a differentiated remediation strategy", "description": "优先按证据选择资源, 探针, 权限或配置修复; 只有证据不足时才把滚动重启作为低风险加载动作. ", "status": "pending"},
+            {"title": "View logs", "description": "Read the CrashLoop Pod's recent logs and previous exit logs to confirm startup failure/OOM/exception stack. ", "status": "pending"},
+            {"title": "Check configuration and storage volumes", "description": "Verify ConfigMaps, Secrets, PVCs, mount paths, startup arguments, and environment variables. ", "status": "pending"},
+            {"title": "Check probes and resource limits", "description": "Check liveness/readiness, CPU/Memory limits, and recent image or configuration changes. ", "status": "pending"},
+            {"title": "Select a differentiated remediation strategy", "description": "Prefer evidence-based resource, probe, permission, or configuration fixes; only when evidence is insufficient is a rolling restart used as a low-risk loading Action. ", "status": "pending"},
         ]
     elif category == "image_pull":
         steps = [
-            {"title": "Check image pulling", "description": "确认镜像 tag, 仓库地址, imagePullSecret, 节点到镜像仓库网络连通性. ", "status": "pending"},
-            {"title": "View Pod Events", "description": "定位 ErrImagePull/ImagePullBackOff 的具体鉴权或网络错误. ", "status": "pending"},
+            {"title": "Check image pulling", "description": "Confirm the image tag, repository address, imagePullSecret, and Node-to-registry network connectivity. ", "status": "pending"},
+            {"title": "View Pod Events", "description": "Pinpoint the specific authentication or network error behind ErrImagePull/ImagePullBackOff. ", "status": "pending"},
         ]
     elif category == "network":
         steps = [
-            {"title": "Check network events", "description": "查看 Pod Events 中 DNS, Service, CNI, 超时或连接拒绝线索. ", "status": "pending"},
-            {"title": "Verify service discovery", "description": "检查 Service endpoints, selector, DNS 解析, NetworkPolicy 或 Service Mesh 路由. ", "status": "pending"},
-            {"title": "Locate the dependency chain", "description": "结合 CMDB/拓扑查看该 Pod 到 Kafka, 数据库, 上游服务的真实数据流路径. ", "status": "pending"},
+            {"title": "Check network events", "description": "Look for DNS, Service, CNI, timeout, or connection-refused clues in Pod Events. ", "status": "pending"},
+            {"title": "Verify service discovery", "description": "Check Service endpoints, selectors, DNS resolution, NetworkPolicy, or Service Mesh routing. ", "status": "pending"},
+            {"title": "Locate the dependency chain", "description": "Combine CMDB/topology to view the real data flow path from this Pod to Kafka, databases, and upstream services. ", "status": "pending"},
         ]
     elif category == "storage_config":
         steps = [
-            {"title": "Check configuration and storage volumes", "description": "查看 ConfigMap/Secret/PVC 挂载失败, 权限, 路径和存储绑定状态. ", "status": "pending"},
-            {"title": "View events", "description": "确认 MountVolume, FailedAttachVolume, FailedScheduling 相关事件. ", "status": "pending"},
+            {"title": "Check configuration and storage volumes", "description": "Inspect ConfigMap/Secret/PVC mount failures, permissions, paths, and storage binding status. ", "status": "pending"},
+            {"title": "View events", "description": "Confirm events related to MountVolume, FailedAttachVolume, and FailedScheduling. ", "status": "pending"},
         ]
     else:
         steps = [
-            {"title": "View logs", "description": "读取最近容器日志, 确认错误栈, 退出原因或启动失败信息. ", "status": "pending"},
-            {"title": "Check configuration and storage volumes", "description": "核对 ConfigMap, Secret, PVC, 挂载路径和权限. ", "status": "pending"},
-            {"title": "Check runtime parameters", "description": "检查副本数, 资源限制, 探针, 镜像版本和最近变更. ", "status": "pending"},
+            {"title": "View logs", "description": "Read recent container logs to confirm error stacks, exit reasons, or startup failure messages. ", "status": "pending"},
+            {"title": "Check configuration and storage volumes", "description": "Verify ConfigMaps, Secrets, PVCs, mount paths, and permissions. ", "status": "pending"},
+            {"title": "Check runtime parameters", "description": "Check replica counts, resource limits, probes, image versions, and recent changes. ", "status": "pending"},
         ]
     changes: list[dict] = []
     strategy_class = "evidence_only"
@@ -6737,7 +6737,7 @@ def _ops_plan_from_finding(finding: dict) -> dict:
                     },
                 },
             }]}}}},
-            "检测到 OOMKilled 证据; 提升容器内存 request/limit 并通过 rollout 验证, 而不是重复重启. ",
+            "OOMKilled evidence detected; raise the container memory request/limit and verify via rollout instead of restarting repeatedly. ",
         ))
     elif category == "crashloop" and any(term in evidence_text for term in ["probe failed", "liveness", "readiness", "startup probe", "connection refused", "context deadline exceeded"]) and workload_name and container_name and patchable_workload:
         strategy_class = "probe_stabilization"
@@ -6750,7 +6750,7 @@ def _ops_plan_from_finding(finding: dict) -> dict:
                 **_container_patch_base(container_name, container),
                 **probe_patch,
             }]}}}},
-            "检测到启动慢/探针失败证据; 增加 startupProbe 容错窗口, 避免容器在真正启动前被反复杀死. ",
+            "Slow startup/probe failure evidence detected; add a startupProbe tolerance window to prevent containers from being killed repeatedly before they truly start. ",
         ))
     elif category in {"storage_config", "crashloop"} and any(term in evidence_text for term in [
         "permission denied", "operation not permitted", "read-only file system",
@@ -6784,7 +6784,7 @@ def _ops_plan_from_finding(finding: dict) -> dict:
                 **_container_patch_base(container_name, container),
                 **probe_patch,
             }]}}}},
-            "检测到探针失败证据; 增加启动容错窗口, 避免慢启动容器被反复杀死. ",
+            "Probe failure evidence detected; add a startup tolerance window to prevent slow-starting containers from being killed repeatedly. ",
         ))
     elif category == "crashloop" and workload_name and patchable_workload:
         strategy_class = "controlled_rollout_restart"
@@ -6793,7 +6793,7 @@ def _ops_plan_from_finding(finding: dict) -> dict:
             "namespace": namespace,
             "workload_type": workload_type,
             "workload_name": workload_name,
-            "reason": "CrashLoop/高重启风险, 确认日志和配置后执行滚动重启. ",
+            "reason": "CrashLoop/high restart risk; perform a rolling restart after confirming logs and configuration. ",
             "patch": {"spec": {"template": {"metadata": {"annotations": {"kubectl.kubernetes.io/restartedAt": "<now>"}}}}},
         })
     elif category == "capacity" and workload_name and patchable_workload:
@@ -6803,7 +6803,7 @@ def _ops_plan_from_finding(finding: dict) -> dict:
             workload_type,
             workload_name,
             {"spec": {"replicas": max(2, int(workload.get("replicas") or 1) + 1)}},
-            "容量或可用副本不足, 建议临时增加 replicas. ",
+            "Insufficient capacity or available replicas; temporarily increasing replicas is recommended. ",
         ))
     engine_context = {
         "pod": pod,
@@ -6898,20 +6898,20 @@ def _classify_pod_issue(pod: dict, events: list[dict] | None = None) -> tuple[st
         f"{e.get('reason','')} {e.get('message','')}" for e in (events or [])
     )).lower()
     if any(k.lower() in text for k in ["ImagePullBackOff", "ErrImagePull", "pull access denied", "manifest unknown"]):
-        return "image_pull", "P1", "Pod 镜像拉取失败, 可能是镜像地址, 凭据或仓库网络问题"
+        return "image_pull", "P1", "Pod image pull failed, possibly due to the image address, Credentials, or registry network issues"
     if any(k.lower() in text for k in ["FailedMount", "FailedAttachVolume", "MountVolume", "configmap", "secret not found", "persistentvolumeclaim"]):
         return "storage_config", "P1", "Pod has configuration or storage volume mounting anomalies"
     if any(k.lower() in text for k in ["dns", "cni", "network", "connection refused", "i/o timeout", "no route to host"]):
-        return "network", "P2", "Pod 存在网络, DNS, CNI 或服务连通性异常线索"
+        return "network", "P2", "The Pod shows clues of network, DNS, CNI, or service connectivity anomalies"
     # 泛化的 rpc error / Error 不能抢在 ImagePull, 挂载, 网络等明确证据前面. 
     if any(k.lower() in text for k in ["CrashLoopBackOff", "OOMKilled", "Back-off restarting failed container", "exit code 137"]):
         return "crashloop", "P1", "Pod shows CrashLoop/OOM/repeated container failure signals"
     if pod.get("phase") == "Pending":
-        return "scheduling", "P2", "Pod Pending, 可能是资源不足, 亲和性, 污点容忍或 PVC 绑定问题"
+        return "scheduling", "P2", "Pod Pending, possibly due to insufficient resources, affinity, taint toleration, or PVC binding issues"
     if not pod.get("ready"):
-        return "not_ready", "P2", "Pod 未 Ready, 需要检查探针, 日志和事件"
+        return "not_ready", "P2", "Pod not Ready; probes, logs, and events need to be checked"
     if pod.get("restart_count", 0) > 5:
-        return "crashloop", "P2", "Pod 重启次数过高, 存在稳定性风险"
+        return "crashloop", "P2", "Pod restart count is too high; there is a stability risk"
     return None, "", ""
 
 
@@ -7277,8 +7277,8 @@ async def _rancher_inspection(req: InspectionRequest) -> dict:
             "clusters": len(clusters),
         },
         "node_condition_standard": (
-            "Rancher 多集群巡检: 基于 Pod phase, container waiting/terminated reason, ready, restart_count "
-            "和 Events 判断 CrashLoop, ImagePull, Pending, 存储/配置, 网络等风险. "
+            "Rancher multi-cluster Inspection: based on Pod phase, container waiting/terminated reasons, ready, and restart_count "
+            "and Events to judge risks such as CrashLoop, ImagePull, Pending, storage/configuration, and network. "
         ),
     }
 
@@ -7310,7 +7310,7 @@ async def _managed_inspection(req: InspectionRequest) -> dict:
                 if req.namespace not in {"", "all", "*", "All", workload.get("namespace")}:
                     continue
                 findings.extend(_workload_production_risk_findings(workload, cluster=cluster, source="kubeconfig"))
-    return {"timestamp": datetime.now(timezone.utc).isoformat(), "status": "ok" if not errors else "degraded", "source": "kubeconfig", "clusters": clusters, "namespaces_by_cluster": namespaces_by_cluster, "findings": findings, "diagnostics": {"errors": errors}, "summary": {"total": len(findings), "critical": sum(1 for finding in findings if finding.get("severity") in {"P0", "P1"}), "auto_ops": req.auto_ops, "production_mode": req.production_mode, "clusters": len(clusters)}, "node_condition_standard": "通过加密 kubeconfig 直接读取真实 Kubernetes API; 候选变更必须经动态 Skill 和人工审批. "}
+    return {"timestamp": datetime.now(timezone.utc).isoformat(), "status": "ok" if not errors else "degraded", "source": "kubeconfig", "clusters": clusters, "namespaces_by_cluster": namespaces_by_cluster, "findings": findings, "diagnostics": {"errors": errors}, "summary": {"total": len(findings), "critical": sum(1 for finding in findings if finding.get("severity") in {"P0", "P1"}), "auto_ops": req.auto_ops, "production_mode": req.production_mode, "clusters": len(clusters)}, "node_condition_standard": "Reads the real Kubernetes API directly through an encrypted kubeconfig; candidate changes must pass dynamic Skills and Human Approval. "}
 
 
 def _clip_text(text: str | None, limit: int = 2200) -> str:
@@ -7489,8 +7489,8 @@ def _permission_guidance(error_payload: dict | str, plan: dict, change: dict | N
         "do_this": [
             f"在集群 {cluster} 检查 {permission_owner} 对 namespace={namespace} 的授权范围. ",
             f"本动作只需 verbs={','.join(verbs)}, resources={','.join(resources)}; 不需要直接授予 cluster-admin. ",
-            "本地集群应用 manifests/rbac.yaml 和对应 namespace RoleBinding; 跨 Rancher 集群则给 Rancher Token 的项目/集群角色补同等权限. ",
-            "重新部署后再执行同一个运维计划, 不需要重新输入问题. ",
+            "Apply manifests/rbac.yaml and the corresponding namespace RoleBinding on the local Cluster; for cross-Rancher Clusters, grant the Rancher Token's project/Cluster roles equivalent permissions. ",
+            "Re-run the same Ops plan after redeployment; there is no need to re-enter the question. ",
         ],
         "minimal_verbs": verbs,
         "minimal_resources": resources,
@@ -7525,11 +7525,11 @@ def _ops_namespace_guard(plan: dict) -> dict:
         ),
         "operator_steps": [
             (
-                "把目标 namespace 加入 ConfigMap k8s-agent-config 的 "
-                "ALLOWED_NAMESPACES (逗号分隔), 或在明确接受全局纳管边界时设为 all. "
+                "Add the target namespace to the "
+                "ALLOWED_NAMESPACES (comma-separated) of ConfigMap k8s-agent-config, or set it to all when explicitly accepting the global onboarding boundary. "
             ),
-            "重启 OpsForge Agents/MCP 与 k8s-agent-api, 使新的白名单同时生效. ",
-            "重新运行同一运维任务; 原人工审批不会跨配置变更复用. ",
+            "Restart OpsForge Agents/MCP and k8s-agent-api so the new Allowlist takes effect everywhere at once. ",
+            "Re-run the same Ops task; the original Human Approval is not reused across configuration changes. ",
         ],
     }
 
@@ -7773,7 +7773,7 @@ async def _ops_mutation_access_preflight(plan: dict, changes: list[dict]) -> dic
                 "checks": checks,
                 "blocked_change": _redact_sensitive(change),
                 "permission_guidance": guidance,
-                "reason": guidance.get("summary") or "执行身份缺少 Kubernetes 最小写权限. ",
+                "reason": guidance.get("summary") or "The execution identity lacks minimal Kubernetes write permissions. ",
                 "operator_steps": guidance.get("do_this") or [],
             }
     known = [item.get("allowed") for item in checks if item.get("allowed") is not None]
@@ -7782,9 +7782,9 @@ async def _ops_mutation_access_preflight(plan: dict, changes: list[dict]) -> dic
         "allowed": True if known and all(known) else None,
         "checks": checks,
         "reason": (
-            "所有待审批变更的 Kubernetes 最小权限均已通过只读预检. "
+            "All pending-approval changes have passed read-only pre-checks for minimal Kubernetes permissions. "
             if known and all(known)
-            else "部分执行后端不支持预检; 仍会由实际变更 API 和恢复验证给出最终结果. "
+            else "Some execution backends do not support pre-checks; the actual change API and Recovery Verification will still provide the final result. "
         ),
     }
 
@@ -8158,10 +8158,10 @@ async def _collect_rancher_pod_logs(
         restart_count = int(container.get("restart_count") or 0)
         never_started = state == "waiting" and restart_count == 0
         waiting_error = (
-            "Kubernetes 日志暂不可用: 容器尚未启动"
+            "Kubernetes logs temporarily unavailable: the container has not started yet"
             f" (state=waiting, reason={reason or 'Waiting'}"
             f"{', message=' + _clip_text(_redact_text(message), 600) if message else ''}). "
-            "应先使用 Pod 状态与 Events 诊断, 并继续检查同一 Workload 的其他异常 Pod. "
+            "Diagnose using Pod status and Events first, and continue checking other abnormal Pods of the same Workload. "
         )
         current_task = (
             asyncio.sleep(0, result=("", waiting_error))
@@ -8488,7 +8488,7 @@ async def _collect_plan_priority_evidence(plan: dict) -> dict:
                         "unavailable_pod": unavailable_pod,
                         "unavailable_log_errors": unavailable_log_errors,
                         "log_source_pod_name": replacement,
-                        "reason": "目标 Pod 容器尚未启动; 已读取同一 Workload 中证据优先级最高的异常 Pod 日志. ",
+                        "reason": "The target Pod's container has not started yet; logs of the highest-evidence-priority abnormal Pod in the same Workload have been read. ",
                     }
                 else:
                     log_fallback = {
@@ -8733,7 +8733,7 @@ async def _collect_plan_deep_evidence(plan: dict) -> dict:
                 "workload_type": workload_type,
                 "workload_name": workload_name,
                 "candidate_pods": len(candidates),
-                "operator_hint": "没有找到属于该 Workload 的 Pod; 请确认 Workload 类型/名称是否正确, 或检查当前身份是否能 list pods. ",
+                "operator_hint": "No Pod belonging to this Workload was found; confirm the Workload type/name is correct, or check whether the current identity can list pods. ",
             }
         pod_name = selected.get("name")
         plan["pod_name"] = pod_name
@@ -9261,7 +9261,7 @@ async def _execute_progressive_change(
     """Execute one approved Argo Rollouts lifecycle command."""
     if not (use_managed_cluster or use_rancher):
         raise RuntimeError(
-            "真实灰度发布需要 Rancher 或 Web 上传 kubeconfig; 当前 MCP 执行面不支持 Argo CRD status 子资源"
+            "Real Canary releases require Rancher or a Web-uploaded kubeconfig; the current MCP execution plane does not support the Argo CRD status subresource"
         )
 
     workload_name = str(change.get("workload_name") or "")
@@ -9408,7 +9408,7 @@ async def _execute_progressive_change(
         else:
             raise TimeoutError(
                 f"Argo Rollout 在 {baseline_timeout} 秒内没有形成 Healthy stableRS; "
-                "Deployment 尚未写入新版本"
+                "The Deployment has not written the new version yet"
             )
         deployment_receipt = await patch(
             "apps/v1",
@@ -9462,7 +9462,7 @@ async def _execute_progressive_change(
         if not at_final_manual_pause:
             raise ValueError(
                 f"Rollout/{name} 当前 phase={phase or 'Unknown'} step={step_index}/{max(0, len(steps)-1)}, "
-                "尚未通过全部 AnalysisRun 并到达最终人工晋级点"
+                "Not all AnalysisRuns have passed yet, and the final Human promotion point has not been reached"
             )
         receipt = await patch_status({"status": {"promoteFull": True}})
         return {
@@ -9586,7 +9586,7 @@ async def _execute_change(change: dict, plan: dict) -> dict:
                 "status": "failed",
                 "result": {
                     "error": (
-                        "Kubernetes 写前无法回读精确目标; 为防止改错集群或 Workload, "
+                        "The exact target cannot be read back before the Kubernetes write; to prevent modifying the wrong Cluster or Workload, "
                         f"本轮未发送变更: {type(exc).__name__}: {_redact_text(str(exc))}"
                     ),
                     "mutation_precondition_failed": True,
@@ -9600,7 +9600,7 @@ async def _execute_change(change: dict, plan: dict) -> dict:
         if mutation_already_applied:
             result = {
                 "operation": "already_applied",
-                "message": "实时 Workload 已与审批 Patch 一致; 未重复提交相同变更. ",
+                "message": "The live Workload already matches the approved Patch; the same change was not submitted again. ",
                 "metadata": mutation_before.get("metadata") or {},
             }
         elif ctype in progressive_change_types:
@@ -10167,7 +10167,7 @@ async def _execute_change(change: dict, plan: dict) -> dict:
         ):
             postcondition.update({
                 "verified": False,
-                "error": "审批 Patch 字段看似匹配, 但 resourceVersion 未变化, 无法证明本次写操作真实生效. ",
+                "error": "The approved Patch fields appear to match, but resourceVersion did not change, so the write cannot be proven to have actually taken effect. ",
             })
         if (
             postcondition.get("verified") is True
@@ -10178,7 +10178,7 @@ async def _execute_change(change: dict, plan: dict) -> dict:
         ):
             postcondition.update({
                 "verified": False,
-                "error": "审批 Patch 已返回, 但 Workload generation 未前进, 无法证明 Pod 模板变更触发了新一轮 reconcile. ",
+                "error": "The approved Patch was returned, but the Workload generation did not advance, so the Pod template change cannot be proven to have triggered a new reconcile round. ",
             })
         result["mutation_postcondition"] = postcondition
         change["_mutation_postcondition"] = copy.deepcopy(postcondition)
@@ -10246,7 +10246,7 @@ async def _restore_progressive_source_template(
     status = rollout.get("status") or {}
     stable_hash = str(status.get("stableRS") or "").strip()
     if not stable_hash or not re.fullmatch(r"[a-z0-9-]+", stable_hash):
-        raise RuntimeError("Rollout 没有可验证的 stableRS, 不能恢复源 Deployment 模板")
+        raise RuntimeError("The Rollout has no verifiable stableRS; the source Deployment template cannot be restored")
     stable_rs_name = f"{rollout_name}-{stable_hash}"
 
     if use_managed:
@@ -10412,7 +10412,7 @@ def _pod_created_after(pod: dict, boundary: datetime) -> bool:
 
 async def _probe_plan_recovery(plan: dict, results: list[dict]) -> dict:
     if any(r.get("status") in {"failed", "blocked"} for r in results):
-        return {"status": "skipped", "recovered": False, "message": "存在变更 API 失败, 跳过恢复验证并进入替代策略. "}
+        return {"status": "skipped", "recovered": False, "message": "A change API failure exists; skip Recovery Verification and enter the alternative strategy. "}
 
     first_change = (plan.get("changes") or [{}])[0]
     change_type = first_change.get("type")
@@ -10468,7 +10468,7 @@ async def _probe_plan_recovery(plan: dict, results: list[dict]) -> dict:
                 "progressive_phase": "status_unavailable",
                 "rollout": name,
                 "namespace": namespace,
-                "message": "无法读取 Argo Rollout 状态, 不能宣称灰度发布成功. ",
+                "message": "Unable to read the Argo Rollout status; Canary release success cannot be claimed. ",
                 "errors": [f"{type(exc).__name__}: {_redact_text(str(exc))}"],
             }
         command = {
@@ -10498,8 +10498,8 @@ async def _probe_plan_recovery(plan: dict, results: list[dict]) -> dict:
                     "recovered": None,
                     "source_desired_state_restored": False,
                     "message": (
-                        "stableRS 的运行副本已恢复, 但源 Deployment 的失败模板尚未恢复; "
-                        "系统不会把本次回滚误报为完成. "
+                        "The running replicas of stableRS have been restored, but the source Deployment's failed template has not; "
+                        "the system will not misreport this Rollback as complete. "
                     ),
                     "errors": [f"{type(exc).__name__}: {_redact_text(str(exc))}"],
                 }
@@ -10508,7 +10508,7 @@ async def _probe_plan_recovery(plan: dict, results: list[dict]) -> dict:
                 **restore_receipt,
                 "message": (
                     f"{progressive_result.get('message') or ''}"
-                    " 源 Deployment 模板也已恢复为 stableRS 对应版本. "
+                    " The source Deployment template has also been restored to the stableRS version. "
                 ).strip(),
             }
         return progressive_result
@@ -10521,20 +10521,20 @@ async def _probe_plan_recovery(plan: dict, results: list[dict]) -> dict:
         return {
             "status": "skipped",
             "recovered": None,
-            "message": "本次只读诊断没有绑定可验证的 Workload, 不能宣称已经恢复. ",
+            "message": "This read-only diagnosis is not bound to a verifiable Workload; recovery cannot be claimed. ",
         }
     if _is_infrastructure_action(str(change_type)):
         resource_type = first_change.get("resource_type") or plan.get("resource_type") or "all"
         resource_id = first_change.get("resource_id") or plan.get("resource_id") or ""
         if not resource_id:
-            return {"status": "skipped", "recovered": None, "message": "基础设施变更缺少 resource_id, 无法自动验证. "}
+            return {"status": "skipped", "recovered": None, "message": "The infrastructure change lacks a resource_id; automatic verification is not possible. "}
         try:
             scan = await scan_infrastructure_provider_resources(resource_type, resource_id, include_probe=True)
             recovered = int(scan.get("finding_count") or 0) == 0
             return {
                 "status": "verified" if recovered else "needs_followup",
                 "recovered": recovered,
-                "message": "基础设施探测恢复正常. " if recovered else "基础设施探测仍有异常或证据不足, 需要查看执行器回执和人工复核. ",
+                "message": "Infrastructure probing has returned to normal. " if recovered else "Infrastructure probing still shows anomalies or insufficient evidence; check the Executor receipts and perform Human review. ",
                 "resource_id": resource_id,
                 "resource_type": resource_type,
                 "scan_summary": scan.get("summary") or {},
@@ -10650,7 +10650,7 @@ async def _probe_plan_recovery(plan: dict, results: list[dict]) -> dict:
                 recovered = actual == expected
             resource_verification = {
                 "status": "completed", "recovered": recovered, "target": f"{kind}/{name}",
-                "message": "目标资源状态已与计划一致. " if recovered else "目标资源尚未收敛到计划状态. ",
+                "message": "The target resource state now matches the plan. " if recovered else "The target resource has not yet converged to the planned state. ",
                 "expected": expected, "actual": actual, "state": _redact_sensitive(state),
             }
             if not recovered:
@@ -10660,10 +10660,10 @@ async def _probe_plan_recovery(plan: dict, results: list[dict]) -> dict:
                     **resource_verification,
                     "status": "unknown",
                     "recovered": None,
-                    "message": "目标资源状态已符合计划, 但没有绑定受影响的 Workload/业务探针, 不能据此宣称故障已经恢复. ",
+                    "message": "The target resource state matches the plan, but no affected Workload/business probe is bound, so recovery cannot be claimed on this basis. ",
                 }
         except Exception as exc:
-            return {"status": "unknown", "recovered": None, "target": f"{kind}/{name}", "message": "无法读取目标资源状态. ", "errors": [f"{type(exc).__name__}: {exc}"]}
+            return {"status": "unknown", "recovered": None, "target": f"{kind}/{name}", "message": "Unable to read the target resource state. ", "errors": [f"{type(exc).__name__}: {exc}"]}
 
     pod_name = _target_pod_from_plan(plan)
     cluster_id = plan.get("cluster_id") or "local"
@@ -10735,7 +10735,7 @@ async def _probe_plan_recovery(plan: dict, results: list[dict]) -> dict:
         verification = {
             "status": "unknown",
             "recovered": None,
-            "message": "没有找到目标 Pod, 无法证明修复是否成功. ",
+            "message": "The target Pod was not found; remediation success cannot be proven. ",
             "namespace": namespace,
             "target": f"{workload_type}/{workload_name}",
             "errors": errors,
@@ -10774,7 +10774,7 @@ async def _probe_plan_recovery(plan: dict, results: list[dict]) -> dict:
             return {
                 "status": "progressing",
                 "recovered": None,
-                "message": "Workload Patch 已落地, 但尚未观察到本次变更生成的新 Pod, 继续等待 controller reconcile. ",
+                "message": "The Workload Patch has landed, but no new Pod generated by this change has been observed yet; continue waiting for controller reconcile. ",
                 "namespace": namespace,
                 "target": f"{workload_type}/{workload_name}",
                 "pods_matched_total": len(matched),
@@ -10810,11 +10810,11 @@ async def _probe_plan_recovery(plan: dict, results: list[dict]) -> dict:
         "status": "completed",
         "recovered": recovered,
         "message": (
-            "目标资源状态已收敛, 且关联 Pod 已恢复 Ready. "
+            "The target resource state has converged and the associated Pod has returned to Ready. "
             if recovered and resource_verification
-            else "目标 Pod 已恢复 Ready. "
+            else "The target Pod has returned to Ready. "
             if recovered
-            else "变更执行后目标 Pod 仍未恢复, 系统将切换替代修复策略. "
+            else "The target Pod has not recovered after the change was executed; the system will switch to an alternative remediation strategy. "
         ),
         "namespace": namespace,
         "target": f"{workload_type}/{workload_name}",
@@ -10922,7 +10922,7 @@ def _live_workload_postcondition(plan: dict, workload: dict) -> tuple[bool | Non
             actual = {"spec": workload_spec}
         mismatches.extend(_compare_declared_patch(patch, actual))
     if mismatches:
-        return False, "实时 Workload YAML 未完整落地审批 Patch: " + "; ".join(mismatches[:12])
+        return False, "The live Workload YAML did not fully land the approved Patch: " + "; ".join(mismatches[:12])
     return True, "Live Workload YAML has been matched field by field against this round's approved Patch"
 
 
@@ -11091,9 +11091,9 @@ async def _verify_workload_mutation_postcondition(
         ).hexdigest()[:20],
         "mismatches": mismatches[:20],
         "message": (
-            "Kubernetes 写后回读已逐字段匹配审批 Patch. "
+            "The post-write Kubernetes read-back matches the approved Patch field by field. "
             if not mismatches else
-            "Kubernetes API 已返回, 但实时 Workload 没有完整落地审批 Patch. "
+            "The Kubernetes API returned, but the live Workload did not fully land the approved Patch. "
         ),
     }
     if mismatches:
@@ -11335,11 +11335,11 @@ def _assess_recovery_criteria(plan: dict, verification: dict, evidence: dict) ->
     known: dict[str, tuple[bool | None, str]] = {
         "pod_ready": (
             verification.get("recovered") is True and bool(pod and (pod.get("ready") or _pod_completed_successfully(pod))),
-            "活动 Pod 均为 Ready, 或 Job Pod 已成功完成",
+            "All active Pods are Ready, or the Job Pod has completed successfully",
         ),
         "new_pod_ready": (
             verification.get("recovered") is True and bool(pod and (pod.get("ready") or _pod_completed_successfully(pod))),
-            "变更后新 Pod 已 Ready, 或 Job Pod 已成功完成",
+            "The new Pod after the change is Ready, or the Job Pod has completed successfully",
         ),
         "rollout_complete": (rollout_complete if workload else None, rollout_proof),
         "declared_workload_change_applied": (
@@ -11356,7 +11356,7 @@ def _assess_recovery_criteria(plan: dict, verification: dict, evidence: dict) ->
         ),
         "current_logs_checked": (
             current_logs_checked,
-            "已读取新 Pod 当前容器日志; previous 日志只用于根因追溯, 不参与恢复失败判定",
+            "Current container logs of the new Pod have been read; previous logs are only for Root Cause tracing and do not participate in recovery failure judgment",
         ),
         "current_logs_or_ready_state": (
             bool(
@@ -11369,19 +11369,19 @@ def _assess_recovery_criteria(plan: dict, verification: dict, evidence: dict) ->
                 )
             ),
             (
-                "已读取新 Pod current logs; previous logs 只用于诊断"
+                "New Pod current logs have been read; previous logs are for diagnosis only"
                 if current_logs_checked else
-                "current logs 通道不可用, 但变更后 Pod 身份, 容器 Ready, Workload rollout 与重启稳定共同证明运行态健康"
+                "The current logs channel is unavailable, but the post-change Pod identity, container Ready state, Workload rollout, and restart stability jointly prove runtime health"
             ),
         ),
         "runtime_failure_absent": (
             runtime_failure_absent,
-            "新 Pod 当前状态, 当前日志和 Events 无 CrashLoop/ImagePull/Mount/OOM/权限等故障签名",
+            "The new Pod's current status, current logs, and Events show no fault signatures such as CrashLoop/ImagePull/Mount/OOM/permissions",
         ),
         "events_no_new_backoff": (
             not active_event_failure,
             (
-                "旧 Warning Event 已由新 Pod Ready, rollout 收敛和重启稳定证据取代"
+                "Old Warning Events have been superseded by evidence of the new Pod being Ready, rollout convergence, and restart stability"
                 if historical_event_failure and not active_event_failure
                 else "The new Pod has no active BackOff/FailedMount/ImagePull"
             ),
@@ -11391,7 +11391,7 @@ def _assess_recovery_criteria(plan: dict, verification: dict, evidence: dict) ->
                 any(term in event_text for term in ("failedmount", "failedattachvolume", "mountvolume"))
                 and active_event_failure
             ),
-            "新 Pod 无活跃挂载失败; 历史 Event 不覆盖当前运行态证据",
+            "The new Pod has no active mount failures; historical Events do not override current runtime evidence",
         ),
         "write_errors_absent": (
             write_error_absent,
@@ -11399,7 +11399,7 @@ def _assess_recovery_criteria(plan: dict, verification: dict, evidence: dict) ->
         ),
         "permission_error_absent": (
             write_error_absent,
-            "新 Pod 日志无权限, 只读目录或数据库路径写入错误",
+            "New Pod logs show no permission, read-only directory, or database path write errors",
         ),
         "file_create_succeeds": (
             write_probe_succeeded,
@@ -11592,7 +11592,7 @@ async def _verify_plan_recovery(
                 return {
                     "status": "cancelled",
                     "recovered": False,
-                    "message": "运维任务已中断; 系统停止恢复验证. ",
+                    "message": "The Ops task has been interrupted; the system stops Recovery Verification. ",
                     "attempts": attempts,
                     "waited_seconds": round(time.monotonic() + initial_grace_seconds - grace_deadline, 1),
                 }
@@ -11603,7 +11603,7 @@ async def _verify_plan_recovery(
             last = {
                 **last,
                 "status": "needs_followup",
-                "message": "恢复验证发现目标 Pod 已进入明确失败状态, 停止空等并进入替代策略. ",
+                "message": "Recovery Verification found the target Pod in an explicit failed state; stop idle waiting and enter the alternative strategy. ",
             }
             break
         if cancel_event and cancel_event.is_set():
@@ -11611,7 +11611,7 @@ async def _verify_plan_recovery(
                 **last,
                 "status": "cancelled",
                 "recovered": False,
-                "message": "运维任务已中断; 系统停止后续验证与策略升级. 当前变更可能已提交, 请人工核对目标状态. ",
+                "message": "The Ops task has been interrupted; the system stops subsequent verification and strategy escalation. The current change may have been submitted; please verify the target state manually. ",
                 "attempts": attempts + 1,
             }
         attempts += 1
@@ -11625,7 +11625,7 @@ async def _verify_plan_recovery(
             "required_stability_seconds": 0,
             "waited_seconds": min(timeout_seconds, initial_grace_seconds + attempts * interval_seconds),
             "proof": (
-                "Argo Rollout phase, step index, stableRS/currentPodHash 与 Ready/Available 副本已达到当前阶段判据"
+                "Argo Rollout phase, step index, stableRS/currentPodHash, and Ready/Available replicas have met the criteria for the current stage"
             ),
         }
     if last.get("recovered") is True:
@@ -11641,13 +11641,13 @@ async def _verify_plan_recovery(
                 last.update({
                     "status": "needs_followup",
                     "recovered": False,
-                    "message": "Pod Ready 但 Skill 恢复判据仍未全部通过, 继续进入差异化方案. ",
+                    "message": "The Pod is Ready but not all Skill recovery criteria have passed; continue into a differentiated plan. ",
                 })
             elif criteria.get("not_evaluated"):
                 last.update({
                     "status": "unknown",
                     "recovered": None,
-                    "message": "Pod Ready, 但仍有恢复判据缺少可验证证据; 事件保持打开并继续补充诊断方案. ",
+                    "message": "The Pod is Ready, but some recovery criteria still lack verifiable evidence; the incident stays open and diagnostic plans continue to be added. ",
                 })
             elif stability_seconds:
                 stable_started = time.monotonic()
@@ -11662,7 +11662,7 @@ async def _verify_plan_recovery(
                         last.update({
                             "status": "cancelled",
                             "recovered": False,
-                            "message": "持续稳定验证被操作员中断; 故障不会标记为恢复. ",
+                            "message": "Continuous stability verification was interrupted by the operator; the fault will not be marked as recovered. ",
                         })
                         break
                     await asyncio.sleep(min(interval_seconds, max(0.0, stable_deadline - time.monotonic())))
@@ -11672,7 +11672,7 @@ async def _verify_plan_recovery(
                             **stability_probe,
                             "status": "needs_followup",
                             "recovered": False,
-                            "message": "持续稳定窗内 Pod/副本再次异常, 恢复判定已撤销并进入下一方案. ",
+                            "message": "Pods/replicas became abnormal again within the continuous stability window; the recovery verdict has been revoked and the next plan is entered. ",
                             "stability_samples": stability_samples,
                         }
                         break
@@ -11690,7 +11690,7 @@ async def _verify_plan_recovery(
                             **stability_probe,
                             "status": "needs_followup",
                             "recovered": False,
-                            "message": "持续稳定窗内出现新的 Events/日志/副本异常, 恢复判定已撤销并进入下一方案. ",
+                            "message": "New Events/log/replica anomalies appeared within the continuous stability window; the recovery verdict has been revoked and the next plan is entered. ",
                             "criteria": sample_criteria,
                             "pod_evaluations": [
                                 {key: value for key, value in item.items() if key != "snapshot"}
@@ -11721,7 +11721,7 @@ async def _verify_plan_recovery(
                 last.update({
                     "status": "verified",
                     "recovered": True,
-                    "message": "新 Pod, Workload rollout, 当前日志, Events 与恢复判据均已通过. ",
+                    "message": "The new Pod, Workload rollout, current logs, Events, and recovery criteria have all passed. ",
                     "stability_verified": True,
                     "stability_seconds": 0,
                     "stability_samples": [{
@@ -11734,7 +11734,7 @@ async def _verify_plan_recovery(
             last.update({
                 "status": "unknown",
                 "recovered": None,
-                "message": "Pod 状态看似恢复, 但无法取得执行后日志/Events/Workload 复合证据, 故障不会关闭. ",
+                "message": "The Pod status looks recovered, but post-execution log/Events/Workload composite evidence cannot be obtained; the fault will not be closed. ",
                 "criteria_error": f"{type(exc).__name__}: {_redact_text(str(exc))}",
             })
     return {
@@ -11781,20 +11781,20 @@ def _derive_alternative_plans(plan: dict, verification: dict, results: list[dict
     storage_followups = _derive_followup_plans(plan, summary_text)
     if storage_followups:
         for item in storage_followups:
-            item["title"] = "替代策略: " + item.get("title", "Fix storage permissions")
+            item["title"] = "Alternative strategy: " + item.get("title", "Fix storage permissions")
             item["previous_strategy"] = ", ".join(sorted(tried)) or "unknown"
         return storage_followups
     if "patch_workload" in tried or "patch" in tried:
         return [{
             "id": f"alternative-rollout-restart-{uuid.uuid4().hex[:8]}",
-            "title": "替代策略: 滚动重启加载新配置",
+            "title": "Alternative strategy: rolling restart to load the new configuration",
             "namespace": namespace,
             "target": f"{workload_type}/{workload_name}",
-            "summary": "上一轮配置 patch 后 Pod 仍未恢复. 系统不重复同一 patch, 改为触发滚动重启加载配置, 并重新读取日志与事件验证是否生效. ",
+            "summary": "The Pod still has not recovered after the previous configuration patch. Instead of repeating the same patch, the system triggers a rolling restart to load the configuration and re-reads logs and events to verify whether it took effect. ",
             "steps": [
-                {"title": "View logs", "description": "读取新 Pod 和 previous container 日志, 确认 patch 是否被应用. ", "status": "pending"},
-                {"title": "View events", "description": "检查调度, 挂载, 探针, 镜像和权限事件. ", "status": "pending"},
-                {"title": "Rolling restart", "description": "触发一次安全滚动重启, 验证新配置是否生效. ", "status": "pending"},
+                {"title": "View logs", "description": "Read new Pod and previous container logs to confirm whether the patch was applied. ", "status": "pending"},
+                {"title": "View events", "description": "Check scheduling, mounting, probe, image, and permission events. ", "status": "pending"},
+                {"title": "Rolling restart", "description": "Trigger one safe rolling restart to verify whether the new configuration took effect. ", "status": "pending"},
             ],
             "changes": [{
                 "type": "restart",
@@ -11802,7 +11802,7 @@ def _derive_alternative_plans(plan: dict, verification: dict, results: list[dict
                 "workload_type": workload_type,
                 "workload_name": workload_name,
                 "patch": {"spec": {"template": {"metadata": {"annotations": {"kubectl.kubernetes.io/restartedAt": "<now>"}}}}},
-                "reason": "上一轮 patch 后验证失败, 切换为滚动重启加载配置, 而不是重复 patch. ",
+                "reason": "Verification failed after the previous patch; switch to a rolling restart to load the configuration instead of repeating the patch. ",
             }],
             "requires_confirmation": True,
             "source": "alternative_strategy_after_failed_patch",
@@ -11830,15 +11830,15 @@ def _derive_alternative_plans(plan: dict, verification: dict, results: list[dict
         }
         return [{
             "id": f"alternative-runtime-tuning-{uuid.uuid4().hex[:8]}",
-            "title": "替代策略: 调整资源与启动探针",
+            "title": "Alternative strategy: adjust resources and the startup probe",
             "namespace": namespace,
             "target": f"{workload_type}/{workload_name}",
-            "summary": "滚动重启后 Pod 仍未恢复, 系统不再重复 restart, 改为检查并调整资源限制/启动探针以处理 OOM, 启动慢或探针过激导致的 CrashLoop. ",
+            "summary": "The Pod still has not recovered after the rolling restart; instead of repeating restarts, the system checks and adjusts resource limits/startup probes to handle CrashLoop caused by OOM, slow startup, or overly aggressive probes. ",
             "steps": [
-                {"title": "Review failure evidence", "description": "重新读取 Pod Logs, Events, 上一次退出原因和重启计数. ", "status": "pending"},
-                {"title": "Change Risk Gate", "description": "使用 SemanticGrayReleaseGate 判断资源/探针变更是否需要人工审批. ", "status": "pending"},
-                {"title": "Patch Workload runtime parameters", "description": "调整 resources 与 startupProbe, 避免继续重复无效重启. ", "status": "pending"},
-                {"title": "Verify recovery", "description": "观察新 Pod Ready, restart_count 和事件是否恢复. ", "status": "pending"},
+                {"title": "Review failure evidence", "description": "Re-read Pod Logs, Events, the previous exit reason, and the restart count. ", "status": "pending"},
+                {"title": "Change Risk Gate", "description": "Use SemanticGrayReleaseGate to determine whether resource/probe changes require Human Approval. ", "status": "pending"},
+                {"title": "Patch Workload runtime parameters", "description": "Adjust resources and the startupProbe to avoid continuing ineffective restarts. ", "status": "pending"},
+                {"title": "Verify recovery", "description": "Observe whether the new Pod becomes Ready, whether restart_count and events recover. ", "status": "pending"},
             ],
             "changes": [{
                 "type": "patch_workload",
@@ -11846,24 +11846,24 @@ def _derive_alternative_plans(plan: dict, verification: dict, results: list[dict
                 "workload_type": workload_type,
                 "workload_name": workload_name,
                 "patch": patch,
-                "reason": "上一轮 restart 后验证失败, 切换为资源/探针修复策略. ",
+                "reason": "Verification failed after the previous restart; switch to a resource/probe remediation strategy. ",
             }],
             "requires_confirmation": True,
             "source": "alternative_strategy_after_failed_restart",
             "previous_strategy": ", ".join(sorted(tried)) or "unknown",
-            "risk_note": "容器名为占位时需要人工确认具体 container name; 该动作会触发滚动更新. ",
+            "risk_note": "When the container name is a placeholder, the exact container name requires Human Confirmation; this Action triggers a rolling update. ",
             "verification_plan": _next_attempt_verification_plan(f"{workload_type}/{workload_name}"),
         }]
     return [{
         "id": f"alternative-evidence-deep-dive-{uuid.uuid4().hex[:8]}",
-        "title": "替代策略: 证据加深后再变更",
+        "title": "Alternative strategy: deepen evidence before changing",
         "namespace": namespace,
         "target": f"{workload_type}/{workload_name}",
-        "summary": "上一轮执行后 Pod 仍未恢复. 系统停止重复同一动作, 改为加深日志, 事件, 配置, 网络和存储证据, 再生成新的变更计划. ",
+        "summary": "The Pod still has not recovered after the previous execution. Instead of repeating the same Action, the system deepens log, event, configuration, network, and storage evidence, then generates a new change plan. ",
         "steps": [
-            {"title": "View logs", "description": "读取当前 Pod 和 previous container 日志. ", "status": "pending"},
-            {"title": "Check events and configuration", "description": "重新检查 Events, ConfigMap, Secret, PVC, Service/Endpoint. ", "status": "pending"},
-            {"title": "Regenerate the remediation plan", "description": "基于新证据由 LLM 生成不同策略的 patch. ", "status": "pending"},
+            {"title": "View logs", "description": "Read current Pod and previous container logs. ", "status": "pending"},
+            {"title": "Check events and configuration", "description": "Re-check Events, ConfigMap, Secret, PVC, and Service/Endpoint. ", "status": "pending"},
+            {"title": "Regenerate the remediation plan", "description": "Based on the new evidence, the LLM generates a patch with a different strategy. ", "status": "pending"},
         ],
         "changes": [],
         "requires_confirmation": False,
@@ -11876,7 +11876,7 @@ def _derive_alternative_plans(plan: dict, verification: dict, results: list[dict
 def _ops_release_gate(plan: dict) -> dict:
     changes = plan.get("changes") or []
     if not changes:
-        return {"status": "skipped", "reason": "本次计划没有 Kubernetes 变更. "}
+        return {"status": "skipped", "reason": "This plan contains no Kubernetes changes. "}
     namespace_guard = _ops_namespace_guard(plan)
     if namespace_guard.get("allowed") is False:
         return {
@@ -11928,7 +11928,7 @@ def _ops_release_gate(plan: dict) -> dict:
     result["change_class"] = change_class
     result["allowed"] = not budget["freeze_changes"] or is_stability_repair
     if budget["freeze_changes"] and is_stability_repair:
-        result["reason"] = "错误预算已耗尽; 常规发布冻结, 但本次为稳定性恢复动作, 允许在人工确认后执行. "
+        result["reason"] = "The Error Budget is exhausted; regular releases are frozen, but this is a stability recovery Action and may execute after Human Confirmation. "
         result["action"] = "stability_repair_only"
     elif budget["freeze_changes"]:
         result["verdict"] = "blocked"
@@ -11939,7 +11939,7 @@ def _ops_release_gate(plan: dict) -> dict:
         "AI Ops Execution / /api/ops/execute",
         {"verdict": result.get("verdict"), "action": result.get("action"), "risk": result.get("risk")},
         {"target": selected["id"], "changes": len(changes)},
-        "用于在执行修复前评估变更风险和人工确认必要性. ",
+        "Used to evaluate change risk and the necessity of Human Confirmation before executing remediation. ",
     )
     return result
 
@@ -11995,8 +11995,8 @@ def _next_attempt_verification_plan(target: str = "") -> list[str]:
     return [
         f"提交变更后先等待 {grace} 秒, 让 Deployment/StatefulSet/DaemonSet 创建新 Pod 并进入真实启动阶段. ",
         f"重新读取{target or '目标 Workload'}新 Pod 的 current/previous logs 与 Events, 确认是否仍有同类错误. ",
-        "验证 Pod Ready=true, restart_count 不再增长, 且不再出现 CrashLoop/ImagePull/FailedMount/Permission denied. ",
-        "若新 Pod 仍失败, 立刻进入下一轮证据采集和差异化方案, 不重复同一动作. ",
+        "Verify that the Pod is Ready=true, restart_count no longer grows, and CrashLoop/ImagePull/FailedMount/Permission denied no longer appear. ",
+        "If the new Pod still fails, immediately enter the next round of evidence collection and a differentiated plan; do not repeat the same Action. ",
     ]
 
 
@@ -12008,13 +12008,13 @@ def _manual_required_steps(plan: dict, verification: dict | None = None, reason:
         str(item.get("reason") or item.get("message") or item)
         for item in (verification.get("terminal_unresolved") or verification.get("unresolved") or [])[:3]
     )
-    reason_text = reason or verification.get("blocked_reason") or unresolved_text or "平台没有拿到足以支持继续自动变更的强证据. "
+    reason_text = reason or verification.get("blocked_reason") or unresolved_text or "The platform did not obtain strong evidence sufficient to support further automated changes. "
     return [
         f"先不要重复执行同一动作; 当前未恢复原因: {reason_text}",
         f"在 {namespace} 命名空间核对 {target} 的最新 Pod, previous logs, Events, PVC/PV, ConfigMap/Secret, Service/Endpoint 与 Node 调度状态. ",
-        "如果日志仍显示 Permission denied, FailedMount, ImagePull, Exec format error, 探针失败或 OOM, 请把对应证据重新交给 SRE Run, 系统会生成下一轮差异化方案. ",
-        "如果证据指向存储后端目录, 网络插件, 云平台版本, 镜像架构或外部系统权限, 需管理员先按页面文字步骤处理底层资源, 再回到平台点击重新验证. ",
-        "处理完成后重新运行同一目标的 AI 运维, 让平台确认 Pod Ready, restart_count 稳定且同类事件不再出现. ",
+        "If logs still show Permission denied, FailedMount, ImagePull, Exec format error, probe failures, or OOM, hand the corresponding evidence back to SRE Run and the system will generate the next differentiated plan. ",
+        "If the evidence points to storage backend directories, network Plugins, cloud platform versions, image architectures, or external system permissions, an administrator must first handle the underlying resources following the on-page text steps, then return to the platform and click re-verify. ",
+        "After handling, re-run AI Ops for the same target so the platform can confirm the Pod is Ready, restart_count is stable, and similar events no longer appear. ",
     ]
 
 
@@ -12024,10 +12024,10 @@ def _manual_required_followup_plan(plan: dict, verification: dict, reason: str =
     steps = _manual_required_steps(plan, verification, reason)
     return {
         "id": f"manual-required-{uuid.uuid4().hex[:8]}",
-        "title": "人工接管: 补齐平台无法直接取得的底层证据",
+        "title": "Human takeover: complete underlying evidence the platform cannot obtain directly",
         "namespace": namespace,
         "target": target,
-        "summary": "自动变更没有取得恢复证据; 为了避免重复无效动作, 系统转为给出管理员可执行的文字方案. ",
+        "summary": "Automated changes did not obtain recovery evidence; to avoid repeating ineffective Actions, the system switches to providing a text-based plan the administrator can execute. ",
         "steps": [{"title": f"人工步骤 {index + 1}", "description": text, "status": "manual"} for index, text in enumerate(steps)],
         "operator_steps": steps,
         "changes": [],
@@ -12053,8 +12053,8 @@ def _ops_terminal_next_steps(
     if verification.get("recovered") is True:
         return [
             f"继续观察 {target} 5-10 分钟, 确认 Ready, 重启次数和关键业务指标稳定. ",
-            "把本次根因, 变更内容, 恢复证据写入运维成效和 Skill 沉淀, 后续同类问题可自动复用. ",
-            "如果这是发布后故障, 回到发布治理页补充灰度门禁规则, 避免同类变更再次放大. ",
+            "Write this Root Cause, change content, and recovery evidence into Ops effectiveness and Skill assets so similar issues can be reused automatically later. ",
+            "If this is a post-release fault, return to the Release Governance page to add Canary gate rules and prevent similar changes from amplifying again. ",
         ]
     if failed_results:
         guidance: list[str] = []
@@ -12066,8 +12066,8 @@ def _ops_terminal_next_steps(
                     if text and text not in guidance:
                         guidance.append(text)
         return (guidance or [
-            "变更 API 返回失败; 先查看变更回执里的 403/409/422/500 细节, 确认是权限, 资源版本冲突, 参数非法还是执行器异常. ",
-            "修正 Rancher Token, ServiceAccount RBAC, 目标对象 resourceVersion 或变更参数后, 重新生成预演再执行. ",
+            "The change API returned a failure; first check the 403/409/422/500 details in the change receipt to determine whether it is a permission issue, resource version conflict, invalid parameters, or an Executor error. ",
+            "After correcting the Rancher Token, ServiceAccount RBAC, the target object's resourceVersion, or change parameters, regenerate the Dry Run and execute. ",
         ])[:6]
     actionable = [item for item in alternative_plans if (item.get("changes") or item.get("steps") or item.get("operator_steps"))]
     changeable = [item for item in actionable if item.get("changes")]
@@ -12075,15 +12075,15 @@ def _ops_terminal_next_steps(
         first = changeable[0]
         return [
             f"本轮没有恢复; 系统已生成下一轮差异化策略: {first.get('title') or '替代修复'}. ",
-            "先核对下方变更目标, 补丁内容, 风险和回滚方式; 确认后点击'确认并执行'. ",
-            "下一轮执行后会重新读取新 Pod 的 logs/events/workload/pvc/pv 证据, 成功则闭环, 失败则继续换策略. ",
+            "First verify the change target, patch content, risks, and Rollback method below; after confirmation, click 'Confirm and Execute'. ",
+            "After the next execution, the new Pod's logs/events/workload/pvc/pv evidence is re-read; success closes the loop, while failure continues switching strategies. ",
         ]
     if actionable:
         first = actionable[0]
         return [
             f"本轮没有恢复; 下一步先执行只读加深诊断: {first.get('title') or '证据加深'}. ",
-            "平台会重新读取失败后新 Pod 的 current/previous logs, Events, 配置, 存储和网络证据. ",
-            "诊断完成后若能形成安全变更, 会再次显示人工确认按钮; 若必须管理员处理, 会给出明确文字步骤. ",
+            "The platform will re-read the current/previous logs, Events, configuration, storage, and network evidence of the new Pod after failure. ",
+            "After diagnosis, if a safe change can be formed, the Human Confirmation button will appear again; if an administrator must handle it, explicit text steps will be provided. ",
         ]
     if operator_steps:
         return operator_steps[:6]
@@ -12133,10 +12133,10 @@ def _storage_admin_steps(plan: dict, reason: str = "") -> list[str]:
     target = f"{workload_type}/{workload_name}" if workload_name else str(plan.get("target") or namespace)
     return [
         f"确认目标: namespace={namespace}, workload={target}, PVC={pvc_label}; 保留失败路径, 容器 UID/GID, 挂载模式和最近 YAML 的证据. ",
-        "不要重复上一轮动作. 先判定是错误的 initContainer/chmod, readOnly 挂载, 应用路径, PodSecurity, 还是 CSI/NFS/Ceph 后端目录权限. ",
-        "若证据指向 Kubernetes 模板, 回到平台让动态 Skill 生成并审批精确 Patch; 若指向存储后端, 由存储管理员按实际导出路径和业务 UID/GID 修复, 禁止猜测路径或属组. ",
-        "管理员执行后回到平台重新点击验证/重跑本计划, 确认新 Pod 日志不再出现 Permission denied, Ready=true 且重启次数不再增长. ",
-        reason or "如果当前 Rancher Token/ServiceAccount 无法修改 namespace 安全标签或底层存储目录, 这是权限边界, 不是 AI 诊断卡死. ",
+        "Do not repeat the previous Action. First determine whether it is a wrong initContainer/chmod, a readOnly mount, the application path, PodSecurity, or CSI/NFS/Ceph backend directory permissions. ",
+        "If the evidence points to the Kubernetes template, return to the platform and let a dynamic Skill generate and approve a precise Patch; if it points to the storage backend, the storage administrator fixes it according to the actual export path and business UID/GID, and guessing paths or owner groups is forbidden. ",
+        "After the administrator executes, return to the platform and click verify/re-run for this plan again, confirming that Permission denied no longer appears in new Pod logs, Ready=true, and the restart count no longer grows. ",
+        reason or "If the current Rancher Token/ServiceAccount cannot modify namespace security labels or underlying storage directories, this is a permission boundary, not the AI diagnosis being stuck. ",
     ]
 
 
@@ -12599,8 +12599,8 @@ def _permission_recovery_followup(
             "live_nonroot_patch_is_noop": True,
             "live_nonroot_identity": f"{uid}:{gid}",
             "noop_guard": (
-                "实时 Workload 已包含完整同值非 root securityContext, 且当前日志仍报写路径失败; "
-                "禁止重复提交同值 Patch. "
+                "The live Workload already contains a complete same-value non-root securityContext, and current logs still report write-path failures; "
+                "submitting the same-value Patch again is forbidden. "
             ),
         })
     if permission_failure_is_live and _complete_root_security_contract(
@@ -12614,8 +12614,8 @@ def _permission_recovery_followup(
         plan.setdefault("permission_strategy_decision", {}).update({
             "live_root_patch_is_noop": True,
             "noop_guard": (
-                "实时 Workload 已完整采用 root securityContext, 但写路径错误仍存在; "
-                "禁止重复 root Patch, 必须转向 readOnly, root_squash, 容量, 路径或存储后端边界. "
+                "The live Workload has fully adopted the root securityContext, but the write-path error persists; "
+                "repeating the root Patch is forbidden; the system must turn to readOnly, root_squash, capacity, path, or storage backend boundaries. "
             ),
         })
     pod_name = str(deep.get("pod_name") or pod.get("name") or _target_pod_from_plan(plan) or "")
@@ -12645,7 +12645,7 @@ def _permission_recovery_followup(
             "container_name": container_name,
             "command": "id; grep -E '^(Uid|Gid|Groups):' /proc/1/status",
             "timeout_seconds": 20,
-            "reason": "模板没有给出可信的非 root UID/GID; 先读取目标容器实际身份, 再生成最小权限 Patch. ",
+            "reason": "The template does not provide a trusted non-root UID/GID; read the target container's actual identity first, then generate a least-privilege Patch. ",
             **ACTION_CATALOG["exec_pod"],
         }
     elif (
@@ -12767,11 +12767,11 @@ def _permission_recovery_followup(
         elif "root" not in attempted and container_name:
             stage = "root"
             root_reason = (
-                "实时日志明确指出已配置的数据目录不可写, 且数据库在同一路径启动失败; "
-                "该路径已确认位于挂载卷内, 当前 Workload 又强制非 root 身份. "
-                "根据候选根因评分或同类已验证恢复记录, 直接把 Pod 组与故障容器的 UID/GID 提升为 0. "
+                "Live logs explicitly indicate the configured data directory is not writable and the database fails to start on the same path; "
+                "the path is confirmed to be inside a mounted volume, and the current Workload enforces a non-root identity. "
+                "Based on candidate Root Cause scores or verified recovery records of similar faults, directly raise the Pod group and the faulty container's UID/GID to 0. "
                 if force_root else
-                "非 root 与有界目录修复均未恢复; 仅把实际失败容器及必要 Pod 组提升为 0, 其他容器保持原配置. "
+                "Neither non-root nor bounded-directory remediation recovered the service; raise only the actually failing container and the necessary Pod group to 0, keeping other containers unchanged. "
             )
             change = {
                 "type": "patch_workload_runtime_security",
@@ -12803,13 +12803,13 @@ def _permission_recovery_followup(
             }
 
     if not change:
-        steps = _storage_admin_steps(plan, "所有受控权限阶段均已尝试, 仍未得到恢复证据; 需要存储或安全管理员处理底层边界. ")
+        steps = _storage_admin_steps(plan, "All Controlled permission stages have been attempted without recovery evidence; a storage or security administrator must handle the underlying boundary. ")
         return {
             "id": f"permission-admin-{uuid.uuid4().hex[:8]}",
-            "title": "权限恢复升级: 管理员处理底层存储边界",
+            "title": "Permission recovery escalation: administrator handles the underlying storage boundary",
             "namespace": namespace,
             "target": target,
-            "summary": "受控非 root, 目录修复与 root 恢复均未闭环; 不再重复相同变更. ",
+            "summary": "Controlled non-root, directory remediation, and root recovery all failed to close the loop; the same changes will not be repeated. ",
             "steps": [{"title": f"管理员步骤 {index + 1}", "description": text, "status": "manual"} for index, text in enumerate(steps)],
             "changes": [],
             "operator_steps": steps,
@@ -12839,9 +12839,9 @@ def _permission_recovery_followup(
         "pod_name": pod_name,
         "summary": change["reason"],
         "steps": [
-            {"title": "Confirm real-time evidence", "description": "核对失败容器, 实际 UID/GID, 挂载路径和上一轮验证结果. ", "status": "pending"},
-            {"title": "Execute single-stage change", "description": "本轮只执行一个权限阶段, 变更后滚动创建新 Pod. ", "status": "pending"},
-            {"title": "Continuous recovery verification", "description": "连续验证 Ready/副本/Events/日志, 失败则基于新证据进入下一阶段. ", "status": "pending"},
+            {"title": "Confirm real-time evidence", "description": "Verify the failing container, actual UID/GID, mount paths, and the previous verification result. ", "status": "pending"},
+            {"title": "Execute single-stage change", "description": "This round executes only one permission stage; after the change, new Pods are created via rolling update. ", "status": "pending"},
+            {"title": "Continuous recovery verification", "description": "Continuously verify Ready/replicas/Events/logs; on failure, enter the next stage based on new evidence. ", "status": "pending"},
         ],
         "changes": [change],
         "permission_recovery_stage": stage,
@@ -12921,7 +12921,7 @@ def _permission_hardening_plan(plan: dict) -> dict | None:
         "patch": nonroot_patch,
         "reason": (
             f"root 状态已验证恢复; 单独审批后尝试恢复为非 root {uid}:{gid}. "
-            "若持续验证失败, 系统按本次审批中展示的回滚补丁自动恢复到已验证 root 状态. "
+            "If continuous verification fails, the system automatically restores to the verified root state using the Rollback patch shown in this approval. "
         ),
         "automatic_rollback": True,
         "rollback_patch": root_patch,
@@ -12947,9 +12947,9 @@ def _permission_hardening_plan(plan: dict) -> dict | None:
         "pod_name": plan.get("pod_name"),
         "summary": change["reason"],
         "steps": [
-            {"title": "Confirm the root recovery baseline", "description": "保存已验证 root 补丁与恢复证据作为自动回滚点. ", "status": "pending"},
+            {"title": "Confirm the root recovery baseline", "description": "Save the verified root patch and recovery evidence as the automatic Rollback point. ", "status": "pending"},
             {"title": "Attempt non-root hardening", "description": f"只调整故障容器为 {uid}:{gid} 并保留最小组权限. ", "status": "pending"},
-            {"title": "Continuous verification or rollback", "description": "加固失败会自动恢复已批准的 root 基线, 并再次验证. ", "status": "pending"},
+            {"title": "Continuous verification or rollback", "description": "Hardening failure automatically restores the approved root baseline and verifies again. ", "status": "pending"},
         ],
         "changes": [change],
         "permission_recovery_stage": "nonroot_hardening",
@@ -12964,7 +12964,7 @@ def _permission_hardening_plan(plan: dict) -> dict | None:
             } if immutable else {}),
             "container_name": container_name,
             "patch": root_patch,
-            "reason": "非 root 加固未通过持续验证, 恢复到此前已验证的 root 基线. ",
+            "reason": "Non-root hardening did not pass continuous verification; restore to the previously verified root baseline. ",
             "rollback_operation": True,
             **ACTION_CATALOG[rollback_type],
         },
@@ -13038,8 +13038,8 @@ def _volume_permission_skill_handler(plan: dict, signal: dict) -> dict | None:
         "verified_memory": memory_hint,
         "candidates": ranked_strategies,
         "guardrail": (
-            "root 只在明确不可写路径, 数据库启动错误, volumeMount 和非 root securityContext "
-            "四类证据闭合, 或同一目标存在已验证恢复记录时进入; 仍须人工逐项审批. "
+            "root is entered only when the four evidence classes of explicit unwritable path, database startup error, volumeMount, and non-root securityContext "
+            "all close, or when a verified recovery record exists for the same target; Human Approval item by item is still required. "
         ),
     }
     plan["root_cause_candidates"] = ranked_strategies
@@ -13047,22 +13047,22 @@ def _volume_permission_skill_handler(plan: dict, signal: dict) -> dict | None:
         namespace, workload_type, workload_name = _workload_identity_from_plan(plan)
         return {
             "id": f"permission-evidence-{uuid.uuid4().hex[:8]}",
-            "title": "写路径权限假设: 补齐挂载关联证据",
+            "title": "Write-path permission hypothesis: complete mount correlation evidence",
             "namespace": namespace,
             "target": f"{workload_type}/{workload_name}",
             "summary": (
-                "日志出现数据库/锁/WAL/临时文件无法打开或创建, 但当前 YAML 尚未证明错误路径位于挂载卷; "
-                "先关联 volumeMount, securityContext 和应用数据路径, 不能直接提升为 root. "
+                "Logs show database/lock/WAL/temp files cannot be opened or created, but the current YAML has not yet proven the error path is inside a mounted volume; "
+                "correlate volumeMount, securityContext, and the application data path first; do not escalate to root directly. "
             ),
             "steps": [
-                {"id": "current_logs", "title": "Locate the underlying write error wrapped by the application", "description": "同时读取 current/previous logs, 异常栈和退出状态, 保留原始错误而不是只看 CrashLoop. ", "status": "pending"},
-                {"id": "workload_spec", "title": "Correlate application paths with volumeMounts", "description": "从 Pod/Workload YAML 的 args, env, volumeMount 和 PVC 链确认数据库, lock, WAL, PID 或临时文件的真实父目录. ", "status": "pending"},
-                {"id": "pod_security_context", "title": "Check the runtime identity and directory writability", "description": "比较容器 UID/GID, Pod fsGroup/supplementalGroups, readOnlyRootFilesystem 和挂载 readOnly; 证据闭合后再进入最小权限修复阶段. ", "status": "pending"},
+                {"id": "current_logs", "title": "Locate the underlying write error wrapped by the application", "description": "Read current/previous logs, exception stacks, and exit status together; preserve the original error instead of only looking at CrashLoop. ", "status": "pending"},
+                {"id": "workload_spec", "title": "Correlate application paths with volumeMounts", "description": "Confirm the real parent directory of the database, lock, WAL, PID, or temp files from the args, env, volumeMount, and PVC chain of the Pod/Workload YAML. ", "status": "pending"},
+                {"id": "pod_security_context", "title": "Check the runtime identity and directory writability", "description": "Compare container UID/GID, Pod fsGroup/supplementalGroups, readOnlyRootFilesystem, and mount readOnly; enter the least-privilege remediation stage only after evidence closes. ", "status": "pending"},
             ],
             "changes": [],
             "source": "executable_volume_permission_skill",
             "write_path_root_cause": hypothesis,
-            "evidence_gap": "缺少错误路径与挂载卷/运行身份的关联证据. ",
+            "evidence_gap": "Correlation evidence between the error path and the mounted volume/running identity is missing. ",
             "success_criteria": ["pod_ready", "restart_count_stable", "write_errors_absent"],
         }
     generated = _permission_recovery_followup(
@@ -13115,7 +13115,7 @@ def _pvc_pv_skill_handler(plan: dict, signal: dict) -> dict | None:
         "namespace": namespace,
         "target": f"{workload_type}/{workload_name}",
         "pod_name": evidence.get("pod_name") or pod.get("name") or _target_pod_from_plan(plan),
-        "summary": engine_plan.get("reason") or "已沿 Pod → PVC → PV → StorageClass/CSI 定位绑定故障. ",
+        "summary": engine_plan.get("reason") or "The binding fault has been traced along Pod → PVC → PV → StorageClass/CSI. ",
         "steps": engine_plan.get("steps") or [],
         "changes": engine_plan.get("changes") or [],
         "source": "executable_pvc_pv_skill",
@@ -13528,7 +13528,7 @@ async def _evidence_based_replan(
         # LLM call so a model/network stall cannot hold root-cause diagnosis.
         await notify(
             "skill_router_processing",
-            "实时日志与 Workload/PVC 证据已命中写路径权限根因, 正在实例化最高匹配的权限恢复 Skill. ",
+            "Live logs and Workload/PVC evidence have hit the write-path permission Root Cause; the highest-matching permission recovery Skill is being instantiated. ",
             router="deterministic_evidence_override",
             candidate_count=1,
         )
@@ -13547,7 +13547,7 @@ async def _evidence_based_replan(
         if not progressive:
             await notify(
                 "skill_router_done",
-                "权限恢复 Skill 已匹配, 但当前证据无法生成可审批的具体变更. ",
+                "A permission recovery Skill has matched, but current evidence cannot generate a specific approvable change. ",
                 selected_skill_id=VOLUME_PERMISSION_SKILL_ID,
                 alternative_plan_count=0,
                 level="warning",
@@ -13561,7 +13561,7 @@ async def _evidence_based_replan(
         }
         await notify(
             "skill_router_done",
-            "权限恢复 Skill 已生成具体 YAML 变更, 等待进入审批. ",
+            "The permission recovery Skill has generated concrete YAML changes, waiting to enter approval. ",
             selected_skill_id=VOLUME_PERMISSION_SKILL_ID,
             alternative_plan_count=1,
             level="success",
@@ -13570,7 +13570,7 @@ async def _evidence_based_replan(
     if str(engine_plan.get("runbook_id") or "") == "storage_mount":
         await notify(
             "skill_router_processing",
-            "实时 Pod/PVC/PV 证据已命中存储绑定根因, 正在实例化 PVC/PV 恢复 Skill. ",
+            "Live Pod/PVC/PV evidence has hit the storage binding Root Cause; the PVC/PV recovery Skill is being instantiated. ",
             router="deterministic_evidence_override",
             candidate_count=1,
         )
@@ -13594,7 +13594,7 @@ async def _evidence_based_replan(
             }
             await notify(
                 "skill_router_done",
-                "PVC/PV 恢复 Skill 已生成具体存储变更, 等待进入审批. ",
+                "The PVC/PV recovery Skill has generated concrete storage changes, waiting to enter approval. ",
                 selected_skill_id=PVC_PV_SKILL_ID,
                 alternative_plan_count=1,
                 level="success",
@@ -13609,7 +13609,7 @@ async def _evidence_based_replan(
             raise RuntimeError("deterministic preflight")
         await notify(
             "llm_planning",
-            "EvidenceRunbookEngine 已完成候选根因分流, 正在等待 LLM 返回结构化根因与首选 Skill. ",
+            "EvidenceRunbookEngine has completed candidate Root Cause triage and is waiting for the LLM to return structured Root Causes and the preferred Skill. ",
             waiting_on="LLM",
             elapsed_seconds=0.0,
             remaining_seconds=float(planner_timeout),
@@ -13638,33 +13638,33 @@ async def _evidence_based_replan(
                 blocked_fingerprints=blocked_change_fingerprints,
             )
             prompt = (
-                "你是 Kubernetes 故障修复规划器, 当前模型可能是 deepseek-v4-flash. 先从日志, Pod 状态 YAML, Events, "
-                "volumeMount/PVC/PV 和 securityContext 生成多个候选根因及置信度, 再根据最高证据一致性动态匹配 Skill, "
-                "最后从给定动作目录中只选择一个结构化动作. "
-                "必须先读取真实证据中的 log_triage.priority (ERROR/FATAL/PANIC/WARNING 和语义致命错误), 再读原始 "
-                "previous/current 日志; 只有仍无法闭合根因时才把 Pod YAML, Events, 存储和 dependency_topology/CMDB 逐层加入. "
-                "高优先级日志已与实时 YAML 证明本地根因时, CMDB 不能成为修复前置条件. "
-                "证据不足时 changes=[]. 高风险动作可以提出但必须标 risk=high, 所有动作都必须人工审批. "
-                "上一轮方案已经执行且恢复验证失败; 不得只改写理由后重复相同动作, 目标和参数. 只有参数发生实质变化且新证据明确支持时, "
-                "才允许继续使用同一动作类型, 否则必须换根因假设, 换动作, 或明确进入管理员人工处理. "
-                "不要为了显得积极而重启; 必须解释证据如何支持根因. 很多故障普通日志没有内容, 必须优先使用 Events, "
-                "container waiting/terminated reason, lastState, Workload 模板, PVC/PV, 镜像平台, 节点标签和最近发布证据. 只返回 JSON: "
-                "如果 logs/current 或 logs/previous 不存在, Pod 已删除或 container 尚未产生日志, 且 Events/YAML 没有证明 PVC, 镜像, "
-                "ConfigMap, 配额或调度约束等模板级阻断, 可以提出 recreate_pod 作为诊断性重建, 然后重新采集日志; "
-                "如果已命中模板级阻断, 禁止用重启掩盖根因. "
-                "对于 Permission denied/目录不可写, 不得预设 fsGroup, initContainer 或重启就是答案; 必须比较失败路径, 镜像用户, "
-                "Pod/容器 securityContext, 挂载, PVC/PV, 最近配置与匹配 Skill, 再给出实际 YAML Patch, 重新发布方式或受审批命令. "
-                "不要只识别 permission denied 字面量. unable/can't open database file, readonly database, lock/WAL/PID/temp file "
-                "创建或打开失败都可能是写路径权限, 错误路径/挂载, 磁盘满或数据库损坏; 必须列出支持与反证, 并用 YAML/Events 关联后再选 Skill. "
-                "写路径权限类新故障优先保持业务容器非 root 并对齐 UID/GID/fsGroup; 如果实时 Workload 已完整采用同值"
-                "非 root securityContext, 而当前日志仍明确报同一挂载路径不可写, 该实时失败配置即视为非 root 阶段已失败, "
-                "禁止重复同值 Patch, 可以在独立审批单中提出完整 root 兜底. "
-                "skill-crashloop-root-cause 只是非终态分流器, 不拥有写动作; 它必须补采证据并交接给具体可执行 Skill, "
-                "不能作为最终 selected_skill_id. 普通证据探针失败要记录后继续其他通道. "
-                "只有匹配 Skill 允许时才可提出 run_shell/exec_pod/exec_node, 并必须给 command, 明确目标, timeout_seconds, reason, rollback. "
-                "通常只执行最高匹配的一个 Skill; 只有两个根因跨不同领域且后一个明确依赖前一个结果时, 才串行给 secondary_skill_ids, "
-                "并为每条依赖给出 {from_skill_id,to_skill_id,reason,gate_evidence}. 缺少依赖原因或启动证据时 secondary_skill_ids 必须为空, 不能并行乱用多个. "
-                "只返回 {root_cause,candidate_root_causes:[{id,hypothesis,confidence,supporting_evidence,contradicting_evidence,"
+                "You are the Kubernetes fault remediation planner; the current model may be deepseek-v4-flash. First generate, from logs, Pod status YAML, Events, "
+                "volumeMount/PVC/PV, and securityContext, multiple candidate Root Causes with confidence, then dynamically match Skills based on the highest evidence consistency, "
+                "and finally select only one structured Action from the given Action catalog. "
+                "You must first read log_triage.priority from the real evidence (ERROR/FATAL/PANIC/WARNING and semantically fatal errors), then read the raw "
+                "previous/current logs; only when the Root Cause still cannot be closed should Pod YAML, Events, storage, and dependency_topology/CMDB be added layer by layer. "
+                "When high-priority logs together with live YAML prove a local Root Cause, CMDB must not become a remediation precondition. "
+                "When evidence is insufficient, changes=[]. High-risk Actions may be proposed but must be marked risk=high; all Actions require Human Approval. "
+                "The previous plan has been executed and Recovery Verification failed; do not repeat the same Action, target, and parameters after merely rewriting the rationale. Only when parameters substantively change and new evidence clearly supports it, "
+                "may the same Action type continue to be used; otherwise you must switch Root Cause hypotheses, switch Actions, or explicitly escalate to administrator handling. "
+                "Do not restart just to look proactive; you must explain how the evidence supports the Root Cause. For many faults, ordinary logs contain nothing, so Events must be used first, "
+                "along with container waiting/terminated reasons, lastState, Workload templates, PVC/PV, the image platform, Node labels, and recent release evidence. Return only JSON: "
+                "If logs/current or logs/previous do not exist, the Pod has been deleted, or the container has not produced logs yet, and Events/YAML have not proven template-level blockers such as PVC, image, "
+                "ConfigMap, quota, or scheduling constraints, recreate_pod may be proposed as a diagnostic rebuild, then logs are re-collected; "
+                "If a template-level blocker has been hit, masking the Root Cause with a restart is forbidden. "
+                "For Permission denied/unwritable directories, do not presume fsGroup, initContainer, or restart is the answer; you must compare the failing path, the image user, "
+                "the Pod/container securityContext, mounts, PVC/PV, recent configuration, and matching Skills before giving an actual YAML Patch, a republish method, or an approval-gated command. "
+                "Do not recognize only the literal permission denied. unable/can't open database file, readonly database, and lock/WAL/PID/temp file "
+                "creation or open failures may all indicate write-path permissions, wrong paths/mounts, full disks, or database corruption; you must list supporting and contradicting evidence and correlate with YAML/Events before selecting a Skill. "
+                "For new write-path permission faults, keep business containers non-root and align UID/GID/fsGroup first; if the live Workload has fully adopted the same-value"
+                "non-root securityContext while current logs still explicitly report the same mount path unwritable, that live failing configuration is treated as the non-root stage having failed, "
+                "repeating the same-value Patch is forbidden, and a complete root fallback may be proposed in a separate approval ticket. "
+                "skill-crashloop-root-cause is only a non-terminal triage router and owns no write Actions; it must collect supplementary evidence and hand over to a concrete executable Skill, "
+                "and cannot be the final selected_skill_id. Ordinary evidence probe failures are logged before continuing with other channels. "
+                "run_shell/exec_pod/exec_node may be proposed only when the matching Skill allows it, and must include command, explicit targets, timeout_seconds, reason, and rollback. "
+                "Usually only the highest-matching Skill executes; secondary_skill_ids is given serially only when two Root Causes span different domains and the latter explicitly depends on the former's result, "
+                "with {from_skill_id,to_skill_id,reason,gate_evidence} provided for each dependency. When dependency reasons or startup evidence are missing, secondary_skill_ids must be empty; do not misuse multiple Skills in parallel. "
+                "Return only {root_cause,candidate_root_causes:[{id,hypothesis,confidence,supporting_evidence,contradicting_evidence,"
                 "required_next_evidence}],selected_skill_id,secondary_skill_ids,skill_dependencies:[{from_skill_id,to_skill_id,reason,gate_evidence}],"
                 "confidence,selected_runbook,reason,changes:[{type,namespace,workload_type,workload_name,pod_name,"
                 "container_name,hpa_name,pvc_name,storage,node_name,service_account,configmap_name,api_version,kind,name,replicas,manifest,patch,command,timeout_seconds,reason,rollback}]}. \n"
@@ -13679,7 +13679,7 @@ async def _evidence_based_replan(
         planner_meta = {"source": "llm+EvidenceRunbookEngine", **_redact_sensitive(llm_plan)}
         await notify(
             "llm_planning_done",
-            "LLM 已返回结构化根因诊断; 开始校验动作目录并交给 Skill Router. ",
+            "The LLM has returned a structured Root Cause diagnosis; validating the Action catalog and handing over to the Skill Router. ",
             selected_skill_id=llm_plan.get("selected_skill_id"),
             proposed_change_count=len(llm_plan.get("changes") or []),
             level="success",
@@ -13693,7 +13693,7 @@ async def _evidence_based_replan(
             planner_meta["llm_error"] = f"{type(exc).__name__}: {_redact_text(str(exc))}"
             await notify(
                 "llm_planning_failed",
-                "LLM 根因规划未在边界内完成; 继续使用确定性 EvidenceRunbookEngine 候选. ",
+                "LLM Root Cause planning did not complete within boundaries; continuing with deterministic EvidenceRunbookEngine candidates. ",
                 error=planner_meta["llm_error"],
                 level="warning",
             )
@@ -13749,7 +13749,7 @@ async def _evidence_based_replan(
     if not normalized:
         await notify(
             "skill_router_done",
-            "候选动作完成安全校验, 但没有可提交的差异化变更. ",
+            "Candidate Actions passed safety validation, but there is no differentiated change to submit. ",
             selected_skill_id=planner_meta.get("selected_skill_id"),
             accepted_change_count=0,
             rejected_candidate_count=len(rejected),
@@ -13768,7 +13768,7 @@ async def _evidence_based_replan(
         "cluster_id": plan.get("cluster_id"),
         "source": plan.get("source"),
         "evidence": plan.get("evidence") or {},
-        "summary": planner_meta.get("reason") or engine_plan.get("reason") or "根据新证据生成差异化修复策略. ",
+        "summary": planner_meta.get("reason") or engine_plan.get("reason") or "Generate a differentiated remediation strategy based on new evidence. ",
         "steps": engine_plan.get("steps") or [],
         "changes": normalized[:1],
         "requires_confirmation": True,
@@ -13816,7 +13816,7 @@ async def _evidence_based_replan(
     )
     await notify(
         "skill_router_processing",
-        "结构化根因和动作已校验, 正在按实时证据, 历史成功率与风险选择一个主 Skill. ",
+        "Structured Root Causes and Actions have been validated; selecting one primary Skill based on live evidence, historical success rates, and risk. ",
         waiting_on="Skill Router",
         elapsed_seconds=0.0,
         remaining_seconds=float(router_timeout),
@@ -13855,14 +13855,14 @@ async def _evidence_based_replan(
         )
         await notify(
             "skill_router_failed",
-            "Skill Router 异常终止; 本轮不会提交未完成授权的变更. ",
+            "The Skill Router terminated abnormally; this round will not submit changes without completed authorization. ",
             error=plan["_runtime_replan"]["planning"]["skill_router_error"],
             level="error",
         )
         return []
     await notify(
         "skill_router_done",
-        "Skill Router 已完成主 Skill 选择和执行契约校验. ",
+        "The Skill Router has completed primary Skill selection and execution contract validation. ",
         selected_skill_id=replanned.get("selected_skill_id"),
         accepted_change_count=len(replanned.get("changes") or []),
         alternative_plan_count=1 if replanned.get("changes") else 0,
@@ -13918,17 +13918,17 @@ async def _llm_ops_summary(plan: dict, steps: list[dict], results: list[dict]) -
             reason = "; ".join(str((r.get("result") or {}).get("error", "unknown")) for r in failed)
             return f"AI 降级总结: 运维流程已完成诊断步骤, 但 Kubernetes 变更失败. 失败原因: {reason}. 建议先核对 RBAC, 目标 workload 名称, namespace 白名单和 MCP 服务可达性. "
         if results:
-            return "AI 降级总结: 诊断步骤已执行, Kubernetes 变更返回成功. 建议继续观察 Pod Ready, 重启次数和事件是否恢复. "
-        return "AI 降级总结: 已完成诊断步骤, 本次计划没有需要执行的 Kubernetes 变更. "
+            return "AI degraded summary: diagnostic steps were executed and the Kubernetes change returned success. Continue observing whether the Pod becomes Ready, the restart count stabilizes, and events recover. "
+        return "AI degraded summary: diagnostic steps are complete and this plan contains no Kubernetes changes to execute. "
 
     try:
         def _call_llm() -> str:
             from agents.llm_client import get_llm
             llm = get_llm(temperature=0.05, max_tokens=900, profile_id=plan.get("model_profile_id") or None)
             prompt = (
-                "你是企业级 AIOps 运维执行官. 基于以下执行证据, 用中文输出简洁结论: \n"
-                "1. 判断故障是否已经定位; 2. Kubernetes 变更是否成功; 3. 下一步建议; "
-                "4. 如果失败, 明确最可能的失败原因. 不要输出 JSON. \n\n"
+                "You are the enterprise AIOps operations executive. Based on the following execution evidence, output a concise conclusion in English: \n"
+                "1. Determine whether the fault has been located; 2. Whether the Kubernetes changes succeeded; 3. Recommended next steps; "
+                "4. If it failed, state the most likely failure cause. Do not output JSON. \n\n"
                 f"{json.dumps(_redact_sensitive(payload), ensure_ascii=False)[:9000]}"
             )
             result = llm.invoke(prompt)
@@ -13977,7 +13977,7 @@ def _diagnostic_probe_fingerprint(step: dict) -> str:
 
 
 def _canonical_change_value(value, key: str = ""):
-    """保留真正影响执行结果的字段, 避免模型改写说明文字后被当成新策略. """
+    """Keep the fields that truly affect execution results, so that a model rewriting the explanation text is not treated as a new strategy. """
     if isinstance(value, dict):
         return {
             str(item_key): _canonical_change_value(item_value, str(item_key))
@@ -14073,7 +14073,7 @@ def _ops_attempt_summary(item: dict) -> dict:
         "status": str(result.get("status") or "unknown"),
         "recovered": verification.get("recovered"),
         "outcome": _clip_text(
-            str(verification.get("message") or result.get("message") or "本轮没有形成恢复证据. "),
+            str(verification.get("message") or result.get("message") or "This round produced no recovery evidence. "),
             600,
         ),
         "errors": errors[:4],
@@ -14143,7 +14143,7 @@ def _build_ops_continuation_context(
         "strategy": plan.get("title") or plan.get("source") or "ops-plan",
         "status": result.get("status") or "unknown",
         "recovered": (result.get("verification") or {}).get("recovered"),
-        "outcome": (result.get("verification") or {}).get("message") or result.get("message") or "本轮没有形成恢复证据. ",
+        "outcome": (result.get("verification") or {}).get("message") or result.get("message") or "This round produced no recovery evidence. ",
         "errors": [],
     }
     return {
@@ -14217,7 +14217,7 @@ def _apply_ops_continuation_context(plan: dict) -> dict:
 
 
 def _operator_blocking_execution_failure(result: dict) -> bool:
-    """只识别运维执行通道本身的阻断, 不读取恢复验证中的业务错误文本. """
+    """Recognizes only blockers in the Ops execution channel itself, not business error text from Recovery Verification. """
     hard_terms = (
         "403", "forbidden", "unauthorized", "rbac", "serviceaccount cannot",
         "certificate verify failed", "ssl verify", "connection refused",
@@ -14279,7 +14279,7 @@ def _plan_can_continue_in_job(plan: dict, autonomous: bool) -> bool:
         return True
     if not autonomous:
         return True
-    # 自动运维可以把高风险动作推进到'等待人工逐步确认', 但不会绕过确认直接提交. 
+    # 自动运维可以把高风险动作推进到'Waiting for step-by-step Human Confirmation', 但不会绕过确认直接提交. 
     return _autonomous_plan_allowed(plan) or bool(
         plan.get("requires_confirmation")
         or plan.get("requires_high_risk_confirmation")
@@ -14388,7 +14388,7 @@ async def _acquire_ops_execution_lease(
             last_notice = elapsed
             await progress(
                 "execution_queued",
-                "受控变更已进入执行队列; 等待全局写入槽或同一目标的前序变更完成. ",
+                "The Controlled change has entered the execution queue; waiting for a global write slot or for preceding changes on the same target to complete. ",
                 waiting_on="kubernetes_mutation_lease",
                 queue_seconds=round(elapsed, 1),
                 execution_limit=limit,
@@ -14465,7 +14465,7 @@ async def _execute_ops_plan_once(
         await emit(
             "deterministic_replan_start",
             reason,
-            waiting_on="EvidenceRunbookEngine/Skill Router (无 LLM)",
+            waiting_on="EvidenceRunbookEngine/Skill Router (no LLM)",
             elapsed_seconds=0.0,
             remaining_seconds=float(fallback_timeout),
             timeout_seconds=fallback_timeout,
@@ -14486,7 +14486,7 @@ async def _execute_ops_plan_once(
                 cancel_event=cancel_event,
                 on_heartbeat=heartbeat(
                     "deterministic_replan",
-                    "EvidenceRunbookEngine/Skill Router (无 LLM)",
+                    "EvidenceRunbookEngine/Skill Router (no LLM)",
                 ),
             )
         except StageTimeoutError:
@@ -14508,7 +14508,7 @@ async def _execute_ops_plan_once(
             )
             await emit(
                 "deterministic_replan_failed",
-                "确定性根因规划异常终止; 已结束本轮诊断等待, 未提交任何变更. ",
+                "Deterministic Root Cause planning terminated abnormally; this round's diagnosis wait has ended and no changes were submitted. ",
                 timed_out_stage=timed_out_stage,
                 error=f"{type(exc).__name__}: {_redact_text(str(exc))}",
                 level="error",
@@ -14516,20 +14516,20 @@ async def _execute_ops_plan_once(
         else:
             await emit(
                 "deterministic_replan_done",
-                "确定性 EvidenceRunbookEngine 与 Skill Router 已完成. ",
+                "The deterministic EvidenceRunbookEngine and Skill Router have completed. ",
                 alternative_plan_count=len(replans),
                 level="success" if replans else "warning",
             )
         return replans
 
     if cancel_event and cancel_event.is_set():
-        return {"status": "cancelled", "executed": False, "message": "任务已中断, 未执行新的运维动作. "}
+        return {"status": "cancelled", "executed": False, "message": "The task has been interrupted; no new Ops Actions were executed. "}
     release_gate = _ops_release_gate(plan)
     await emit("release_gate", "Change risk gate completed", release_gate=release_gate)
     if release_gate.get("allowed") is False:
         await emit(
             "release_blocked",
-            release_gate.get("reason") or "SRE 变更门禁已阻断本次操作. ",
+            release_gate.get("reason") or "The SRE change gate blocked this operation. ",
             status="blocked",
             release_gate=release_gate,
             level="warning",
@@ -14540,7 +14540,7 @@ async def _execute_ops_plan_once(
             "release_gate": release_gate,
             "blocked_reason": release_gate.get("reason"),
             "operator_steps": release_gate.get("operator_steps") or [],
-            "message": release_gate.get("reason") or "变更被错误预算门禁阻断. ",
+            "message": release_gate.get("reason") or "The change was blocked by the Error Budget gate. ",
         }
     priority_evidence: dict = {}
     priority_timeout = max(
@@ -14549,7 +14549,7 @@ async def _execute_ops_plan_once(
     )
     await emit(
         "collecting_priority_logs",
-        "优先读取目标 Pod YAML, current logs 和 previous logs; 可选依赖接口不会阻塞这一步. ",
+        "Read the target Pod YAML, current logs, and previous logs first; optional dependency interfaces do not block this step. ",
         transport=_ops_cluster_transport(plan),
     )
     try:
@@ -14632,7 +14632,7 @@ async def _execute_ops_plan_once(
     else:
         await emit(
             "pod_logs_unavailable",
-            "没有读取到目标 Pod 日志正文; 已保留具体 API/RBAC/目标选择错误, 不会再用笼统的'证据不足'掩盖采集失败. ",
+            "No target Pod log body was read; the specific API/RBAC/target selection errors have been preserved, and collection failures will no longer be masked by the generic 'insufficient evidence'. ",
             selected_pod=priority_evidence.get("pod_name"),
             transport=priority_evidence.get("transport"),
             error=priority_evidence.get("error"),
@@ -14653,12 +14653,12 @@ async def _execute_ops_plan_once(
         "collecting_evidence",
         (
             (
-                "Pod 日志, 状态和所属 Workload 已满足直接证据合同; 立即结束通用采集并进入根因诊断. "
+                "Pod logs, status, and the owning Workload have satisfied the direct evidence contract; end generic collection immediately and enter Root Cause diagnosis. "
                 if direct_skill_contract_complete else
-                "Pod ERROR/WARNING 已足以区分候选根因; 立即进入诊断, 缺少的 Workload/存储证据由匹配 Skill 定向补采. "
+                "Pod ERROR/WARNING is already sufficient to distinguish candidate Root Causes; enter diagnosis immediately, with missing Workload/storage evidence collected in a targeted way by the matching Skill. "
             )
             if direct_evidence_ready else
-            "直接证据尚不能区分根因; 按候选故障补充 Events, Workload, 存储, Service 与节点证据. "
+            "Direct evidence cannot yet distinguish the Root Cause; supplement Events, Workload, storage, Service, and Node evidence according to candidate faults. "
         ),
         evidence_mode="direct_contract" if direct_evidence_ready else "hypothesis_enrichment",
     )
@@ -14674,9 +14674,9 @@ async def _execute_ops_plan_once(
         await emit(
             "evidence_contract_satisfied",
             (
-                "ERROR/WARNING, Pod securityContext 与实时 Workload YAML 已闭合; 非相关证据不再阻塞诊断. "
+                "ERROR/WARNING, the Pod securityContext, and live Workload YAML have closed the case; irrelevant evidence no longer blocks diagnosis. "
                 if direct_skill_contract_complete else
-                "直接错误证据已保留; 主 Skill 将只补采自身缺失证据, 非相关接口不再阻塞诊断. "
+                "Direct error evidence has been preserved; the primary Skill will only collect its own missing evidence, and irrelevant interfaces no longer block diagnosis. "
             ),
             direct_skill_contract_complete=direct_skill_contract_complete,
             collected_evidence=sorted(priority_evidence_ids),
@@ -14698,7 +14698,7 @@ async def _execute_ops_plan_once(
             deep_enrichment = {
                 "error": str(exc),
                 "timeout": True,
-                "operator_hint": "检查 Rancher API, MCP Server 网络和 RBAC; 本轮会使用已有证据继续, 不会永久卡住. ",
+                "operator_hint": "Check the Rancher API, MCP Server network, and RBAC; this round will continue with existing evidence and will not hang forever. ",
             }
             await emit(
                 "stage_timeout",
@@ -14761,9 +14761,9 @@ async def _execute_ops_plan_once(
     await emit(
         "collecting_evidence_done",
         (
-            "关键 Pod/日志证据已保留; 部分可选补充接口失败, 仍可进入根因诊断. "
+            "Key Pod/log evidence has been preserved; some optional supplementary interfaces failed, but Root Cause diagnosis can still proceed. "
             if deep_evidence.get("enrichment_error") else
-            "证据采集完成, 可进入逐步诊断. "
+            "Evidence collection is complete; step-by-step diagnosis can begin. "
         ),
         evidence_summary=evidence_summary,
         level="warning" if deep_evidence.get("error") or deep_evidence.get("enrichment_error") else "success",
@@ -14786,7 +14786,7 @@ async def _execute_ops_plan_once(
                 f"日志优先级筛选完成: 发现 {int(log_triage.get('error_count') or 0)} 条错误, "
                 f"{int(log_triage.get('warning_count') or 0)} 条警告, 优先用这些证据定位根因. "
                 if log_triage.get("actionable") or log_triage.get("warning_count") else
-                "日志中未发现明确 ERROR/WARNING, 后续将使用完整日志尾部, Pod 状态, Events 和 Workload YAML 深入排查. "
+                "No explicit ERROR/WARNING was found in the logs; the full log tail, Pod status, Events, and Workload YAML will be used for deeper investigation. "
             ),
             strategy="error_warning_first",
             error_count=int(log_triage.get("error_count") or 0),
@@ -14796,7 +14796,7 @@ async def _execute_ops_plan_once(
         )
     await emit(
         "diagnosing",
-        "进入根因诊断: 关联高优先级日志, Pod 状态, Workload YAML, Events, 存储链并动态匹配 Skill. ",
+        "Entering Root Cause diagnosis: correlate high-priority logs, Pod status, Workload YAML, Events, and the storage chain, then dynamically match Skills. ",
         evidence_summary=evidence_summary,
     )
     submitted_change_fingerprints = {
@@ -14857,9 +14857,9 @@ async def _execute_ops_plan_once(
         await emit(
             "skill_routed",
             (
-                "已按本轮实时证据重新匹配运维 Skill, 并校验动作授权与恢复判据. "
+                "Ops Skills have been re-matched using this round's live evidence, and Action authorization and recovery criteria have been validated. "
                 if selected_skills else
-                "本轮实时证据没有匹配到可执行 Skill; 写操作已阻断, 继续进入证据重规划. "
+                "This round's live evidence matched no executable Skill; write operations are blocked and the flow continues into evidence re-planning. "
             ),
             matched_skills=selected_skills,
             rejected_change_count=max(0, changes_before_skill_route - len(plan.get("changes") or [])),
@@ -14868,7 +14868,7 @@ async def _execute_ops_plan_once(
         if plan.get("skill_evidence_plan"):
             await emit(
                 "evidence_plan_ready",
-                "已按主 Skill 生成渐进式取证计划: 先直接证据, 再组件下钻, 最后才做可选跨域关联. ",
+                "A progressive evidence collection plan has been generated by the primary Skill: direct evidence first, then component drill-down, and only finally optional cross-domain correlation. ",
                 evidence_plan=plan.get("skill_evidence_plan"),
                 level="info",
             )
@@ -14877,9 +14877,9 @@ async def _execute_ops_plan_once(
             await emit(
                 "skill_chain_ready",
                 (
-                    "已确认跨域 Skill 串行依赖; 后续 Skill 仅在门禁证据满足后启动. "
+                    "Cross-domain Skill serial dependencies have been confirmed; subsequent Skills start only after gate evidence is satisfied. "
                     if chain.get("mode") == "serial_dependency" else
-                    "本轮只采用最高匹配的一个主 Skill; 其他候选不会被同时调用. "
+                    "This round adopts only the highest-matching primary Skill; other candidates are not invoked simultaneously. "
                 ),
                 skill_execution_chain=chain,
                 level="info",
@@ -14902,12 +14902,12 @@ async def _execute_ops_plan_once(
         plan["changes"] = []
         plan["decision"] = "fresh_evidence_required"
         plan["evidence_gap"] = (
-            "实时 Kubernetes/Rancher 证据采集失败, 无法重新校验 Skill 的 evidence_required; "
-            "本轮不会提交任何变更. "
+            "Live Kubernetes/Rancher evidence collection failed; the Skill's evidence_required cannot be re-validated; "
+            "no changes will be submitted this round. "
         )
         await emit(
             "skill_routed",
-            "实时证据不可用, 动态 Skill 执行门禁已阻断全部写操作; 继续输出取证与恢复通道方案. ",
+            "Live evidence is unavailable and the dynamic Skill execution gate has blocked all write operations; evidence collection and recovery channel plans continue to be produced. ",
             rejected_change_count=len(plan.get("_blocked_unverified_changes") or []),
             evidence_error=deep_evidence.get("error"),
             level="warning",
@@ -14918,19 +14918,19 @@ async def _execute_ops_plan_once(
         preflight_replans = [runtime_skill_replacement]
         preflight_conflict = True
         plan.setdefault("_runtime_replan", {})["evidence_gap"] = (
-            "实时证据触发了可执行 Skill, 并生成了与提交时不同的变更; "
-            "旧审批不能复用, 必须重新展示完整差异并逐项确认. "
+            "Live evidence triggered an executable Skill and generated changes different from those at submission time; "
+            "old approvals cannot be reused; the full diff must be presented again and confirmed item by item. "
         )
         await emit(
             "strategy_switch",
-            "可执行 Skill 已根据实时证据生成新方案; 旧审批已作废, 等待操作员重新核对. ",
+            "The executable Skill has generated a new plan from live evidence; old approvals are void, waiting for the operator to re-verify. ",
             alternative_plan_count=1,
             level="warning",
         )
     elif plan.get("changes") and not deep_evidence.get("error"):
         await emit(
             "root_cause_diagnosing",
-            "根因诊断: 用实时证据复核原方案, 避免把症状当成根因. ",
+            "Root Cause diagnosis: re-examine the original plan with live evidence to avoid mistaking symptoms for the Root Cause. ",
         )
         preflight_attempted = {str(change.get("type") or "") for change in plan.get("changes") or []}
         preflight_attempted.update(str(action) for action in (plan.get("_attempted_actions") or []) if action)
@@ -14968,7 +14968,7 @@ async def _execute_ops_plan_once(
             executed_steps.append({
                 **step,
                 "status": "skipped",
-                "logs": ["[skip] 实时 ERROR/Workload 证据已生成新的可执行 Skill, 先重新审批变更, 不再执行无关诊断. "],
+                "logs": ["[skip] Live ERROR/Workload evidence has produced a new executable Skill; re-approve the change first instead of running unrelated diagnostics. "],
                 "artifacts": {"skip_reason": "runtime_skill_requires_fresh_approval"},
                 "finished_at": datetime.now(timezone.utc).isoformat(),
             })
@@ -14980,7 +14980,7 @@ async def _execute_ops_plan_once(
                 "executed": False,
                 "steps": executed_steps,
                 "release_gate": release_gate,
-                "message": "任务已在诊断阶段中断, 未继续提交变更. ",
+                "message": "The task was interrupted during the diagnosis stage; no further changes were submitted. ",
             }
         step_title = step.get("title") or step.get("name") or f"诊断步骤 {index}"
         step_probe = str(step.get("id") or step.get("probe") or "")
@@ -14989,7 +14989,7 @@ async def _execute_ops_plan_once(
                 **step,
                 "title": step_title,
                 "status": "skipped",
-                "logs": ["[skip] ERROR/WARNING 日志与实时 YAML 已提供可操作根因, CMDB/依赖拓扑不再作为本轮恢复前置条件. "],
+                "logs": ["[skip] ERROR/WARNING logs and live YAML already provide an actionable Root Cause; CMDB/dependency topology is no longer a precondition for this round's recovery. "],
                 "artifacts": {"skip_reason": "actionable_log_evidence", "probe_id": step_probe},
                 "finished_at": datetime.now(timezone.utc).isoformat(),
             }
@@ -15034,7 +15034,7 @@ async def _execute_ops_plan_once(
                 "status": "warning",
                 "logs": [
                     f"[timeout] 诊断步骤超过 {step_timeout} 秒, 已主动终止等待. ",
-                    "[next] 检查对应 Rancher/MCP/Kubernetes API 的网络, 权限和响应时间. ",
+                    "[next] Check the network, permissions, and response times of the corresponding Rancher/MCP/Kubernetes APIs. ",
                 ],
                 "artifacts": {"timeout_seconds": step_timeout, "timed_out": True},
                 "finished_at": datetime.now(timezone.utc).isoformat(),
@@ -15055,7 +15055,7 @@ async def _execute_ops_plan_once(
                 "status": "warning",
                 "logs": [
                     f"[error] 诊断探针执行失败: {error_text}",
-                    "[next] 已隔离该探针失败, 流程将继续使用现有日志, Pod, Events 和 Workload 证据. ",
+                    "[next] This probe failure has been isolated; the flow will continue using existing log, Pod, Events, and Workload evidence. ",
                 ],
                 "artifacts": {"probe_error": error_text, "probe_id": step_probe},
                 "finished_at": datetime.now(timezone.utc).isoformat(),
@@ -15096,8 +15096,8 @@ async def _execute_ops_plan_once(
         await emit(
             "skill_evidence_refreshed",
             (
-                "主 Skill 缺失证据已主动补采, 正在用新增日志, Pod/Workload YAML, "
-                "Events 与存储状态立即重新路由. "
+                "The primary Skill's missing evidence has been proactively collected; re-routing immediately with the new logs, Pod/Workload YAML, "
+                "Events, and storage state. "
             ),
             evidence_refresh=refresh_receipt,
             level="success" if not refresh_receipt.get("remaining") else "warning",
@@ -15147,7 +15147,7 @@ async def _execute_ops_plan_once(
                 (
                     f"补采证据后已从通用分流切换到 "
                     f"{refreshed_candidate.get('selected_skill_id') or '具体恢复 Skill'}, "
-                    "并生成需人工确认的受控变更. "
+                    "and generate Controlled changes requiring Human Confirmation. "
                 ),
                 selected_skill_id=refreshed_candidate.get("selected_skill_id"),
                 skill_evidence_override=refreshed_candidate.get("skill_evidence_override"),
@@ -15156,29 +15156,29 @@ async def _execute_ops_plan_once(
 
     if preflight_conflict:
         meta = plan.get("_runtime_replan") or {}
-        evidence_gap = str(meta.get("evidence_gap") or "实时证据与原方案冲突, 需要核对新的最小变更. ")
+        evidence_gap = str(meta.get("evidence_gap") or "Live evidence conflicts with the original plan; the new minimal change needs verification. ")
         has_candidate = bool(preflight_replans)
         verification = {
             "status": "diagnostic_completed",
             "recovered": None,
             "message": (
-                "根因已重新定位, 已生成新的受控修复方案; 原变更已取消. "
+                "The Root Cause has been re-located and a new Controlled remediation plan has been generated; the original change has been cancelled. "
                 if has_candidate else
-                "根因已重新定位, 但缺少创建安全变更所需的批准参数; 原变更已取消. "
+                "The Root Cause has been re-located, but approved parameters needed to create a safe change are missing; the original change has been cancelled. "
             ),
             "proof": (
-                "主动补采或实时证据复核后, 系统已重新匹配具体根因 Skill; "
-                "旧动作未复用, 新变更必须重新审批. "
+                "After proactive supplementary collection or live evidence re-review, the system has re-matched a specific Root Cause Skill; "
+                "old Actions are not reused and new changes must be re-approved. "
             ),
             "blocked_reason": evidence_gap,
             "operator_steps": (
-                ["核对下方新方案的目标, 资源清单与回滚方式. ", "高风险存储变更需要重新勾选确认后执行. "]
+                ["Verify the target, resource manifest, and Rollback method of the new plan below. ", "High-risk storage changes require re-checking the confirmation before execution. "]
                 if has_candidate else
                 [
                     evidence_gap,
-                    "由存储管理员提供批准的 StorageClass, NFS/CSI/LUN 模板; 平台不会让 LLM 猜测生产存储路径. ",
-                    "在 ConfigMap k8s-agent-config 填写 AUTO_OPS_STATIC_PV_TEMPLATE_JSON, 或填写 AUTO_OPS_STATIC_PV_NFS_SERVER 与 AUTO_OPS_STATIC_PV_NFS_BASE_PATH. ",
-                    "确认 k8s-agent-storage-provisioner 已绑定后重新运行本计划, 系统将生成可确认的 create_pv/create_pvc 变更. ",
+                    "Have the storage administrator provide approved StorageClass, NFS/CSI/LUN templates; the platform will not let the LLM guess production storage paths. ",
+                    "Fill in AUTO_OPS_STATIC_PV_TEMPLATE_JSON in ConfigMap k8s-agent-config, or fill in AUTO_OPS_STATIC_PV_NFS_SERVER and AUTO_OPS_STATIC_PV_NFS_BASE_PATH. ",
+                    "After confirming k8s-agent-storage-provisioner is bound, re-run this plan and the system will generate confirmable create_pv/create_pvc changes. ",
                 ]
             ),
         }
@@ -15220,7 +15220,7 @@ async def _execute_ops_plan_once(
         )
         await emit(
             "diagnosis_done",
-            "根因诊断完成, 开始执行权限预检并等待逐项人工审批. ",
+            "Root Cause diagnosis is complete; permission pre-checks are starting and item-by-item Human Approval is awaited. ",
             selected_skill_id=plan.get("selected_skill_id"),
             changes_total=len(plan.get("changes") or []),
             level="success",
@@ -15232,10 +15232,10 @@ async def _execute_ops_plan_once(
             "status": "blocked",
             "recovered": False,
             "message": root_contract_reason,
-            "proof": "root 兜底补丁在签发人工审批指纹前未满足完整 securityContext 契约; 未提交 Kubernetes 变更. ",
+            "proof": "The root fallback patch did not satisfy the complete securityContext contract before the Human Approval fingerprint was issued; no Kubernetes change was submitted. ",
             "operator_steps": [
-                "重新读取失败 Pod 与拥有它的 Workload, 确认准确 container_name. ",
-                "重新运行权限恢复 Skill; 审批页必须同时展示 Pod 级与容器级 securityContext 完整差异. ",
+                "Re-read the failing Pod and its owning Workload to confirm the exact container_name. ",
+                "Re-run the permission recovery Skill; the approval page must display the complete Pod-level and container-level securityContext diff together. ",
             ],
         }
         await emit(
@@ -15264,7 +15264,7 @@ async def _execute_ops_plan_once(
     if root_changes:
         await emit(
             "root_security_contract_ready",
-            "最终 root 兜底补丁已补齐并锁定: Pod/容器 runAsUser=0, runAsGroup=0, runAsNonRoot=false, Pod fsGroup=0. ",
+            "The final root fallback patch has been completed and locked: Pod/container runAsUser=0, runAsGroup=0, runAsNonRoot=false, Pod fsGroup=0. ",
             root_security_context_contracts=[
                 change.get("root_security_context_contract") for change in root_changes
             ],
@@ -15280,12 +15280,12 @@ async def _execute_ops_plan_once(
             verification = {
                 "status": "blocked",
                 "recovered": False,
-                "message": "无法把本轮变更绑定到唯一的目标集群, 未发送 Kubernetes 写请求. ",
+                "message": "This round's change could not be bound to a unique target Cluster; no Kubernetes write request was sent. ",
                 "proof": binding_error,
                 "blocked_reason": binding_error,
                 "operator_steps": [
-                    "刷新集群清单, 并重新选择明确的 Rancher cluster ID 或已上传 kubeconfig 集群. ",
-                    "确认计划中的 cluster_id, Namespace, Workload 类型和名称均指向同一目标后重新生成审批. ",
+                    "Refresh the Cluster inventory and re-select an explicit Rancher cluster ID or an uploaded-kubeconfig Cluster. ",
+                    "Confirm that the cluster_id, Namespace, Workload type, and name in the plan all point to the same target, then regenerate the approval. ",
                 ],
             }
             await emit(
@@ -15312,14 +15312,14 @@ async def _execute_ops_plan_once(
             (
                 f"执行目标已锁定: {execution_binding.get('cluster_id')}/"
                 f"{execution_binding.get('namespace')}/{execution_binding.get('target')}; "
-                "后续写入, 写后回读和恢复验证强制使用同一通道. "
+                "Subsequent writes, post-write read-back, and Recovery Verification are forced onto the same channel. "
             ),
             execution_binding=execution_binding,
             level="success",
         )
         await emit(
             "execution_preflight",
-            "提交审批前检查 namespace 白名单和执行身份的 Kubernetes 最小写权限. ",
+            "Before submitting for approval, check the namespace Allowlist and the execution identity's minimal Kubernetes write permissions. ",
             changes_total=len(changes),
         )
         permission_preflight = await _ops_mutation_access_preflight(plan, changes)
@@ -15328,7 +15328,7 @@ async def _execute_ops_plan_once(
                 "status": "blocked",
                 "recovered": False,
                 "message": permission_preflight.get("reason"),
-                "proof": "SelfSubjectAccessReview 在提交变更前返回不允许; Deployment YAML 未修改. ",
+                "proof": "SelfSubjectAccessReview returned deny before the change was submitted; the Deployment YAML was not modified. ",
                 "blocked_reason": permission_preflight.get("reason"),
                 "operator_steps": permission_preflight.get("operator_steps") or [],
             }
@@ -15340,7 +15340,7 @@ async def _execute_ops_plan_once(
             )
             await emit(
                 "execution_permission_blocked",
-                permission_preflight.get("reason") or "执行身份缺少 Kubernetes 写权限. ",
+                permission_preflight.get("reason") or "The execution identity lacks Kubernetes write permissions. ",
                 permission_preflight=permission_preflight,
                 level="error",
             )
@@ -15360,7 +15360,7 @@ async def _execute_ops_plan_once(
             }
         await emit(
             "execution_preflight_done",
-            permission_preflight.get("reason") or "执行权限预检完成. ",
+            permission_preflight.get("reason") or "Execution permission pre-checks are complete. ",
             permission_preflight=permission_preflight,
             level="success" if permission_preflight.get("allowed") is True else "warning",
         )
@@ -15429,7 +15429,7 @@ async def _execute_ops_plan_once(
                 "steps": executed_steps,
                 "results": results,
                 "release_gate": release_gate,
-                "message": "任务在等待受控变更执行槽时被操作员中断. ",
+                "message": "The task was interrupted by the operator while waiting for a Controlled change execution slot. ",
             }
         try:
             change_result = await run_with_heartbeat(
@@ -15447,7 +15447,7 @@ async def _execute_ops_plan_once(
                 "result": {
                     "error": f"Kubernetes 变更在 {change_timeout} 秒内没有返回, 已停止后续自动动作. ",
                     "timeout": True,
-                    "operator_steps": ["读取目标 Workload 当前 generation/observedGeneration, 确认 API 是否已经受理变更. "],
+                    "operator_steps": ["Read the target Workload's current generation/observedGeneration to confirm whether the API accepted the change. "],
                 },
             }
             await emit(
@@ -15467,9 +15467,9 @@ async def _execute_ops_plan_once(
                     "error": safe_error,
                     "exception_type": type(exc).__name__,
                     "operator_steps": [
-                        "查看下方原始 API 回执, 确认失败发生在 Rancher/Kubernetes/MCP/审计哪个环节. ",
-                        "如果是 403/Forbidden, 先补 Rancher Token 或 ServiceAccount 的最小 RBAC 后重新执行同一计划. ",
-                        "如果是 409/Conflict, 刷新目标对象 resourceVersion 后重新生成预演, 避免覆盖新变更. ",
+                        "Check the raw API receipt below to identify which stage of Rancher/Kubernetes/MCP/Audit the failure occurred in. ",
+                        "If it is 403/Forbidden, first complete the minimal RBAC for the Rancher Token or ServiceAccount, then re-execute the same plan. ",
+                        "If it is 409/Conflict, refresh the target object's resourceVersion and regenerate the Dry Run to avoid overwriting newer changes. ",
                     ],
                 },
             }
@@ -15531,7 +15531,7 @@ async def _execute_ops_plan_once(
             "steps": executed_steps,
             "results": results,
             "release_gate": release_gate,
-            "message": "任务已中断; 不会执行剩余变更. 已提交动作的最终状态需要人工复核. ",
+            "message": "The task has been interrupted; remaining changes will not be executed. The final state of submitted Actions requires Human review. ",
         }
     failed = [r for r in results if r.get("status") in {"failed", "blocked"}]
     attempted_actions = {str(change.get("type") or "") for change in plan.get("changes", [])}
@@ -15541,7 +15541,7 @@ async def _execute_ops_plan_once(
         health_timeout = max(10, int(os.getenv("OPS_DIAGNOSIS_HEALTH_TIMEOUT_SECONDS", "45")))
         await emit(
             "diagnosis_waiting",
-            "根因诊断正在核对目标当前健康状态, 避免对已经恢复的 Workload 继续生成变更. ",
+            "Root Cause diagnosis is checking the target's current health state to avoid generating further changes for an already recovered Workload. ",
         )
         try:
             current_health = await run_with_heartbeat(
@@ -15574,8 +15574,8 @@ async def _execute_ops_plan_once(
         if current_health.get("recovered") is True:
             current_health.update({
                 "status": "completed",
-                "message": "只读复核确认目标已经恢复, 不再生成或提交新的变更. ",
-                "proof": current_health.get("proof") or "目标 Workload 的活动 Pod 均为 Ready, 且未命中已知运行时异常. ",
+                "message": "Read-only re-review confirmed the target has recovered; no new changes will be generated or submitted. ",
+                "proof": current_health.get("proof") or "All active Pods of the target Workload are Ready and no known runtime anomalies were hit. ",
             })
             next_steps = _ops_terminal_next_steps(plan, current_health)
             current_health["next_steps"] = next_steps
@@ -15601,7 +15601,7 @@ async def _execute_ops_plan_once(
         root_cause_timeout = root_cause_timeout_seconds()
         await emit(
             "root_cause_diagnosing",
-            "根因诊断正在根据实时证据重排候选根因, 并选择最高匹配的可执行 Skill. ",
+            "Root Cause diagnosis is re-ranking candidate Root Causes based on live evidence and selecting the highest-matching executable Skill. ",
             waiting_on="EvidenceRunbookEngine/LLM/Skill Router",
             elapsed_seconds=0.0,
             remaining_seconds=float(root_cause_timeout),
@@ -15633,13 +15633,13 @@ async def _execute_ops_plan_once(
                 plan,
                 executed_steps,
                 attempted_actions,
-                reason="AI 根因规划已熔断, 正在执行不依赖模型的确定性根因与 Skill 路由. ",
+                reason="AI Root Cause planning has been circuit-broken; model-independent deterministic Root Cause and Skill routing is executing. ",
                 timed_out_stage="deterministic_root_cause_planning",
             )
         except Exception as exc:
             await emit(
                 "stage_timeout",
-                "AI 根因规划异常, 已切换到确定性 EvidenceRunbookEngine. ",
+                "AI Root Cause planning hit an error and has switched to the deterministic EvidenceRunbookEngine. ",
                 timed_out_stage="root_cause_planning",
                 error=f"{type(exc).__name__}: {_redact_text(str(exc))}",
                 level="warning",
@@ -15648,32 +15648,32 @@ async def _execute_ops_plan_once(
                 plan,
                 executed_steps,
                 attempted_actions,
-                reason="AI 根因规划异常, 正在执行不依赖模型的确定性根因与 Skill 路由. ",
+                reason="AI Root Cause planning hit an error; model-independent deterministic Root Cause and Skill routing is executing. ",
                 timed_out_stage="deterministic_root_cause_planning",
             )
         evidence_gap = str(
             ((plan.get("planning") or {}).get("evidence_gap"))
             or (plan.get("_runtime_replan") or {}).get("evidence_gap")
             or plan.get("evidence_gap")
-            or "现有日志, Events 与对象状态没有形成可验证的单一根因. "
+            or "Existing logs, Events, and object state have not formed a single verifiable Root Cause. "
         )
         verification = {
             "status": "diagnostic_completed",
             "recovered": None,
-            "message": "深度诊断证据采集完成; 已生成受控候选方案. " if evidence_replans else "深度诊断完成, 但证据仍不足以支持安全变更. ",
-            "proof": "本轮只读, 不宣称故障已经恢复. ",
+            "message": "Deep diagnosis evidence collection is complete; Controlled candidate plans have been generated. " if evidence_replans else "Deep diagnosis is complete, but evidence is still insufficient to support a safe change. ",
+            "proof": "This round is read-only; recovery of the fault is not claimed. ",
             "blocked_reason": evidence_gap,
             "operator_steps": [
-                "查看每个诊断步骤中的日志, Events, 存储链和 Workload 实际配置. ",
-                "补齐界面提示的存储后端, 目标对象或 RBAC 权限后重新运行诊断. ",
-                "若候选策略已生成, 在下方核对具体变更并由操作员确认执行. ",
+                "Review the logs, Events, storage chain, and actual Workload configuration in each diagnostic step. ",
+                "After completing the storage backend, target object, or RBAC permissions indicated in the UI, re-run the diagnosis. ",
+                "If candidate strategies have been generated, verify the specific changes below and have the operator confirm execution. ",
             ],
         }
         next_steps = _ops_terminal_next_steps(plan, verification, evidence_replans, verification["operator_steps"])
         verification["next_steps"] = next_steps
         await emit(
             "root_cause_diagnosed",
-            "根因诊断与 Skill 重规划完成. ",
+            "Root Cause diagnosis and Skill re-planning are complete. ",
             alternative_plan_count=len(evidence_replans),
             level="success" if evidence_replans else "warning",
         )
@@ -15686,7 +15686,7 @@ async def _execute_ops_plan_once(
         )
         await emit(
             "summarizing",
-            "整理诊断证据, 候选修复方案和下一步确认项",
+            "Organize diagnostic evidence, candidate remediation plans, and next-step confirmation items",
             alternative_plan_count=len(evidence_replans),
         )
         ai_summary = await _llm_ops_summary(plan, executed_steps, []) if summarize else {
@@ -15737,8 +15737,8 @@ async def _execute_ops_plan_once(
             "id": f"{plan.get('id') or 'release'}-abort",
             "title": f"中止灰度并恢复 stableRS: {plan.get('service') or plan.get('target')}",
             "summary": (
-                "AnalysisRun, Pod 健康或实时 SLI 没有满足当前批次的晋级条件; "
-                "停止扩大爆炸半径, 并恢复上一稳定 ReplicaSet. "
+                "AnalysisRun, Pod health, or live SLI did not meet the promotion criteria for the current batch; "
+                "stop expanding the Blast Radius and restore the previous stable ReplicaSet. "
             ),
             "changes": [{
                 "type": "abort_progressive_rollout",
@@ -15760,8 +15760,8 @@ async def _execute_ops_plan_once(
         }
         _enrich_plan_change_policies(abort_plan)
         operator_steps = [
-            "灰度已停止扩大; 核对 AnalysisRun, 错误率, P99 和 Rollout message. ",
-            "批准下方 abort_progressive_rollout 后, 系统会恢复上一 stableRS 并验证 Ready/Available 副本. ",
+            "Canary expansion has stopped; check AnalysisRun, error rate, P99, and the Rollout message. ",
+            "After approving abort_progressive_rollout below, the system will restore the previous stableRS and verify Ready/Available replicas. ",
         ]
         return {
             "status": "planned",
@@ -15780,7 +15780,7 @@ async def _execute_ops_plan_once(
                 [abort_plan],
                 operator_steps,
             ),
-            "message": "灰度未通过 SRE 验证, 已停在当前批次并生成需人工确认的回退动作. ",
+            "message": "The Canary did not pass SRE validation, has stopped at the current batch, and generated rollback Actions requiring Human Confirmation. ",
         }
     if (
         verification.get("recovered") is not True
@@ -15794,7 +15794,7 @@ async def _execute_ops_plan_once(
         rollback_change["skill_id"] = rollback_change.get("skill_id") or plan.get("selected_skill_id")
         await emit(
             "hardening_rollback",
-            "非 root 加固未通过持续验证; 按本次加固审批中展示的回滚补丁恢复已验证 root 基线. ",
+            "Non-root hardening did not pass continuous verification; restore the verified root baseline using the Rollback patch shown in this hardening approval. ",
             rollback_patch=rollback_change.get("patch") or {},
             level="warning",
         )
@@ -15812,7 +15812,7 @@ async def _execute_ops_plan_once(
                 "steps": executed_steps,
                 "results": results,
                 "release_gate": release_gate,
-                "message": "非 root 加固失败, 但任务在等待自动回滚执行槽时被中断; 请立即核对目标 Workload. ",
+                "message": "Non-root hardening failed, but the task was interrupted while waiting for the automatic Rollback execution slot; verify the target Workload immediately. ",
             }
         try:
             rollback_result = await _execute_change(rollback_change, plan)
@@ -15831,14 +15831,14 @@ async def _execute_ops_plan_once(
         rollback_verification["hardening_succeeded"] = False
         rollback_verification["hardening_rolled_back"] = rollback_verification.get("recovered") is True
         rollback_verification["residual_risk"] = (
-            "业务容器仍需 root 才能写入目标卷; 已恢复服务, 但需存储/镜像负责人后续消除 root 依赖. "
+            "The business container still requires root to write the target volume; the service has been recovered, but storage/image owners must eliminate the root dependency later. "
         )
         await emit(
             "hardening_rollback_verified",
             (
-                "非 root 加固失败, 已自动回滚并验证 root 恢复基线. "
+                "Non-root hardening failed; automatic Rollback has been performed and the root recovery baseline verified. "
                 if rollback_verification.get("recovered") is True
-                else "非 root 加固失败, root 回滚也未取得恢复证据; 故障保持打开并继续生成方案. "
+                else "Non-root hardening failed and the root Rollback also obtained no recovery evidence; the fault stays open and plan generation continues. "
             ),
             verification=rollback_verification,
             level="success" if rollback_verification.get("recovered") is True else "error",
@@ -15858,10 +15858,10 @@ async def _execute_ops_plan_once(
                 "before_snapshot": plan.get("_audit_before_snapshot") or {},
                 "alternative_plans": [],
                 "operator_steps": [
-                    "服务已在 root 回滚基线恢复; 请安排存储目录属主, 镜像 UID/GID 或 CSI 挂载策略整改. ",
+                    "The service has recovered on the root Rollback baseline; arrange remediation of storage directory ownership, image UID/GID, or CSI mount policies. ",
                 ],
                 "next_steps": next_steps,
-                "message": "非 root 加固未成功, 系统已自动回滚到验证通过的 root 状态. ",
+                "message": "Non-root hardening did not succeed; the system has automatically rolled back to the verified root state. ",
             }
     if verification.get("recovered") is not True:
         current_change_fingerprints = {
@@ -15877,7 +15877,7 @@ async def _execute_ops_plan_once(
             "attempted_changes": [_canonical_change_value(change) for change in (plan.get("changes") or []) if isinstance(change, dict)],
             "change_results": _redact_sensitive(results),
             "verification": _redact_sensitive(verification),
-            "instruction": "上一轮未恢复, 下一轮不得重复同一动作, 目标和参数. ",
+            "instruction": "The previous round did not recover; the next round must not repeat the same Action, target, and parameters. ",
         }
         failed_after_change = next(
             (
@@ -15890,7 +15890,7 @@ async def _execute_ops_plan_once(
             plan["pod_name"] = failed_after_change["name"]
         await emit(
             "root_cause_diagnosing",
-            "恢复验证未通过, 重新采集失败后新 Pod 的 Logs, Events, Workload, PVC/PV 证据, 再生成下一轮修复方案. ",
+            "Recovery Verification failed; re-collect the Logs, Events, Workload, and PVC/PV evidence of the new Pod after failure, then generate the next remediation plan. ",
             failed_pod=(failed_after_change or {}).get("name"),
             level="warning",
         )
@@ -15955,7 +15955,7 @@ async def _execute_ops_plan_once(
             }
             await emit(
                 "pod_logs_unavailable",
-                "失败后新 Pod 日志读取失败; 保留错误并继续使用验证结果与补充证据重规划. ",
+                "Reading the new Pod's logs after failure failed; the error is preserved and re-planning continues using verification results and supplementary evidence. ",
                 selected_pod=plan.get("pod_name"),
                 transport=post_priority.get("transport"),
                 error=post_priority.get("error"),
@@ -16014,7 +16014,7 @@ async def _execute_ops_plan_once(
         )
         await emit(
             "collecting_evidence_done",
-            "失败后关键日志已固定保存, 开始生成差异化下一轮方案. ",
+            "Key logs after failure have been persisted; generation of a differentiated next-round plan is starting. ",
             evidence_summary={
                 "logs": len((plan.get("_runtime_evidence") or {}).get("logs") or {}),
                 "events": len((plan.get("_runtime_evidence") or {}).get("events") or []),
@@ -16028,7 +16028,7 @@ async def _execute_ops_plan_once(
         root_cause_timeout = root_cause_timeout_seconds()
         await emit(
             "root_cause_diagnosing",
-            "失败后根因诊断正在比较新旧日志与变更回执, 并重新选择差异化 Skill. ",
+            "Post-failure Root Cause diagnosis is comparing new and old logs with change receipts and re-selecting a differentiated Skill. ",
             waiting_on="Post-failure EvidenceRunbookEngine/LLM/Skill Router",
             elapsed_seconds=0.0,
             remaining_seconds=float(root_cause_timeout),
@@ -16064,13 +16064,13 @@ async def _execute_ops_plan_once(
                 plan,
                 executed_steps,
                 attempted_actions,
-                reason="失败后 AI 根因规划已熔断, 正在执行确定性差异化根因与 Skill 路由. ",
+                reason="Post-failure AI Root Cause planning has been circuit-broken; deterministic differentiated Root Cause and Skill routing is executing. ",
                 timed_out_stage="post_failure_deterministic_root_cause_planning",
             )
         except Exception as exc:
             await emit(
                 "stage_timeout",
-                "失败后根因规划异常, 已切换到确定性引擎. ",
+                "Post-failure Root Cause planning hit an error and has switched to the deterministic engine. ",
                 timed_out_stage="post_failure_root_cause_planning",
                 error=f"{type(exc).__name__}: {_redact_text(str(exc))}",
                 level="warning",
@@ -16079,12 +16079,12 @@ async def _execute_ops_plan_once(
                 plan,
                 executed_steps,
                 attempted_actions,
-                reason="失败后 AI 根因规划异常, 正在执行确定性差异化根因与 Skill 路由. ",
+                reason="Post-failure AI Root Cause planning hit an error; deterministic differentiated Root Cause and Skill routing is executing. ",
                 timed_out_stage="post_failure_deterministic_root_cause_planning",
             )
         await emit(
             "root_cause_diagnosed",
-            "失败后根因诊断完成, 已生成差异化下一轮策略. ",
+            "Post-failure Root Cause diagnosis is complete; a differentiated next-round strategy has been generated. ",
             alternative_plan_count=len(evidence_replans),
             level="success" if evidence_replans else "warning",
         )
@@ -16152,7 +16152,7 @@ async def _execute_ops_plan_once(
     await emit("summarizing", "Generate the execution conclusion and next-step strategy" if summarize else "Use deterministic evidence to determine whether a strategy escalation is needed")
     ai_summary = await _llm_ops_summary(plan, executed_steps, results) if summarize else {
         "source": "deterministic",
-        "content": "已完成本轮变更与恢复验证; 自治流程将在最终状态统一生成 AI 总结. ",
+        "content": "This round's changes and Recovery Verification are complete; the autonomous flow will generate a unified AI summary in the final state. ",
         "followup_plans": [],
     }
     if alternative_plans:
@@ -16175,7 +16175,7 @@ async def _execute_ops_plan_once(
         and _storage_admin_boundary_detected(plan)
         and not operator_steps
     ):
-        operator_steps = _storage_admin_steps(plan, "当前策略未恢复, 需确认底层存储目录权限或命名空间安全策略. ")
+        operator_steps = _storage_admin_steps(plan, "The current strategy did not recover; underlying storage directory permissions or Namespace security policies need confirmation. ")
     if unresolved and not alternative_plans and not operator_steps:
         operator_steps = _manual_required_steps(plan, verification)
         alternative_plans = [_manual_required_followup_plan(plan, verification)]
@@ -16201,21 +16201,21 @@ async def _execute_ops_plan_once(
         "ai_summary": ai_summary,
         "next_steps": next_steps,
         "message": (
-            "部分 Kubernetes 变更失败, 详情见 results. "
+            "Some Kubernetes changes failed; see results for details. "
             if failed else
-            "变更已执行, 但尚未取得恢复证据, 已切换替代策略. "
+            "The change was executed but recovery evidence has not yet been obtained; the alternative strategy has been activated. "
             if unresolved else
-            "AI 运维流程执行完成, 恢复验证明确通过. "
+            "The AI Ops flow has completed and Recovery Verification explicitly passed. "
         ),
     }
     if operator_steps:
         payload["operator_steps"] = operator_steps[:8]
-        payload["blocked_reason"] = "当前策略未取得恢复证据; 系统已生成可执行的替代策略或管理员处理步骤. "
+        payload["blocked_reason"] = "The current strategy obtained no recovery evidence; the system has generated an executable alternative strategy or administrator handling steps. "
     try:
         candidate_skill = _capture_candidate_skill(plan, payload)
         if candidate_skill:
             payload["candidate_skill"] = candidate_skill
-            payload["message"] += " 已生成待用户确认的候选 Skill. "
+            payload["message"] += " Candidate Skills awaiting user confirmation have been generated. "
     except Exception as exc:
         payload["skill_learning_warning"] = f"{type(exc).__name__}: {_redact_text(str(exc))}"
     payload["effectiveness"] = record_remediation(plan, payload, model_id=plan.get("model_profile_id") or get_active_model_profile_id() or os.getenv("LLM_MODEL", "default"))
@@ -16238,30 +16238,30 @@ async def execute_ops_plan(req: OpsExecuteRequest):
     )
     if submitted_change_count and not plan.get("changes"):
         raise HTTPException(status_code=422, detail={
-            "message": "变更没有通过动态 Skill 动作授权, 不会执行. ",
+            "message": "The change did not pass dynamic Skill Action authorization and will not execute. ",
             "reason": plan.get("evidence_gap") or "matched Skill required",
         })
     if plan.get("changes") and not _env_bool("OPS_MUTATION_ENABLED", "false"):
         raise HTTPException(status_code=403, detail={
-            "message": "服务端 OPS_MUTATION_ENABLED=false, 当前只允许预演, 不会提交集群变更. ",
+            "message": "Server-side OPS_MUTATION_ENABLED=false; only Dry Runs are allowed and Cluster changes will not be submitted. ",
             "do_this": [
-                "确认安全部门允许该环境开启 AI 运维变更. ",
-                "在 ConfigMap/Deployment 环境变量中设置 OPS_MUTATION_ENABLED=true. ",
-                "保留人工确认开关; 高风险动作仍需要二次确认. ",
+                "Confirm that the security department allows AI Ops changes in this environment. ",
+                "Set OPS_MUTATION_ENABLED=true in the ConfigMap/Deployment environment variables. ",
+                "Keep the Human Confirmation switch; high-risk Actions still require secondary confirmation. ",
             ],
         })
     if plan.get("changes"):
         return {
             "status": "pending_stepwise_approval",
             "executed": False,
-            "message": "同步执行接口不再提交真实变更. 请将该计划提交到 /api/ops/jobs, 由统一状态机逐项展示并等待人工审批. ",
+            "message": "The synchronous execution interface no longer submits real changes. Please submit this plan to /api/ops/jobs, where the unified state machine presents it item by item and waits for Human Approval. ",
             "plan": plan,
         }
     return await _execute_ops_plan_once(plan)
 
 
 def _skill_signal_payload(*, question: str = "", alert: dict | None = None, diagnosis: dict | None = None, evidence: dict | None = None, plan: dict | None = None) -> dict:
-    """把问题, 诊断, 证据和计划归一成 Skill 匹配输入. """
+    """Normalizes the problem, diagnosis, evidence, and plan into Skill matching input. """
     return {
         "question": question,
         "alert": alert or {},
@@ -16340,7 +16340,7 @@ def _skill_progressive_evidence_plan(skill: dict, collected: set[str]) -> list[d
             {
                 "stage": "direct_evidence",
                 "evidence": [item for item in required if item in direct_ids],
-                "stop_when": "直接错误与实时对象配置已经闭合根因时, 停止扩大取证范围. ",
+                "stop_when": "When direct errors and live object configuration have already closed the Root Cause, stop expanding evidence collection. ",
             },
             {
                 "stage": "component_evidence",
@@ -16348,13 +16348,13 @@ def _skill_progressive_evidence_plan(skill: dict, collected: set[str]) -> list[d
                     item for item in required
                     if item not in direct_ids and item not in correlation_ids
                 ],
-                "stop_when": "组件级证据可区分剩余候选根因时, 进入最小变更规划. ",
+                "stop_when": "When component-level evidence can distinguish remaining candidate Root Causes, enter minimal change planning. ",
             },
             {
                 "stage": "cross_domain_correlation",
                 "evidence": [item for item in required if item in correlation_ids],
                 "optional": True,
-                "stop_when": "仅在本地证据无法闭合根因或需要评估影响面时加载. ",
+                "stop_when": "Loaded only when local evidence cannot close the Root Cause or impact scope must be evaluated. ",
             },
         ]
     labels = {
@@ -16437,7 +16437,7 @@ def _skill_execution_chain(
         "skill_name": active_skill.get("name") or active_id,
         "category": active_skill.get("category"),
         "role": "primary",
-        "start_when": "当前实时证据与该 Skill 的触发条件和对象范围一致. ",
+        "start_when": "Current live evidence matches this Skill's trigger conditions and object scope. ",
     }]
     accepted: set[str] = set()
     previous_id = active_id
@@ -16485,8 +16485,8 @@ def _skill_execution_chain(
         "steps": steps,
         "ignored_secondary_skill_ids": ignored,
         "policy": (
-            "默认只使用最高匹配的主 Skill; 只有不同领域的后续 Skill 声明依赖关系, "
-            "启动证据和原因后才允许串行加入, 禁止并行执行多个修复 Skill. "
+            "By default only the highest-matching primary Skill is used; only subsequent Skills in different domains declare dependencies, "
+            "startup evidence, and reasons before they may be added serially; executing multiple remediation Skills in parallel is forbidden. "
         ),
     }
 
@@ -16527,7 +16527,7 @@ def _capture_candidate_skill(plan: dict, result: dict) -> dict | None:
         "symptoms": known_symptoms or [root_cause[:160]],
         "applies_to": [str((plan.get("target") or "Kubernetes").split("/", 1)[0])],
         "evidence_required": list(plan.get("diagnostic_actions") or ["previous_logs", "events", "workload_spec"]),
-        "diagnostic_steps": diagnostics[:10] or ["复核与本次恢复相同的实时证据, 对象配置和最近变更. "],
+        "diagnostic_steps": diagnostics[:10] or ["Review live evidence, object configuration, and recent changes consistent with this recovery. "],
         "allowed_actions": action_types,
         "success_criteria": list(plan.get("success_criteria") or ["pod_ready", "rollout_complete", "restart_count_stable", "events_no_new_backoff"]),
         "risk": "high" if any((ACTION_CATALOG.get(action) or {}).get("risk") == "high" for action in action_types) else "medium",
@@ -16541,7 +16541,7 @@ def _capture_candidate_skill(plan: dict, result: dict) -> dict | None:
 
 
 def _enrich_plan_change_policies(plan: dict) -> dict:
-    """用服务端动作目录补齐风险字段, 避免前端漏掉高风险二次确认. """
+    """Complete risk fields from the server-side Action catalog to prevent the frontend from missing high-risk secondary confirmation. """
     if not isinstance(plan, dict):
         return plan
     enriched = []
@@ -16739,8 +16739,8 @@ def _promote_evidence_specific_skill(
             )
             promoted["why"] = (
                 f"{str(promoted.get('why') or '').strip()} "
-                "服务端实时证据覆盖: 写路径错误已由日志, 挂载或 securityContext "
-                "形成专用根因假设, 优先于通用 CrashLoop 分流. "
+                "Server-side live evidence coverage: the write-path error has formed a dedicated Root Cause hypothesis via logs, mounts, or securityContext "
+                "taking precedence over generic CrashLoop triage. "
             ).strip()
             promoted["evidence_override"] = {
                 "engine": "VolumeWriteFailureClassifier/v2",
@@ -16797,7 +16797,7 @@ def _promote_evidence_specific_skill(
             router["score"] = max(float(router.get("score") or 0), 0.72)
             router["why"] = (
                 f"{str(router.get('why') or '').strip()} "
-                "当前只有 CrashLoop 症状而没有具体根因证据, 必须先由非终态分流器主动取证. "
+                "There is currently only the CrashLoop symptom without specific Root Cause evidence; the non-terminal triage router must collect evidence proactively first. "
             ).strip()
             override = {
                 "engine": "CrashLoopEvidenceGate/v1",
@@ -16846,8 +16846,8 @@ def _ensure_active_skill_evidence_step(
         "probe": "skill_evidence_refresh",
         "title": f"主动补采主 Skill 证据: {skill.get('name') or skill.get('id')}",
         "description": (
-            "重新读取目标 Pod current/previous logs, 状态 YAML, Events, "
-            "拥有它的 Workload 和存储链; 普通探针失败会记录后继续, 补采后立即重新路由. "
+            "Re-read the target Pod's current/previous logs, status YAML, Events, "
+            "owning Workload, and storage chain; ordinary probe failures are logged and the flow continues, with immediate re-routing after supplementary collection. "
         ),
         "evidence_ids": missing,
         "evidence_required": [
@@ -16877,7 +16877,7 @@ def _attach_operator_skills_to_plan(
     preferred_skill_ids: list[str] | None = None,
     routing: dict | None = None,
 ) -> dict:
-    """把实时证据匹配到可执行 Skill, 并让 Skill 约束实际变更. """
+    """Match live evidence to an executable Skill and let the Skill constrain actual changes. """
     if not isinstance(plan, dict):
         return plan
     _enrich_plan_change_policies(plan)
@@ -16889,7 +16889,7 @@ def _attach_operator_skills_to_plan(
         plan["skill_execution_mode"] = "release_governance_exempt"
         plan["skill_match_policy"] = str(
             plan.get("skill_execution_exempt_reason")
-            or "发布治理计划不进入故障修复 Skill 路由. "
+            or "Release Governance plans do not enter fault remediation Skill routing. "
         )
         plan["decision"] = "ready_for_approval"
         return plan
@@ -17060,13 +17060,13 @@ def _attach_operator_skills_to_plan(
             plan["evidence_gap"] = (
                 f"最高匹配 Skill 置信度 {active_confidence:.0%}, 且执行契约仍缺少: "
                 f"{', '.join(active_match.get('_evidence_missing') or [])}; "
-                "本轮只采集这些可区分候选根因的证据, 随后重新排序. "
+                "This round collects only evidence that can distinguish candidate Root Causes, then re-ranks. "
             )
         else:
             plan["decision"] = "diagnostic_skill_then_rerank"
             plan["evidence_gap"] = (
                 f"最高匹配 Skill 置信度 {active_confidence:.0%} 低于 70%; "
-                "本轮只执行该 Skill 的只读诊断步骤, 取得新证据后重新排序. "
+                "This round executes only this Skill's read-only diagnostic steps, then re-ranks after obtaining new evidence. "
             )
     if routing_only:
         execution_matches = []
@@ -17083,14 +17083,14 @@ def _attach_operator_skills_to_plan(
             + (
                 f"系统将主动补采 {', '.join(missing_probe_ids)}, 然后立即重新匹配具体恢复 Skill. "
                 if missing_probe_ids else
-                "已有证据将立即重新路由到具体恢复 Skill; 它不能作为最终方案, 也不拥有写动作. "
+                "Existing evidence will immediately re-route to a concrete recovery Skill; it cannot be the final plan and owns no write Actions. "
             )
         )
     elif missing_probe_ids:
         plan["decision"] = "skill_evidence_collection_in_progress"
         plan["evidence_gap"] = (
             f"主 Skill 执行契约缺少 {', '.join(missing_probe_ids)}; "
-            "系统已把缺口转成主动补采步骤, 完成后自动重新路由, 不需要操作员重新发起诊断. "
+            "The system has converted the gap into proactive supplementary collection steps; re-routing happens automatically on completion and the operator does not need to restart diagnosis. "
         )
     if execution_matches and OPS_SKILL_RUNTIME.is_executable(active_skill_id):
         runtime_plan = _materialize_executable_skill(plan, signal, active_skill_id)
@@ -17198,17 +17198,17 @@ def _attach_operator_skills_to_plan(
         else "DynamicSREPlanner/v6 + ContextualBayesianSkillRouter/v4 (AgentSkillRouter/v2 compatible) + SkillMemory + ApprovalGate"
     )
     plan["skill_match_policy"] = (
-        "候选 Skill 由模型根因先验, 实时证据覆盖, 语义相似度, Beta 后验成功率, 风险与"
-        "同一故障链失败惩罚动态排序; 同一时刻只执行最高效用 Skill, 低于 70% 只读取证后重排. "
-        "当前故障证据置信度与上下文效用联合排序, 风险用于校准和审批, 不能让通用低风险 Skill "
-        "压过证据更充分的专用根因 Skill. "
-        "只有模型证明跨域依赖时才串行使用 secondary Skill, 禁止一次并行执行多个修复 Skill. "
+        "Candidate Skills are dynamically ranked by model Root Cause priors, live evidence coverage, semantic similarity, Beta posterior success rates, risk and"
+        "failure penalties within the same fault chain; only the highest-utility Skill executes at any moment, and below 70% read-only evidence collection happens first before re-ranking. "
+        "Ranking jointly uses current fault evidence confidence and contextual utility; risk is used for calibration and approval, and generic low-risk Skills must not "
+        "outrank specialized Root Cause Skills with stronger evidence. "
+        "Secondary Skills are used serially only when the model proves cross-domain dependencies; executing multiple remediation Skills in parallel at once is forbidden. "
     )
     return plan
 
 
 def _attach_operator_skills_to_chat(req: ChatRequest, data: dict) -> dict:
-    """SRE Run 返回前注入匹配到的运维 Skill. """
+    """Injects the matched Ops Skill before SRE Run returns. """
     if not isinstance(data, dict):
         return data
     raw = data.get("raw") or {}
@@ -17350,7 +17350,7 @@ def _inspection_skill_signal(
 
 
 async def _route_inspection_findings_with_skills(payload: dict, model_profile_id: str = "") -> dict:
-    """批量选择运维 Skill, 并把 Skill 真正写入巡检计划而非只做展示标签. """
+    """Selects Ops Skills in batch and actually writes the Skills into Inspection plans rather than only using them as display labels. """
     findings = [item for item in payload.get("findings") or [] if isinstance(item, dict)]
     skill_items = [item for item in OPS_SKILL_REGISTRY.list().get("skills") or [] if item.get("enabled", True)]
     if not findings or not skill_items:
@@ -17456,20 +17456,20 @@ async def _route_inspection_findings_with_skills(payload: dict, model_profile_id
             from agents.llm_client import get_llm
             llm = get_llm(temperature=0.0, max_tokens=1400, profile_id=model_profile_id or None)
             prompt = (
-                "你是企业 AIOps 的根因与运维 Skill 路由器, 当前模型可能是 deepseek-v4-flash. "
-                "先阅读 log_signals 中 priority=true 的 ERROR/FATAL/PANIC/WARNING 和语义致命错误, 再阅读其他日志; "
-                "随后用 Pod/Workload securityContext, volumeMount, PVC/PV 和 Events 交叉验证, "
-                "先生成候选根因及支持/反证, 再为每个 finding 选择最多 3 个最相关的 Skill. "
-                "只能选择目录中已有 id, 不得生成命令或新 Skill. 通常只把最高证据一致性的 Skill 作为第一项; "
-                "只有跨不同领域且后一个依赖前一个结果时才保留后续 Skill, 并为每条依赖给出"
-                "{from_skill_id,to_skill_id,reason,gate_evidence}; 否则只保留一个 Skill. "
-                "遇到 `PATH...=/path is not writable` 加数据库/lock/WAL 打开失败时, 不能停在应用报错; "
-                "要核对路径是否位于 volumeMount, 当前 UID/GID, fsGroup, 只读挂载, 容量, I/O, 数据库损坏和 root_squash. "
-                "若明确不可写路径, 同路径数据库启动失败, 挂载关联和非 root 约束四类证据闭合, "
-                "可以建议 strategy_id=root_workload_security_context; 否则不得仅凭一个相似词建议 root. "
-                "该 strategy 只是候选排序: 新故障执行时仍须先尝试非 root UID/GID/fsGroup 对齐, 验证失败后才可另行审批 root. "
-                "优先选择能覆盖根因证据, 对象类型和恢复判据的 Skill; 证据不足时保留确定性候选并降低 confidence. "
-                "只返回 JSON: {routes:[{finding_id,skill_ids,skill_dependencies,confidence,strategy_id,strategy_confidence,"
+                "You are the Root Cause and Ops Skill router for enterprise AIOps; the current model may be deepseek-v4-flash. "
+                "First read the ERROR/FATAL/PANIC/WARNING entries with priority=true and semantically fatal errors in log_signals, then read the other logs; "
+                "then cross-validate with the Pod/Workload securityContext, volumeMount, PVC/PV, and Events, "
+                "first generating candidate Root Causes with supporting/contradicting evidence, then selecting up to 3 most relevant Skills for each finding. "
+                "You may only select existing ids from the catalog and must not generate commands or new Skills. Usually only the Skill with the highest evidence consistency is the first item; "
+                "subsequent Skills are kept only when they span different domains and the latter depends on the former's result, with one dependency record per edge of the form:"
+                "{from_skill_id,to_skill_id,reason,gate_evidence}; otherwise keep only one Skill. "
+                "When encountering `PATH...=/path is not writable` plus database/lock/WAL open failures, do not stop at the application error; "
+                "verify whether the path is inside a volumeMount, plus current UID/GID, fsGroup, read-only mounts, capacity, I/O, database corruption, and root_squash. "
+                "If the four evidence classes of explicit unwritable path, same-path database startup failure, mount correlation, and non-root constraints all close, "
+                "strategy_id=root_workload_security_context may be suggested; otherwise root must not be suggested based on a single similar word. "
+                "This strategy is only candidate ranking: on new faults, non-root UID/GID/fsGroup alignment must still be attempted first, and root may only be approved separately after verification fails. "
+                "Prefer Skills that cover Root Cause evidence, object types, and recovery criteria; when evidence is insufficient, keep deterministic candidates and lower confidence. "
+                "Return only JSON: {routes:[{finding_id,skill_ids,skill_dependencies,confidence,strategy_id,strategy_confidence,"
                 "root_cause_candidates:[{hypothesis,confidence,supporting_evidence,contradicting_evidence,"
                 "required_next_evidence}],rationale}]}. \n"
                 f"Skill目录={json.dumps(_redact_sensitive(skill_catalog), ensure_ascii=False)[:14000]}\n"
@@ -17539,7 +17539,7 @@ async def _route_inspection_findings_with_skills(payload: dict, model_profile_id
             "strategy_id": (llm_route or {}).get("strategy_id") or "",
             "strategy_confidence": (llm_route or {}).get("strategy_confidence"),
             "root_cause_candidates": (llm_route or {}).get("root_cause_candidates") or [],
-            "rationale": (llm_route or {}).get("rationale") or "根据症状, 对象类型, 证据字段和 Skill 描述匹配. ",
+            "rationale": (llm_route or {}).get("rationale") or "Matches by symptoms, object types, evidence fields, and Skill descriptions. ",
             "router_error": router_error or None,
         }
         plan = finding.get("ops_plan") or _ops_plan_from_finding(finding)
@@ -17640,7 +17640,7 @@ async def delete_ops_record(job_id: str, request: Request):
         if not job:
             raise HTTPException(status_code=404, detail="The operations record does not exist")
         if job.get("status") in {"queued", "running", "awaiting_approval", "cancelling", "resume_pending"}:
-            raise HTTPException(status_code=409, detail="运行中的运维任务不能删除, 请先中断并等待终态")
+            raise HTTPException(status_code=409, detail="Running Ops tasks cannot be deleted; interrupt first and wait for the terminal state")
         OPS_JOBS.pop(job_id, None)
         _schedule_ops_jobs_persistence()
     _safe_audit_event("aiops.record.delete", _request_actor(request), job_id, "accepted")
@@ -17648,7 +17648,7 @@ async def delete_ops_record(job_id: str, request: Request):
 
 
 async def import_ops_skill_package(request: Request, file: UploadFile = File(...)):
-    """导入 Agent Skills 标准 ZIP; 包内脚本不会自动获得执行信任. """
+    """Imports a standard Agent Skills ZIP; scripts inside the package do not automatically gain execution trust. """
     filename = Path(file.filename or "skill.zip").name
     content = await file.read(MAX_PACKAGE_BYTES + 1)
     if len(content) > MAX_PACKAGE_BYTES:
@@ -17680,7 +17680,7 @@ async def import_ops_skill_package(request: Request, file: UploadFile = File(...
 
 
 async def export_ops_skill_package(skill_id: str):
-    """导出可迁移到 Codex, Claude Code 等兼容智能体的标准 ZIP. """
+    """Exports a standard ZIP that can be migrated to compatible agents such as Codex and Claude Code. """
     try:
         filename, content = OPS_SKILL_REGISTRY.export_package(skill_id)
     except AgentSkillPackageError as exc:
@@ -17700,7 +17700,7 @@ async def upsert_ops_skill(req: OpsSkillDefinition, request: Request):
     unknown = sorted(set(req.allowed_actions or []) - allowed)
     if unknown:
         raise HTTPException(status_code=422, detail={
-            "message": "Skill 的 allowed_actions 必须映射到平台受控动作目录, 不能注入任意命令. ",
+            "message": "A Skill's allowed_actions must map to the platform's Controlled Action catalog; arbitrary commands cannot be injected. ",
             "unsupported_actions": unknown,
             "allowed_actions": sorted(allowed),
         })
@@ -17709,16 +17709,16 @@ async def upsert_ops_skill(req: OpsSkillDefinition, request: Request):
         approved_scripts = {item["id"]: item for item in approved_script_catalog() if item.get("enabled", True)}
         if script_policy.script_id not in approved_scripts:
             raise HTTPException(status_code=422, detail={
-                "message": "脚本未进入企业批准目录, 不能由 Skill 引用. ",
+                "message": "The script is not in the enterprise-approved directory and cannot be referenced by Skills. ",
                 "script_id": script_policy.script_id,
                 "approved_script_ids": sorted(approved_scripts),
-                "configuration": "请在 ConfigMap 的 OPS_APPROVED_SCRIPTS_JSON 中登记脚本元数据, 不要把脚本正文写入 Skill. ",
+                "configuration": "Register script metadata in OPS_APPROVED_SCRIPTS_JSON in the ConfigMap; do not write script bodies into Skills. ",
             })
         allowed_triggers = {item["id"] for item in skill_option_catalog()["script_triggers"]}
         unsupported_triggers = sorted(set(script_policy.trigger_conditions) - allowed_triggers)
         if unsupported_triggers:
             raise HTTPException(status_code=422, detail={
-                "message": "脚本触发条件必须从平台受控目录选择. ",
+                "message": "Script trigger conditions must be selected from the platform's Controlled catalog. ",
                 "unsupported_triggers": unsupported_triggers,
                 "allowed_triggers": sorted(allowed_triggers),
             })
@@ -17765,15 +17765,15 @@ def _infrastructure_target_bound(plan: dict) -> bool:
 
 
 async def _execute_infrastructure_action(change: dict, plan: dict) -> dict:
-    """把非 K8s 变更交给企业受控执行器, 不接受 LLM 生成的 shell/SQL. """
+    """Hands non-K8s changes to the enterprise Controlled Executor; LLM-generated shell/SQL is not accepted. """
     webhook = os.getenv("INFRASTRUCTURE_ACTION_WEBHOOK_URL", "").strip()
     if not webhook:
         return {
-            "error": "INFRASTRUCTURE_ACTION_WEBHOOK_URL 未配置, 数据库/虚拟机变更不会假执行. ",
+            "error": "INFRASTRUCTURE_ACTION_WEBHOOK_URL is not configured; database/virtual machine changes will not be fake-executed. ",
             "do_this": [
-                "准备一个企业受控执行器, 例如堡垒机, DBA 平台, Ansible/AWX, SaltStack, 云管平台或工单自动化服务. ",
-                "执行器只接受动作目录中的 action id, resource_id 和结构化参数, 不接受任意 shell 或 SQL. ",
-                "在 k8s-agent-config 中配置 INFRASTRUCTURE_ACTION_WEBHOOK_URL, 并让执行器返回 status, audit_id, evidence 和 rollback_hint. ",
+                "Prepare an enterprise Controlled Executor, such as a bastion host, DBA platform, Ansible/AWX, SaltStack, cloud management platform, or ticket automation service. ",
+                "The Executor only accepts action ids, resource_ids, and structured parameters from the Action catalog; arbitrary shell or SQL is not accepted. ",
+                "Configure INFRASTRUCTURE_ACTION_WEBHOOK_URL in k8s-agent-config and have the Executor return status, audit_id, evidence, and rollback_hint. ",
             ],
             "action": change.get("type"),
             "resource_id": change.get("resource_id"),
@@ -17813,7 +17813,7 @@ async def _execute_infrastructure_action(change: dict, plan: dict) -> dict:
         "status": data.get("status") or "submitted",
         "audit_id": data.get("audit_id") or data.get("ticket_id") or data.get("job_id"),
         "executor": data.get("executor") or "infrastructure-action-webhook",
-        "message": data.get("message") or "基础设施动作已提交到受控执行器. ",
+        "message": data.get("message") or "The infrastructure Action has been submitted to the Controlled Executor. ",
         "evidence": _redact_sensitive(data.get("evidence") or {}),
         "rollback_hint": data.get("rollback_hint") or data.get("rollback"),
         "raw": _redact_sensitive(data),
@@ -17893,10 +17893,10 @@ async def _enrich_infrastructure_findings_with_llm(payload: dict, model_profile_
         if _is_infrastructure_action(key)
     ]
     prompt = (
-        "你是顶尖全栈基础设施 SRE. 根据数据库/虚拟机/中间件的真实证据, 为每个 finding 生成更专业的诊断预演. "
-        "只能选择 action_catalog 中已有动作; 不得编造 shell, SQL, 凭据, 路径或执行成功结果. "
-        "若证据不足, 保留诊断步骤并说明还需要什么证据. "
-        "只返回 JSON: {plans:[{finding_id,root_cause,operator_summary,steps:[{title,description}],changes:[{type,reason,parameters}],success_criteria:[...]}]}. \n"
+        "You are a top-tier full-stack infrastructure SRE. Based on real database/virtual machine/middleware evidence, generate a more professional diagnostic Dry Run for each finding. "
+        "You may only select existing Actions from action_catalog; fabricating shell, SQL, Credentials, paths, or successful execution results is forbidden. "
+        "If evidence is insufficient, keep the diagnostic steps and state what evidence is still needed. "
+        "Return only JSON: {plans:[{finding_id,root_cause,operator_summary,steps:[{title,description}],changes:[{type,reason,parameters}],success_criteria:[...]}]}. \n"
         f"action_catalog={json.dumps(action_catalog, ensure_ascii=False)}\n"
         f"findings={json.dumps(_redact_sensitive(findings[:6]), ensure_ascii=False)[:14000]}"
     )
@@ -18120,12 +18120,12 @@ def _continuous_diagnostic_plan(
         "summary": str(
             verification.get("message")
             or result.get("message")
-            or "目标尚未取得恢复证据, 继续采集实时状态并生成下一修复方案. "
+            or "The target has not obtained recovery evidence yet; continue collecting live state and generate the next remediation plan. "
         ),
         "steps": [
-            {"id": f"continuous-health-{cycle}", "title": "Review Workload and Pod health", "description": "读取 rollout, Ready, 重启次数和容器状态. ", "status": "pending"},
-            {"id": f"continuous-events-{cycle}", "title": "Refresh failure evidence", "description": "重新读取 current/previous logs, Events, 存储, Service/Endpoint 与节点状态. ", "status": "pending"},
-            {"id": f"continuous-replan-{cycle}", "title": "Re-match the Skill and plan", "description": "根据新增证据生成不同的安全方案; 有变更时重新等待人工逐项审批. ", "status": "pending"},
+            {"id": f"continuous-health-{cycle}", "title": "Review Workload and Pod health", "description": "Read rollout, Ready state, restart counts, and container status. ", "status": "pending"},
+            {"id": f"continuous-events-{cycle}", "title": "Refresh failure evidence", "description": "Re-read current/previous logs, Events, storage, Service/Endpoint, and Node status. ", "status": "pending"},
+            {"id": f"continuous-replan-{cycle}", "title": "Re-match the Skill and plan", "description": "Generate a different safe plan from the new evidence; when changes exist, wait for item-by-item Human Approval again. ", "status": "pending"},
         ],
         "changes": [],
         "source": "continuous_recovery_loop",
@@ -18246,8 +18246,8 @@ async def _run_ops_job(job_id: str, initial_plan: dict, autonomous: bool, cancel
             "action": change.get("type") or "change",
             "target": change_target,
             "risk": change.get("risk") or "medium",
-            "reason": change.get("reason") or "等待操作员核对本步骤. ",
-            "rollback": change.get("rollback") or "按变更前快照恢复. ",
+            "reason": change.get("reason") or "Waiting for the operator to verify this step. ",
+            "rollback": change.get("rollback") or "Restore from the pre-change snapshot. ",
             "automatic_rollback": bool(change.get("automatic_rollback")),
             "rollback_patch": change.get("rollback_patch"),
             "patch": change.get("patch"),
@@ -18358,7 +18358,7 @@ async def _run_ops_job(job_id: str, initial_plan: dict, autonomous: bool, cancel
                 result = _append_manual_exit_if_needed(
                     current,
                     {"status": "unresolved", "executed": False, "history": history, "alternative_plans": []},
-                    "系统检测到下一步与历史失败策略完全相同. 不会重复提交该变更, 将继续实时取证并等待新的差异化方案. ",
+                    "The system detected that the next step is identical to a historically failed strategy. The change will not be resubmitted; live evidence collection continues while waiting for a new differentiated plan. ",
                     attempted,
                 )
                 result = _attach_ops_continuation_context(job_id, current, result, attempted, history)
@@ -18418,7 +18418,7 @@ async def _run_ops_job(job_id: str, initial_plan: dict, autonomous: bool, cancel
                 await _append_ops_job_event(
                     job_id,
                     "trajectory_stuck_detected",
-                    "Harness 检测到连续无进展轨迹; 保留证据并强制换 Skill/变更指纹, 不再重复原方案. ",
+                    "The Harness detected consecutive no-progress trajectories; evidence is retained and a Skill/change fingerprint switch is forced, without repeating the original plan. ",
                     status="running",
                     trajectory_digest=harness.get("last_trajectory_digest"),
                     no_progress_count=harness.get("no_progress_count"),
@@ -18452,7 +18452,7 @@ async def _run_ops_job(job_id: str, initial_plan: dict, autonomous: bool, cancel
                 break
             if result.get("status") == "failed":
                 if _operator_blocking_execution_failure(result):
-                    reason = "变更执行面被权限, 证书或网络阻断; 更换业务修复方案也无法绕过该边界. "
+                    reason = "The change execution plane is blocked by permissions, certificates, or network; switching business remediation plans cannot bypass this boundary. "
                     operator_steps = _operator_steps_from_execution_failure(result)
                     result = _append_manual_exit_if_needed(current, result, reason, attempted)
                     if operator_steps:
@@ -18499,7 +18499,7 @@ async def _run_ops_job(job_id: str, initial_plan: dict, autonomous: bool, cancel
                     await _append_ops_job_event(
                         job_id,
                         "needs_operator",
-                        "执行通道被阻断; 任务保持运行. 修复权限/网络/证书后, 系统会重新取证并签发新的逐项审批. ",
+                        "The execution channel is blocked; the task keeps running. After permissions/network/certificates are fixed, the system will re-collect evidence and issue new item-by-item approvals. ",
                         status="running",
                         result=result,
                         level="warning",
@@ -18513,12 +18513,12 @@ async def _run_ops_job(job_id: str, initial_plan: dict, autonomous: bool, cancel
                 await _append_ops_job_event(
                     job_id,
                     "replanning",
-                    "本轮变更没有成功或目标仍未恢复; 保留失败证据并选择不同的下一策略. ",
+                    "This round's change did not succeed or the target has not recovered yet; failure evidence is retained and a different next strategy is selected. ",
                     status="running",
                     level="warning",
                 )
             if result.get("status") == "blocked":
-                # 门禁阻断发生在提交前, 不应把动作记成'已经失败执行'; 门禁
+                # 门禁阻断发生在提交前, 不应把动作记成'Execution has already failed'; 门禁
                 # 条件变化后仍可用新的逐项审批回执重新评估同一必要动作. 
                 attempted.discard(fingerprint)
                 history[-1]["change_fingerprints"] = []
@@ -18526,7 +18526,7 @@ async def _run_ops_job(job_id: str, initial_plan: dict, autonomous: bool, cancel
                 await _append_ops_job_event(
                     job_id,
                     "release_blocked",
-                    result.get("message") or "SRE 变更门禁已阻断本次操作. ",
+                    result.get("message") or "The SRE change gate blocked this operation. ",
                     status="running",
                     result=result,
                     level="warning",
@@ -18571,22 +18571,22 @@ async def _run_ops_job(job_id: str, initial_plan: dict, autonomous: bool, cancel
                         await _append_ops_job_event(
                             job_id,
                             "root_recovered_hardening_proposed",
-                            "root 恢复已连续验证通过, 当前故障立即闭环; 另附一个独立, 可选且需重新审批的非 root 加固方案. ",
+                            "root recovery has passed continuous verification and the current fault is closed immediately; an independent, optional non-root hardening plan requiring re-approval is attached separately. ",
                             status="running",
                             root_recovery_verification=result.get("verification") or {},
-                            residual_risk="当前业务容器以 root 运行; 可在业务恢复后另行评估非 root 加固, 不阻塞本次恢复结论. ",
+                            residual_risk="The current business container runs as root; non-root hardening can be evaluated separately after business recovery and does not block this recovery conclusion. ",
                             level="warning",
                         )
                         result["post_recovery_hardening"] = hardening
                         result.setdefault("alternative_plans", []).append(hardening)
                         result.setdefault("verification", {})["residual_risk"] = (
-                            "业务已通过 root securityContext 恢复; 非 root 加固是独立后续变更, "
-                            "不会把已恢复故障重新标记为未完成. "
+                            "The business has recovered via the root securityContext; non-root hardening is an independent follow-up change, "
+                            "and will not re-mark the recovered fault as unfinished. "
                         )
                     else:
                         result.setdefault("verification", {})["residual_risk"] = (
-                            "业务已在 root 状态恢复, 但缺少可信的原非 root UID/GID, "
-                            "无法自动生成安全加固补丁. "
+                            "The business has recovered in the root state, but the trusted original non-root UID/GID is missing, "
+                            "so a safe hardening patch cannot be generated automatically. "
                         )
                 if active_skill_id and skill_was_executed:
                     if (result.get("verification") or {}).get("hardening_succeeded") is False:
@@ -18616,7 +18616,7 @@ async def _run_ops_job(job_id: str, initial_plan: dict, autonomous: bool, cancel
                 await _append_ops_job_event(
                     job_id,
                     "recovered",
-                    "恢复验证明确通过, 运维闭环完成. ",
+                    "Recovery Verification explicitly passed and the Ops loop is closed. ",
                     status="completed",
                     result=result,
                     level="success",
@@ -18630,7 +18630,7 @@ async def _run_ops_job(job_id: str, initial_plan: dict, autonomous: bool, cancel
                     result,
                     (
                         f"已完成 {attempt} 轮策略仍未取得恢复证据. "
-                        "平台不会重复无效变更, 将持续复检并保留管理员处理步骤. "
+                        "The platform will not repeat ineffective changes; it will keep re-checking and retain administrator handling steps. "
                     ),
                     attempted,
                 )
@@ -18649,9 +18649,9 @@ async def _run_ops_job(job_id: str, initial_plan: dict, autonomous: bool, cancel
                     job_id,
                     "needs_operator",
                     (
-                        "诊断已完成并生成候选修复方案, 请在界面中确认后执行. "
+                        "Diagnosis is complete and candidate remediation plans have been generated; please confirm in the UI before executing. "
                         if result.get("status") == "planned" and alternatives else
-                        "当前策略未取得恢复证据; 任务将持续复检并保留差异化下一步计划. "
+                        "The current strategy obtained no recovery evidence; the task will keep re-checking and retain differentiated next-step plans. "
                     ),
                     status="running",
                     result=result,
@@ -18717,7 +18717,7 @@ async def _run_ops_job(job_id: str, initial_plan: dict, autonomous: bool, cancel
         await _append_ops_job_event(
             job_id,
             "cancelled",
-            "持续运维已由操作员中断; 未恢复故障不会被标记为成功. ",
+            "Continuous Ops was interrupted by the operator; unrecovered faults will not be marked as successful. ",
             status="cancelled",
             history=history,
             level="warning",
@@ -18726,7 +18726,7 @@ async def _run_ops_job(job_id: str, initial_plan: dict, autonomous: bool, cancel
         await _append_ops_job_event(
             job_id,
             "cancelled",
-            "自动运维已中断. 若取消发生在 API 提交阶段, 请核对目标资源最终状态. ",
+            "Autonomous Ops has been interrupted. If the cancellation happened during API submission, verify the final state of the target resources. ",
             status="cancelled",
             history=history,
             level="warning",
@@ -18749,13 +18749,13 @@ async def _run_ops_job(job_id: str, initial_plan: dict, autonomous: bool, cancel
             await _append_ops_job_event(
                 job_id,
                 "failed",
-                "运维任务已结束但没有生成有效终态; 系统已停止等待, 请查看最后一条事件后重新发起. ",
+                "The Ops task ended without generating a valid terminal state; the system has stopped waiting. Review the last event and start again. ",
                 status="failed",
                 history=history,
                 result=job.get("result") or {
                     "status": "failed",
                     "executed": False,
-                    "message": "任务状态机未能完成收尾, 未继续提交新的 Kubernetes 变更. ",
+                    "message": "The task state machine failed to complete finalization; no new Kubernetes changes were submitted. ",
                 },
                 level="error",
             )
@@ -18775,7 +18775,7 @@ async def resume_persisted_ops_jobs():
             await _append_ops_job_event(
                 job_id,
                 "failed",
-                "无法恢复持续任务: 持久化记录中缺少可重新取证的计划. ",
+                "Unable to resume the continuous task: the persisted record lacks a plan that can be re-collected for evidence. ",
                 status="failed",
                 level="error",
             )
@@ -18794,7 +18794,7 @@ async def resume_persisted_ops_jobs():
         await _append_ops_job_event(
             job_id,
             "resume_pending",
-            "正在恢复未闭环故障: 先重新采集实时证据, 所有旧审批均已作废. ",
+            "Recovering an unclosed fault: live evidence is re-collected first, and all old approvals are void. ",
             status="queued",
             pending_approval=None,
             approved_change_index=0,
@@ -18816,7 +18816,7 @@ def _plan_execution_readiness(plan: dict) -> dict:
         if isinstance(value, list):
             return any(has_placeholder(item) for item in value)
         if isinstance(value, str):
-            return bool(re.search(r"<[^>]+>|\bTODO\b|待填写|placeholder", value.replace("<now>", ""), re.I))
+            return bool(re.search(r"<[^>]+>|TODO|TBD|placeholder", value.replace("<now>", ""), re.I))
         return False
 
     for index, raw in enumerate(plan.get("changes") or [], start=1):
@@ -18871,10 +18871,10 @@ async def _enqueue_ops_job(plan_input: dict, actor: str, *, autonomous: bool, co
     initially_confirmed = bool(plan.get("high_risk_confirmed") or plan.get("operator_force_execute"))
     if initially_high_risk and not initially_confirmed:
         raise HTTPException(status_code=409, detail={
-            "message": "计划包含高风险操作, 需要操作员在风险预览中二次确认后才能进入证据与 Skill 执行门禁. ",
+            "message": "The plan contains high-risk operations; the operator must confirm a second time in the risk preview before entering the evidence and Skill execution gates. ",
             "requires_high_risk_confirmation": True,
             "high_risk_actions": initially_high_risk,
-            "do_this": "先核对目标, 实时证据, 完整差异和回滚方式, 再进行高风险二次确认; 真实提交时仍会逐项暂停审批. ",
+            "do_this": "Verify the target, live evidence, full diff, and Rollback method first, then perform the high-risk secondary confirmation; real submission still pauses for approval item by item. ",
         })
     plan = _attach_operator_skills_to_plan(
         plan,
@@ -18906,15 +18906,15 @@ async def _enqueue_ops_job(plan_input: dict, actor: str, *, autonomous: bool, co
         plan["high_risk_confirmed"] = True
         plan["operator_force_execute"] = True
     if plan.get("changes") and not _env_bool("OPS_MUTATION_ENABLED", "false"):
-        raise HTTPException(status_code=403, detail="服务端 OPS_MUTATION_ENABLED=false, 禁止创建运维任务")
+        raise HTTPException(status_code=403, detail="Server-side OPS_MUTATION_ENABLED=false; creating Ops tasks is forbidden")
     if autonomous and not _env_bool("AUTONOMOUS_OPS_ENABLED", "false"):
-        raise HTTPException(status_code=403, detail="服务端 AUTONOMOUS_OPS_ENABLED=false, 禁止自治策略升级")
+        raise HTTPException(status_code=403, detail="Server-side AUTONOMOUS_OPS_ENABLED=false; autonomous strategy escalation is forbidden")
     if autonomous and plan.get("changes") and not operator_confirmed:
         raise HTTPException(status_code=409, detail={
-            "message": "AI 巡检可以自动诊断和生成方案, 但任何真实写操作都必须由操作员明确确认后才能进入执行流. ",
+            "message": "AI Inspection can diagnose and generate plans automatically, but any real write operation must be explicitly confirmed by the operator before entering the execution flow. ",
             "requires_human_approval": True,
             "requires_high_risk_confirmation": bool(plan.get("requires_high_risk_confirmation")),
-            "do_this": "核对目标, 证据, 配置差异和回滚方式后在待审批队列确认; 每项真实写操作提交前仍会再次暂停. ",
+            "do_this": "After verifying the target, evidence, configuration diff, and Rollback method, confirm in the pending approval queue; every real write operation still pauses again before submission. ",
         })
     if plan.get("changes"):
         # 任务级确认只代表允许进入执行流, 不能替代动作级审批. 所有真实写操作
@@ -18929,21 +18929,21 @@ async def _enqueue_ops_job(plan_input: dict, actor: str, *, autonomous: bool, co
     ]
     if high_risk_actions and not plan.get("high_risk_confirmed"):
         raise HTTPException(status_code=409, detail={
-            "message": "计划包含高风险操作, 需要操作员在风险预览中二次确认后才能执行. ",
+            "message": "The plan contains high-risk operations; the operator must confirm a second time in the risk preview before execution. ",
             "requires_high_risk_confirmation": True,
             "high_risk_actions": high_risk_actions,
-            "do_this": "勾选'即使高风险也确认执行', 核对目标, 变更差异和回滚方式后再次提交. ",
+            "do_this": "Check 'Confirm execution even if high-risk', verify the target, change diff, and Rollback method, then submit again. ",
         })
     readiness = _plan_execution_readiness(plan)
     plan["execution_readiness"] = readiness
     if not readiness["ready"]:
         raise HTTPException(status_code=422, detail={
-            "message": "运维计划未通过执行就绪校验, 不会进入假执行状态. ",
+            "message": "The Ops plan did not pass execution readiness validation and will not enter the fake-executed state. ",
             "errors": readiness["errors"],
-            "do_this": "补齐具体目标, 参数或批准模板后重新生成预演. ",
+            "do_this": "After completing the specific target, parameters, or approved template, regenerate the Dry Run. ",
         })
     if not plan.get("changes") and not plan.get("steps"):
-        raise HTTPException(status_code=422, detail="计划中既没有诊断步骤, 也没有可执行的 Kubernetes 变更")
+        raise HTTPException(status_code=422, detail="The plan contains neither diagnostic steps nor executable Kubernetes changes")
     job_id = f"ops-{uuid.uuid4().hex[:12]}"
     now = datetime.now(timezone.utc).isoformat()
     job = {
@@ -19003,7 +19003,7 @@ async def _enqueue_ops_job(plan_input: dict, actor: str, *, autonomous: bool, co
         await _append_ops_job_event(
             job_id,
             "audit_warning",
-            "运维任务已创建, 但审计日志写入失败; 执行流程不会因此中断. ",
+            "The Ops task has been created, but the Audit log write failed; the execution flow will not be interrupted because of it. ",
             audit_warning=audit_warning,
             _update_stage=False,
             level="warning",
@@ -19065,7 +19065,7 @@ async def get_ops_job(job_id: str):
             await _append_ops_job_event(
                 job_id,
                 "resume_pending",
-                "检测到执行协程已丢失; 正在从实时证据恢复故障会话, 所有旧审批均已作废. ",
+                "The execution coroutine was detected as lost; the fault Session is being recovered from live evidence and all old approvals are void. ",
                 status="resume_pending",
                 pending_approval=None,
                 approved_change_index=0,
@@ -19081,12 +19081,12 @@ async def get_ops_job(job_id: str):
             await _append_ops_job_event(
                 job_id,
                 "failed",
-                "检测到执行协程已丢失, 且持久化记录缺少可恢复计划; 已关闭无限等待. ",
+                "The execution coroutine was detected as lost and the persisted record lacks a recoverable plan; infinite waiting has been disabled. ",
                 status="failed",
                 result=job.get("result") or {
                     "status": "failed",
                     "executed": False,
-                    "message": "执行协程丢失且没有可恢复计划. ",
+                    "message": "The execution coroutine was lost and there is no recoverable plan. ",
                 },
                 level="error",
             )
@@ -19101,7 +19101,7 @@ async def get_ops_job(job_id: str):
         await _append_ops_job_event(
             job_id,
             "failed",
-            "执行协程已经停止, 系统已关闭持续等待. " + (f" 原因: {_redact_text(error)}" if error else ""),
+            "The execution coroutine has stopped and the system has ended continuous waiting. " + (f" 原因: {_redact_text(error)}" if error else ""),
             status="failed",
             result=job.get("result") or {"status": "failed", "executed": False, "message": error or "The execution coroutine ended prematurely"},
             level="error",
@@ -19124,21 +19124,21 @@ async def approve_ops_job_step(job_id: str, req: OpsStepApprovalRequest, request
                 and int(consumed.get("change_index") or 0) == int(req.change_index)
                 and job.get("status") in {"running", "completed", "unresolved", "failed"}
             ):
-                # 只对同一个一次性审批回执幂等; 不能仅凭'第 1 步'复用到下一轮. 
+                # 只对同一个一次性审批回执幂等; 不能仅凭'Step 1'复用到下一轮. 
                 return _public_ops_job(job)
             raise HTTPException(status_code=409, detail="The current task has no change steps awaiting confirmation")
         expected = int(pending.get("change_index") or 0)
         if req.change_index != expected:
             raise HTTPException(status_code=409, detail=f"当前等待确认的是第 {expected} 步, 不能确认第 {req.change_index} 步")
         if req.approval_id != str(pending.get("approval_id") or ""):
-            raise HTTPException(status_code=409, detail="审批凭据已过期或不属于当前变更, 请刷新任务状态后重新核对")
+            raise HTTPException(status_code=409, detail="The approval Credentials have expired or do not belong to the current change; refresh the task state and verify again")
         if req.change_fingerprint != str(pending.get("change_fingerprint") or ""):
-            raise HTTPException(status_code=409, detail="审批对应的变更内容已经变化, 旧确认不会被复用")
+            raise HTTPException(status_code=409, detail="The change content of the approval has changed; the old confirmation will not be reused")
         if pending.get("consumed"):
-            raise HTTPException(status_code=409, detail="该审批凭据已经消费, 不能重复批准其他动作")
+            raise HTTPException(status_code=409, detail="The approval Credentials have already been consumed and cannot be used to approve other Actions again")
         event = OPS_JOB_STEP_APPROVAL_EVENTS.get(job_id)
         if not event:
-            raise HTTPException(status_code=409, detail="逐步确认会话已经结束, 请刷新任务状态")
+            raise HTTPException(status_code=409, detail="The step-by-step confirmation Session has ended; refresh the task state")
         actor = _request_actor(request)
         consumed_receipt = {
             "approval_id": req.approval_id,
@@ -19179,14 +19179,14 @@ async def approve_ops_job_step(job_id: str, req: OpsStepApprovalRequest, request
                 await _append_ops_job_event(
                     job_id,
                     "audit_warning",
-                    "步骤拒绝已生效, 但审计日志写入失败. ",
+                    "The step rejection has taken effect, but the Audit log write failed. ",
                     audit_warning=audit_warning,
                     _update_stage=False,
                     level="warning",
                 )
             current_job = OPS_JOBS.get(job_id)
             if not current_job:
-                raise HTTPException(status_code=409, detail="任务状态已释放, 请刷新页面")
+                raise HTTPException(status_code=409, detail="The task state has been released; refresh the page")
             return _public_ops_job(current_job)
         await _update_ops_job(
             job_id,
@@ -19215,14 +19215,14 @@ async def approve_ops_job_step(job_id: str, req: OpsStepApprovalRequest, request
             await _append_ops_job_event(
                 job_id,
                 "audit_warning",
-                "步骤确认已生效, 但审计日志写入失败; 系统继续执行受控变更. ",
+                "The step confirmation has taken effect, but the Audit log write failed; the system continues executing the Controlled change. ",
                 audit_warning=audit_warning,
                 _update_stage=False,
                 level="warning",
             )
         current_job = OPS_JOBS.get(job_id)
         if not current_job:
-            raise HTTPException(status_code=409, detail="任务状态已释放, 请刷新页面")
+            raise HTTPException(status_code=409, detail="The task state has been released; refresh the page")
         return _public_ops_job(current_job)
     except HTTPException:
         raise
@@ -19252,7 +19252,7 @@ async def cancel_ops_job(job_id: str, request: Request):
         job_id,
         status="cancelling",
         stage="cancelling",
-        message="已收到中断请求; 当前原子 API 调用结束后不再执行后续动作. ",
+        message="The interruption request has been received; after the current atomic API call finishes, no further Actions will be executed. ",
     )
     task = OPS_JOB_TASKS.get(job_id)
     if task and not task.done():
@@ -19268,7 +19268,7 @@ async def cancel_ops_job(job_id: str, request: Request):
         await _append_ops_job_event(
             job_id,
             "audit_warning",
-            "中断请求已生效, 但审计日志写入失败. ",
+            "The interruption request has taken effect, but the Audit log write failed. ",
             audit_warning=audit_warning,
             _update_stage=False,
             level="warning",
@@ -19291,7 +19291,7 @@ def _attach_inspection_algorithms(payload: dict) -> dict:
             "algorithm": ranked["algorithm"],
         },
         {"source": payload.get("source"), "clusters": (payload.get("summary") or {}).get("clusters")},
-        "用于决定巡检结果排序, 自动运维优先队列和告警去重. ",
+        "Used to decide Inspection result ranking, autonomous Ops priority queues, and Alert deduplication. ",
     )
     return payload
 
@@ -19318,7 +19318,7 @@ async def preview_ai_inspection_finding(req: InspectionPreviewRequest):
         None,
     )
     if not finding:
-        raise HTTPException(status_code=404, detail="巡检结果已过期, 请先重新执行巡检")
+        raise HTTPException(status_code=404, detail="Inspection results have expired; re-run the Inspection first")
 
     finding = copy.deepcopy(finding)
     base_plan = _ops_plan_from_finding(finding)
@@ -19440,9 +19440,9 @@ async def preview_ai_inspection_finding(req: InspectionPreviewRequest):
         "plan": _redact_sensitive(plan),
         "evidence_summary": plan.get("evidence_summary"),
         "message": (
-            "已基于实时证据, 运维 Skill 和受约束 LLM 生成可确认预演. "
+            "A confirmable Dry Run has been generated based on live evidence, Ops Skills, and a constrained LLM. "
             if plan.get("changes") else
-            "实时取证已完成, 但当前证据或批准参数不足以生成安全变更. "
+            "Live evidence collection is complete, but current evidence or approved parameters are insufficient to generate a safe change. "
         ),
     }
 
@@ -19474,7 +19474,7 @@ async def run_ai_inspection(req: InspectionRequest):
             "namespaces_by_cluster": {"local-cluster": []},
             "findings": [],
             "summary": {"total": 0, "critical": 0, "auto_ops": req.auto_ops, "production_mode": req.production_mode, "clusters": 1},
-            "node_condition_standard": "当前未配置 Rancher, 只能巡检本集群. ",
+            "node_condition_standard": "Rancher is not currently configured; only the local Cluster can be inspected. ",
         }
         payload = await _route_inspection_findings_with_skills(payload, req.model_profile_id)
         payload = _attach_inspection_algorithms(payload)
@@ -19622,7 +19622,7 @@ async def run_ai_inspection(req: InspectionRequest):
 
 
 async def mcp_call(req: MCPToolRequest):
-    """直接调用 MCP K8s 工具 (list_pods, get_pod_events, get_pod_logs, list_nodes 等)"""
+    """Directly calls MCP K8s tools (list_pods, get_pod_events, get_pod_logs, list_nodes, etc.)"""
     try:
         async with OUTBOUND_BULKHEAD.slot():
             async with _client(30) as c:
@@ -19826,7 +19826,7 @@ async def scan_and_trigger_alert(req: AlertScanRequest):
             if metrics.get("error"):
                 return {
                     "status": "no_signal",
-                    "reason": "缺少 metrics-server 或 metrics.k8s.io 权限, 无法证明高 CPU. ",
+                    "reason": "metrics-server or metrics.k8s.io permissions are missing; high CPU cannot be proven. ",
                     "intent": req.intent,
                     "cluster": req.cluster,
                     "namespace": req.namespace,
@@ -19850,7 +19850,7 @@ async def scan_and_trigger_alert(req: AlertScanRequest):
     if not findings:
         return {
             "status": "no_signal",
-            "reason": "当前 namespace 未发现该类异常证据, 未触发 LLM 故障诊断. ",
+            "reason": "No such anomaly evidence was found in the current namespace; LLM fault diagnosis was not triggered. ",
             "intent": req.intent,
             "cluster": req.cluster,
             "namespace": req.namespace,
@@ -20071,8 +20071,8 @@ async def llm_observability(limit: int = 50):
             "trace_hierarchy": trace_hierarchy_schema(),
             "score_dimensions": [
                 {"id": "root_cause_quality", "name": "Root cause quality", "meaning": "Root cause confidence and evidence consistency"},
-                {"id": "evidence_completeness", "name": "Evidence completeness", "meaning": "是否采集到日志, 事件, 状态和上下文"},
-                {"id": "actionability", "name": "Executability", "meaning": "是否给出可验证, 可审批, 可执行步骤"},
+                {"id": "evidence_completeness", "name": "Evidence completeness", "meaning": "Whether logs, events, status, and context were collected"},
+                {"id": "actionability", "name": "Executability", "meaning": "Whether verifiable, approvable, and executable steps were provided"},
                 {"id": "safety_gate", "name": "Safety gates", "meaning": "Whether high-risk changes enter human approval and the allowlist"},
                 {"id": "overall", "name": "Overall score", "meaning": "Quality baseline used for model benchmarking"},
             ],
@@ -20199,7 +20199,7 @@ async def _send_collaboration_notification(channel: str, message: str) -> None:
     except HTTPException:
         raise
     except BulkheadRejected as exc:
-        raise HTTPException(status_code=503, detail="通知通道繁忙, 请稍后重试") from exc
+        raise HTTPException(status_code=503, detail="The notification channel is busy; please retry later") from exc
     except httpx.HTTPStatusError as exc:
         raise HTTPException(status_code=502, detail=f"通知服务返回 HTTP {exc.response.status_code}") from exc
     except Exception as exc:
@@ -20228,35 +20228,35 @@ async def integrations_status():
         return any(bool(os.getenv(name, "").strip()) for name in names_)
 
     items = [
-        {"id": "kubernetes", "name": "Kubernetes MCP", "category": "infrastructure", "status": "connected" if SERVICES.get("mcp") else "not_configured", "capability": "Pod, Workload, Node, 网络和存储的只读诊断与受控变更", "configuration_hint": "MCP_SERVER_URL"},
+        {"id": "kubernetes", "name": "Kubernetes MCP", "category": "infrastructure", "status": "connected" if SERVICES.get("mcp") else "not_configured", "capability": "Read-only diagnosis and Controlled changes for Pod, Workload, Node, network, and storage", "configuration_hint": "MCP_SERVER_URL"},
         {"id": "rancher", "name": "Rancher Multi-Cluster", "category": "infrastructure", "status": "configured" if _rancher_enabled() else "not_configured", "capability": "Automatically discover and uniformly onboard all clusters in Rancher", "configuration_hint": "RANCHER_URL + RANCHER_TOKEN"},
-        {"id": "cmdb", "name": "CMDB", "category": "infrastructure", "status": source_status["cmdb"], "capability": "有向资源依赖, 业务数据流与爆炸半径上下文", "configuration_hint": "CMDB_URL"},
-        {"id": "cloud", "name": "Cloud Adapters", "category": "infrastructure", "status": "configured" if configured("CLOUD_ADAPTERS_JSON") and os.getenv("CLOUD_ADAPTERS_JSON", "[]") != "[]" else "not_configured", "capability": "Rancher, Generic CSI Storage, Virtualization Platform, 阿里云, AWS 与私有云资源清单", "configuration_hint": "CLOUD_ADAPTERS_JSON"},
-        {"id": "prometheus", "name": "Prometheus", "category": "observability", "status": source_status["prometheus"], "capability": "多集群 CPU, 内存, 重启和可用性指标", "configuration_hint": "PROMETHEUS_URL"},
+        {"id": "cmdb", "name": "CMDB", "category": "infrastructure", "status": source_status["cmdb"], "capability": "Directed resource dependencies, business data flows, and Blast Radius context", "configuration_hint": "CMDB_URL"},
+        {"id": "cloud", "name": "Cloud Adapters", "category": "infrastructure", "status": "configured" if configured("CLOUD_ADAPTERS_JSON") and os.getenv("CLOUD_ADAPTERS_JSON", "[]") != "[]" else "not_configured", "capability": "Rancher, Generic CSI Storage, Virtualization Platform, Alibaba Cloud, AWS, and private cloud resource inventories", "configuration_hint": "CLOUD_ADAPTERS_JSON"},
+        {"id": "prometheus", "name": "Prometheus", "category": "observability", "status": source_status["prometheus"], "capability": "Multi-cluster CPU, memory, restart, and availability metrics", "configuration_hint": "PROMETHEUS_URL"},
         {"id": "loki", "name": "Loki", "category": "observability", "status": source_status["loki"], "capability": "LogQL log search and RCA evidence correlation", "configuration_hint": "LOKI_URL"},
         {"id": "tempo", "name": "Tempo", "category": "observability", "status": source_status["tempo"], "capability": "TraceQL trace search and cross-service causal evidence", "configuration_hint": "TEMPO_URL"},
-        {"id": "grafana", "name": "Grafana", "category": "observability", "status": source_status["grafana"], "capability": "指标, 日志与链路的深度探索面板", "configuration_hint": "GRAFANA_URL"},
-        {"id": "langfuse", "name": "Langfuse", "category": "observability", "status": "configured" if _env_bool("LANGFUSE_ENABLED", "false") and configured("LANGFUSE_HOST") else "not_configured", "capability": "模型调用, Token, 延迟, 失败与提示词链路", "configuration_hint": "LANGFUSE_ENABLED + LANGFUSE_HOST"},
-        {"id": "slack", "name": "Slack", "category": "collaboration", "status": "configured" if _collaboration_configured("slack") else "not_configured", "capability": "告警通知, 诊断回填与审批入口", "configuration_hint": "SLACK_WEBHOOK_URL or SLACK_BOT_TOKEN + SLACK_CHANNEL"},
+        {"id": "grafana", "name": "Grafana", "category": "observability", "status": source_status["grafana"], "capability": "Deep exploration panel for metrics, logs, and traces", "configuration_hint": "GRAFANA_URL"},
+        {"id": "langfuse", "name": "Langfuse", "category": "observability", "status": "configured" if _env_bool("LANGFUSE_ENABLED", "false") and configured("LANGFUSE_HOST") else "not_configured", "capability": "Model invocations, Tokens, latency, failures, and prompt chains", "configuration_hint": "LANGFUSE_ENABLED + LANGFUSE_HOST"},
+        {"id": "slack", "name": "Slack", "category": "collaboration", "status": "configured" if _collaboration_configured("slack") else "not_configured", "capability": "Alert notifications, diagnosis write-back, and approval entry points", "configuration_hint": "SLACK_WEBHOOK_URL or SLACK_BOT_TOKEN + SLACK_CHANNEL"},
         {"id": "telegram", "name": "Telegram", "category": "collaboration", "status": "configured" if _collaboration_configured("telegram") else "not_configured", "capability": "Alert notifications and ops session backfill", "configuration_hint": "TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID"},
-        {"id": "lark", "name": "Feishu / Lark", "category": "collaboration", "status": "configured" if _collaboration_configured("lark") else "not_configured", "capability": "事件卡片, 诊断回填和人工审批", "configuration_hint": "LARK_WEBHOOK_URL"},
+        {"id": "lark", "name": "Feishu / Lark", "category": "collaboration", "status": "configured" if _collaboration_configured("lark") else "not_configured", "capability": "Incident cards, diagnosis write-back, and Human Approval", "configuration_hint": "LARK_WEBHOOK_URL"},
         {"id": "dingtalk", "name": "DingTalk", "category": "collaboration", "status": "configured" if _collaboration_configured("dingtalk") else "not_configured", "capability": "Domestic enterprise alert and approval channel", "configuration_hint": "DINGTALK_WEBHOOK_URL"},
         {"id": "wecom", "name": "WeCom", "category": "collaboration", "status": "configured" if _collaboration_configured("wecom") else "not_configured", "capability": "WeCom notifications and event collaboration", "configuration_hint": "WECOM_WEBHOOK_URL"},
-        {"id": "webhook", "name": "Webhook", "category": "collaboration", "status": "configured" if _collaboration_configured("webhook") else "not_configured", "capability": "对接组织内部流程, 工单和消息总线", "configuration_hint": "OUTBOUND_WEBHOOK_URL"},
-        {"id": "llm", "name": "Pluggable Models", "category": "ai", "status": "configured" if configured("LLM_API_BASE", "LLM_GATEWAY_BASE", "MODEL_PROFILES_JSON") else "not_configured", "capability": "OAuth 动态 Token 或 API Key; 支持热切换和影子测评", "configuration_hint": "MODEL_PROFILES_JSON"},
-        {"id": "rag", "name": "Ops RAG", "category": "ai", "status": "connected", "capability": "产品知识, Runbook, 历史事件和模型上下文检索", "configuration_hint": "内置知识源, 可扩展向量库"},
+        {"id": "webhook", "name": "Webhook", "category": "collaboration", "status": "configured" if _collaboration_configured("webhook") else "not_configured", "capability": "Integrates internal organizational processes, tickets, and message buses", "configuration_hint": "OUTBOUND_WEBHOOK_URL"},
+        {"id": "llm", "name": "Pluggable Models", "category": "ai", "status": "configured" if configured("LLM_API_BASE", "LLM_GATEWAY_BASE", "MODEL_PROFILES_JSON") else "not_configured", "capability": "OAuth dynamic Tokens or API Keys; supports hot switching and shadow evaluation", "configuration_hint": "MODEL_PROFILES_JSON"},
+        {"id": "rag", "name": "Ops RAG", "category": "ai", "status": "connected", "capability": "Product knowledge, Runbooks, historical incidents, and model context retrieval", "configuration_hint": "Built-in knowledge sources with an extensible vector store"},
     ]
     coverage = [
-        {"capability": "Coordinator + Expert Agents", "status": "ready", "detail": "SRE Graph 按告警类型编排观测, 事件, 修复和复盘 Agent"},
-        {"capability": "Automated alert investigation and RCA", "status": "ready", "detail": "告警触发证据采集, 根因判断, 事件和复盘闭环"},
-        {"capability": "Metrics / Logs / Traces correlation", "status": "ready" if source_status["loki"] == "connected" and source_status["tempo"] == "connected" else "partial", "detail": "Prometheus 已内置; Loki 与 Tempo 按环境启用"},
-        {"capability": "Multi-Cluster Kubernetes", "status": "ready", "detail": "Rancher 全集群资源, 巡检, 指标, 拓扑和修复范围"},
-        {"capability": "Controlled Remote Execution", "status": "ready", "detail": "拒绝任意 Shell; 使用动作目录, dry-run, 风险门禁, 审批和恢复验证"},
-        {"capability": "Pluggable Models and Hot Routing", "status": "ready", "detail": "企业 OAuth 网关, OpenAI-compatible API Key, 影子评测"},
-        {"capability": "Ops Knowledge Base and code search", "status": "ready", "detail": "应用手册, Runbook 和故障知识统一 RAG"},
-        {"capability": "IM Collaboration Channels", "status": "configured" if any(item["category"] == "collaboration" and item["status"] == "configured" for item in items) else "optional", "detail": "Slack, Telegram, 飞书, 钉钉, 企业微信和 Webhook"},
-        {"capability": "Algorithmic Blast Radius and Change Gates", "status": "ready", "detail": "有向拓扑传播, Amp 放大系数, 错误预算安全包络"},
-        {"capability": "Quantified Model Ops Effectiveness", "status": "ready", "detail": "按模型记录诊断, 变更成功率, 恢复 Pod 和风险降低率"},
+        {"capability": "Coordinator + Expert Agents", "status": "ready", "detail": "SRE Graph orchestrates observation, incident, remediation, and retrospective Agents by Alert type"},
+        {"capability": "Automated alert investigation and RCA", "status": "ready", "detail": "Alert-triggered evidence collection, Root Cause judgment, and incident and retrospective closed loops"},
+        {"capability": "Metrics / Logs / Traces correlation", "status": "ready" if source_status["loki"] == "connected" and source_status["tempo"] == "connected" else "partial", "detail": "Prometheus is built in; Loki and Tempo are enabled per environment"},
+        {"capability": "Multi-Cluster Kubernetes", "status": "ready", "detail": "Rancher all-Cluster resources, Inspection, metrics, topology, and remediation scope"},
+        {"capability": "Controlled Remote Execution", "status": "ready", "detail": "Rejects arbitrary Shell; uses the Action catalog, dry-run, risk gates, approval, and Recovery Verification"},
+        {"capability": "Pluggable Models and Hot Routing", "status": "ready", "detail": "Enterprise OAuth gateway, OpenAI-compatible API Keys, and shadow evaluation"},
+        {"capability": "Ops Knowledge Base and code search", "status": "ready", "detail": "Unified RAG for application manuals, Runbooks, and fault knowledge"},
+        {"capability": "IM Collaboration Channels", "status": "configured" if any(item["category"] == "collaboration" and item["status"] == "configured" for item in items) else "optional", "detail": "Slack, Telegram, Feishu, DingTalk, WeCom, and Webhooks"},
+        {"capability": "Algorithmic Blast Radius and Change Gates", "status": "ready", "detail": "Directed topology propagation, Amp amplification factors, and the Error Budget safety envelope"},
+        {"capability": "Quantified Model Ops Effectiveness", "status": "ready", "detail": "Records diagnostics, change success rates, recovered Pods, and risk reduction rates per model"},
     ]
     return {"status": "ok", "items": items, "coverage": coverage}
 
@@ -20373,16 +20373,16 @@ def _fallback_diagnosis_response(req: ChatRequest) -> dict:
     target = f"{req.workload_type}/{req.deployment}" if req.deployment else "Workload Pending Binding"
     remediation_plan = {
         "id": f"degraded-evidence-{uuid.uuid4().hex[:8]}",
-        "title": "SRE 依赖异常: 先恢复证据链并重新诊断",
+        "title": "SRE dependency anomaly: recover the evidence chain and re-diagnose first",
         "namespace": req.namespace,
         "target": target,
-        "summary": "当前 SRE Adapter/Agent/LLM 调用失败, 尚无足够证据确定根因; 本计划仅取证, 不执行任何变更. ",
+        "summary": "The current SRE Adapter/Agent/LLM call failed and there is not enough evidence to determine the Root Cause; this plan only collects evidence and executes no changes. ",
         "steps": [
-            {"id": "current_logs", "title": "Read current logs", "description": "确认当前容器是否产生了可用日志, 并保留读取失败原因. ", "status": "pending"},
-            {"id": "previous_logs", "title": "Read previous logs", "description": "若容器发生重启, 读取上一次退出前日志; 没有日志时明确记录证据缺口. ", "status": "pending"},
-            {"id": "events", "title": "Read Pod Events", "description": "区分镜像, 调度, 挂载, 配置引用, 探针和节点侧失败. ", "status": "pending"},
-            {"id": "workload_spec", "title": "Read the actual Workload template", "description": "核对镜像, 探针, 资源, securityContext, 卷, ServiceAccount 和最近 generation. ", "status": "pending"},
-            {"id": "service_endpoints", "title": "Read Service and dependency evidence", "description": "核对 Service/Endpoint, 并在适用时检查 PVC/PV, 节点和外部依赖. ", "status": "pending"},
+            {"id": "current_logs", "title": "Read current logs", "description": "Confirm whether the current container produced usable logs and preserve the read failure reason. ", "status": "pending"},
+            {"id": "previous_logs", "title": "Read previous logs", "description": "If the container restarted, read the logs from before the previous exit; when there are no logs, explicitly record the evidence gap. ", "status": "pending"},
+            {"id": "events", "title": "Read Pod Events", "description": "Distinguish image, scheduling, mounting, configuration reference, probe, and Node-side failures. ", "status": "pending"},
+            {"id": "workload_spec", "title": "Read the actual Workload template", "description": "Verify the image, probes, resources, securityContext, volumes, ServiceAccount, and recent generation. ", "status": "pending"},
+            {"id": "service_endpoints", "title": "Read Service and dependency evidence", "description": "Verify Service/Endpoint, and where applicable check PVC/PV, Nodes, and external dependencies. ", "status": "pending"},
         ],
         "changes": [],
         "decision": "evidence_required",
@@ -20393,19 +20393,19 @@ def _fallback_diagnosis_response(req: ChatRequest) -> dict:
     return {
         "answer": (
             f"SRE 诊断依赖当前不可用, 系统没有获得足以判断 {target} 根因的实时证据, "
-            "因此不会给出猜测性修复或声称已经恢复. 已生成只读取证计划; 恢复 Adapter/Agent/LLM 连通性后, "
-            "请运行该计划并基于新日志, Events, Workload, 存储与依赖证据重新匹配运维 Skill. "
+            "Therefore no speculative remediation is given and recovery is not claimed. A read-only evidence collection plan has been generated; after Adapter/Agent/LLM connectivity is restored, "
+            "please run the plan and re-match Ops Skills based on new logs, Events, Workload, storage, and dependency evidence. "
         ),
         "raw": {
             "diagnosis": {
-                "root_cause": "诊断依赖不可用; 业务根因尚未确定",
-                "impact": "证据不足, 影响范围待实时对象状态确认",
+                "root_cause": "Diagnostic dependencies unavailable; business Root Cause not yet determined",
+                "impact": "Insufficient evidence; impact scope pending confirmation from live object state",
                 "confidence": 0,
                 "suggested_action": "investigate",
                 "immediate_actions": [
                     "Read current and previous container logs",
                     "Check Pod Events and the Workload template",
-                    "检查 Service/Endpoint, PVC/PV 与节点状态",
+                    "Check Service/Endpoint, PVC/PV, and Node status",
                 ],
                 "proposed_changes": [],
                 "need_human_approval": True,
@@ -20435,7 +20435,7 @@ def _fallback_diagnosis_response(req: ChatRequest) -> dict:
 
 
 async def _submit_release_job(release: dict, actor: str) -> dict:
-    """兼容旧调用点, 实际转换逻辑位于独立发布执行服务. """
+    """Compatible with legacy call sites; the actual conversion logic lives in the standalone release execution service. """
     return await submit_release_job(release, actor, _enqueue_ops_job)
 
 
@@ -20498,7 +20498,7 @@ def _bind_builtin_harness_services() -> None:
             child.setdefault("source", "harness-specialist-delegation")
             child.setdefault("steps", [{
                 "title": "Domain expert diagnosis",
-                "description": "收集本域证据并返回类型化方案, 不执行真实变更. ",
+                "description": "Collects evidence for its own domain and returns typed plans without executing real changes. ",
                 "status": "pending",
             }])
             result = await _execute_ops_plan_once(

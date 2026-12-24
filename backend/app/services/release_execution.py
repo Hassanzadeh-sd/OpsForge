@@ -123,7 +123,7 @@ async def submit_release_job(
 
     plan = {
         "id": f"release-{release.get('id')}",
-        "title": f"紧急修复 {release.get('service')}" if is_emergency else f"受控发布 {release.get('service')}",
+        "title": f"Emergency fix {release.get('service')}" if is_emergency else f"Controlled release {release.get('service')}",
         "service": release.get("service"),
         "change_class": "emergency_recovery" if is_emergency else "application_release",
         "cluster": cluster_id,
@@ -166,8 +166,8 @@ async def submit_release_job(
         "emergency_audit": release.get("emergency_audit") or {},
         "skill_execution_exempt": bool(progressive_release or progressive_command in {"promote", "abort"}),
         "skill_execution_exempt_reason": (
-            "应用发布由 SLO/错误预算/爆炸半径门禁和 Argo Rollouts AnalysisRun 约束, "
-            "不属于故障修复 Skill 路由. "
+            "Application releases are constrained by SLO/Error Budget/Blast Radius gates and Argo Rollouts AnalysisRun, "
+            "and do not belong to fault remediation Skill routing. "
             if progressive_release or progressive_command in {"promote", "abort"} else ""
         ),
         "progressive_delivery": {
@@ -178,9 +178,9 @@ async def submit_release_job(
         },
     }
     if progressive_command == "promote":
-        plan["title"] = f"批准全量晋级 {release.get('service')}"
+        plan["title"] = f"Approve full promotion {release.get('service')}"
         plan["summary"] = "Canary metrics have passed; after re-checking the error budget, the operator approves full promotion of the new version. "
     elif progressive_command == "abort":
-        plan["title"] = f"中止灰度发布 {release.get('service')}"
+        plan["title"] = f"Abort canary release {release.get('service')}"
         plan["summary"] = "Stop the new version from spreading further and restore the previous stable ReplicaSet. "
     return await enqueue_ops_job(plan, actor, autonomous=False, confirmed=True)
