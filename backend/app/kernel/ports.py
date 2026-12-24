@@ -1,4 +1,4 @@
-"""Versioned storage and coordination ports for the stable CISRE kernel.
+"""Versioned storage and coordination ports for the stable OpsForge kernel.
 
 The interfaces are deliberately provider-neutral. Local development adapters
 may use files and in-process locks; production adapters can use a transactional
@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any, AsyncIterator, Protocol, runtime_checkable
 
 
-KERNEL_CONTRACT_VERSION = "cisre.kernel.ports/v1"
+KERNEL_CONTRACT_VERSION = "opsforge.kernel.ports/v1"
 
 
 @dataclass(frozen=True, slots=True)

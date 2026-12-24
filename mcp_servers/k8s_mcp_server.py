@@ -28,7 +28,7 @@ _ACCESS_MODE = "unconfigured"
 
 def _write_temp_pem(content: str | bytes, suffix: str) -> str:
     data = content if isinstance(content, bytes) else content.encode()
-    handle = tempfile.NamedTemporaryFile(prefix="flawless-kube-", suffix=suffix, delete=False)
+    handle = tempfile.NamedTemporaryFile(prefix="opsforge-kube-", suffix=suffix, delete=False)
     handle.write(data)
     handle.close()
     _CLIENT_CERT_FILES.append(handle.name)
@@ -114,7 +114,7 @@ def kubernetes_access_status() -> dict:
 def _k8s_url(path: str) -> str:
     if not _HOST:
         raise RuntimeError(
-            "Kubernetes access is not configured; provide a kubeconfig or run CISRE inside a cluster"
+            "Kubernetes access is not configured; provide a kubeconfig or run OpsForge inside a cluster"
         )
     return f"{_HOST}{path}"
 

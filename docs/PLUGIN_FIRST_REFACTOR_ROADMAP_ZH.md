@@ -1,8 +1,8 @@
-# CISRE Plugin-first 重构路线
+# OpsForge Plugin-first 重构路线
 
 ## 结论
 
-CISRE 应重构为插件优先的 AI SRE 应用，但不应把所有代码都做成插件，也不应一次性推倒重写。
+OpsForge 应重构为插件优先的 AI SRE 应用，但不应把所有代码都做成插件，也不应一次性推倒重写。
 
 目标形态是“稳定内核 + 可替换插件 + 领域 Skill”：</n+
 - 内核只负责 Agent Loop、事件存储、能力依赖、任务状态、权限策略、人工审批、目标冻结、审计和恢复完成语义；
@@ -67,7 +67,7 @@ plugins/
 ### 阶段 0：冻结合同
 
 - 冻结 Resource、Evidence、Action、Verification 和 Session Event v1；
-- 冻结 `cisre.kernel.ports/v1`：Event Journal、Fenced Lease、Durable Queue、CAS Snapshot；
+- 冻结 `opsforge.kernel.ports/v1`：Event Journal、Fenced Lease、Durable Queue、CAS Snapshot；
 - 所有新增功能先定义合同，不向组合根添加产品分支；
 - 建立插件兼容矩阵和契约测试。
 
@@ -124,4 +124,4 @@ Transactional Event Store + Read Models
 
 ## 这是否算“彻底的 AI 应用”
 
-算，但 AI 不等于把业务逻辑全交给模型。CISRE 的 AI 部分负责多假设推理、动态 Skill 路由、计划和解释；Harness 负责长期任务和工具编排；插件把真实世界能力提供给 Agent；确定性门禁和 Verifier 约束副作用。这个组合比“LLM + 一堆工具调用”更适合生产 SRE。
+算，但 AI 不等于把业务逻辑全交给模型。OpsForge 的 AI 部分负责多假设推理、动态 Skill 路由、计划和解释；Harness 负责长期任务和工具编排；插件把真实世界能力提供给 Agent；确定性门禁和 Verifier 约束副作用。这个组合比“LLM + 一堆工具调用”更适合生产 SRE。

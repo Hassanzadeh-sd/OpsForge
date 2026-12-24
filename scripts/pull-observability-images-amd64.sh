@@ -30,7 +30,7 @@ for image in "${images[@]}"; do
   fi
 done
 
-archive="${OUTPUT_DIR}/flawless-observability-linux-amd64-2026-06-30.tar"
+archive="${OUTPUT_DIR}/opsforge-observability-linux-amd64-2026-06-30.tar"
 docker save -o "${archive}" "${saved[@]}"
 sha256sum "${archive}" > "${archive}.sha256"
 printf 'Created %s\n' "${archive}"

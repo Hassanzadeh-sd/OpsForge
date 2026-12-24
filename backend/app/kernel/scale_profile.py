@@ -1,4 +1,4 @@
-"""Machine-readable deployment-scale readiness for the CISRE kernel."""
+"""Machine-readable deployment-scale readiness for the OpsForge kernel."""
 from __future__ import annotations
 
 import os
@@ -14,7 +14,7 @@ _DISTRIBUTED_SNAPSHOT_BACKENDS = {"postgres", "cockroachdb"}
 
 
 def _replicas() -> int:
-    raw = os.getenv("CISRE_API_REPLICAS", "1").strip()
+    raw = os.getenv("OpsForge_API_REPLICAS", "1").strip()
     try:
         return max(1, int(raw))
     except ValueError:
@@ -23,10 +23,10 @@ def _replicas() -> int:
 
 def scalability_profile() -> dict[str, Any]:
     replicas = _replicas()
-    event_backend = os.getenv("CISRE_EVENT_BACKEND", "file").strip().lower() or "file"
-    lease_backend = os.getenv("CISRE_LEASE_BACKEND", "local").strip().lower() or "local"
-    queue_backend = os.getenv("CISRE_JOB_QUEUE_BACKEND", "inline").strip().lower() or "inline"
-    snapshot_backend = os.getenv("CISRE_SNAPSHOT_BACKEND", "file").strip().lower() or "file"
+    event_backend = os.getenv("OpsForge_EVENT_BACKEND", "file").strip().lower() or "file"
+    lease_backend = os.getenv("OpsForge_LEASE_BACKEND", "local").strip().lower() or "local"
+    queue_backend = os.getenv("OpsForge_JOB_QUEUE_BACKEND", "inline").strip().lower() or "inline"
+    snapshot_backend = os.getenv("OpsForge_SNAPSHOT_BACKEND", "file").strip().lower() or "file"
 
     checks = {
         "append_only_event_journal": event_backend in _DISTRIBUTED_EVENT_BACKENDS,
@@ -71,9 +71,9 @@ def scalability_profile() -> dict[str, Any]:
             "plugin and contract versions remain independent of backend choice",
         ],
         "recommended_production_profile": {
-            "CISRE_EVENT_BACKEND": ["postgres"],
-            "CISRE_LEASE_BACKEND": ["postgres", "redis"],
-            "CISRE_JOB_QUEUE_BACKEND": ["kafka", "redis", "rabbitmq", "nats-jetstream"],
-            "CISRE_SNAPSHOT_BACKEND": ["postgres", "cockroachdb"],
+            "OpsForge_EVENT_BACKEND": ["postgres"],
+            "OpsForge_LEASE_BACKEND": ["postgres", "redis"],
+            "OpsForge_JOB_QUEUE_BACKEND": ["kafka", "redis", "rabbitmq", "nats-jetstream"],
+            "OpsForge_SNAPSHOT_BACKEND": ["postgres", "cockroachdb"],
         },
     }

@@ -1,4 +1,4 @@
-apiVersion: cisre.io/v1alpha1
+apiVersion: opsforge.io/v1alpha1
 kind: HarnessProfile
 metadata:
   name: team-production

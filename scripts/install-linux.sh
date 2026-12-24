@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-RAW_INSTALLER="https://raw.githubusercontent.com/your-org/Flawless/main/scripts/install.sh"
+RAW_INSTALLER="https://raw.githubusercontent.com/Hassanzadeh-sd/OpsForge/main/scripts/install.sh"
 
 fail() {
-  printf '[flawless-linux] ERROR: %s\n' "$*" >&2
+  printf '[opsforge-linux] ERROR: %s\n' "$*" >&2
   exit 1
 }
 
@@ -27,8 +27,8 @@ if [ "$no_start" -eq 0 ]; then
     || fail "Docker Compose v2 is required; install or update the docker-compose-plugin package"
 fi
 
-export FLAWLESS_BRANCH=main
-unset FLAWLESS_REPOSITORY_URL
+export OPSFORGE_BRANCH=main
+unset OPSFORGE_REPOSITORY_URL
 if [ -n "${BASH_SOURCE[0]:-}" ] && [ -e "${BASH_SOURCE[0]}" ]; then
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   if [ -x "$script_dir/install.sh" ]; then
@@ -37,7 +37,7 @@ if [ -n "${BASH_SOURCE[0]:-}" ] && [ -e "${BASH_SOURCE[0]}" ]; then
 fi
 
 command -v curl >/dev/null 2>&1 || fail "curl is required to download the main-branch installer"
-installer="$(mktemp "${TMPDIR:-/tmp}/flawless-installer.XXXXXX")"
+installer="$(mktemp "${TMPDIR:-/tmp}/opsforge-installer.XXXXXX")"
 trap 'rm -f "$installer"' EXIT
 curl -fsSL --retry 3 "$RAW_INSTALLER" -o "$installer"
 bash "$installer" "$@" --mode docker

@@ -1,12 +1,12 @@
-# CISRE 技术架构与可扩展设计
+# OpsForge 技术架构与可扩展设计
 
-> CISRE（Cloud Infrastructure Site Reliability Engine）是一套面向 Kubernetes、云资源、数据库、虚拟机、中间件和存储的智能可靠性控制面。模型负责理解证据、提出假设与动态选择 Skill；确定性 Harness 负责状态、权限、审批、执行、回读和恢复判定。
+> OpsForge（Cloud Infrastructure Site Reliability Engine）是一套面向 Kubernetes、云资源、数据库、虚拟机、中间件和存储的智能可靠性控制面。模型负责理解证据、提出假设与动态选择 Skill；确定性 Harness 负责状态、权限、审批、执行、回读和恢复判定。
 
 ## 总体架构图
 
 ```mermaid
 flowchart TB
-  subgraph UX["体验层 · CISRE Console"]
+  subgraph UX["体验层 · OpsForge Console"]
     CHAT["SRE Run"]
     INSPECT["AI 巡检"]
     TOPO["3D 拓扑 / 爆炸半径"]
@@ -22,7 +22,7 @@ flowchart TB
     TOPOLOGY["CMDB + eBPF 拓扑算法"]
   end
 
-  subgraph HARNESS["CISREDurableHarness/v3 + CISREPluginHarness/v1"]
+  subgraph HARNESS["OpsForgeDurableHarness/v3 + OpsForgePluginHarness/v1"]
     E["1 新鲜证据合同"] --> H["2 多假设诊断"]
     H --> S["3 单 Skill 优先 / 必要时组合"]
     S --> G["4 风险与爆炸半径门禁"]
@@ -92,12 +92,12 @@ flowchart TB
 
 ## Harness 技术融合
 
-CISRE 没有把通用 Coding Agent 的 Shell 自治直接搬进生产集群，而是吸收其成熟运行时能力，并用 SRE 风险边界重写：
+OpsForge 没有把通用 Coding Agent 的 Shell 自治直接搬进生产集群，而是吸收其成熟运行时能力，并用 SRE 风险边界重写：
 
-| 前沿能力 | CISRE 落点 | SRE 限制 |
+| 前沿能力 | OpsForge 落点 | SRE 限制 |
 |---|---|---|
-| 持久任务 / Todo / mode | `CISREDurableHarness/v3` 的 phase contracts、typed events、todos、checkpoint、resume token | 只能按证据→根因→变更→验证推进 |
-| Everything is a Plugin | `CISREPluginHarness/v1` 的作用域服务、四类事件、可逆 Effect、外置 package 和依赖激活 | Planner、Skill、审批、执行、回读、验证都可独立替换且不绕过门禁 |
+| 持久任务 / Todo / mode | `OpsForgeDurableHarness/v3` 的 phase contracts、typed events、todos、checkpoint、resume token | 只能按证据→根因→变更→验证推进 |
+| Everything is a Plugin | `OpsForgePluginHarness/v1` 的作用域服务、四类事件、可逆 Effect、外置 package 和依赖激活 | Planner、Skill、审批、执行、回读、验证都可独立替换且不绕过门禁 |
 | Profile / Bundle / Patch | `HarnessPackageManager` 的有序组合、配置覆盖与 Provider 切换 | 生产在线切换默认关闭，开启后每次操作进入审计流 |
 | Service definitions | 插件显式声明 provides/requires、版本约束、scope 和权限 | 依赖或权限不满足时 fail closed，不带病激活 |
 | DeepSeek Harness 兼容 | 官方架构同构插件层；上游 Python SDK/JSON-RPC 仅预留为可选 Planner | 上游运行时不持有 Kubernetes 写权限，Developer Preview 不替换现有执行面 |
@@ -145,7 +145,7 @@ CISRE 没有把通用 Coding Agent 的 Shell 自治直接搬进生产集群，�
 ## 全栈资源扩展合同
 
 完整的代码目录、团队边界、风险域入口、Adapter 示例、API 请求响应和 AI/Vibe Coding 约束见
-[CISRE 代码架构、团队协作与扩展接入指南](TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md)。
+[OpsForge 代码架构、团队协作与扩展接入指南](TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md)。
 
 三组稳定接口将云厂商和产品细节隔离在 Adapter 之外：
 

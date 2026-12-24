@@ -27,7 +27,7 @@ without coupling Kubernetes execution to any one agent framework.
 
 DeepSeek's official documentation currently lists integrations with third-party
 agents such as OpenCode, but does not publish an official DeepSeek-owned harness
-contract. Flawless therefore keeps the harness provider-neutral and uses the
+contract. OpsForge therefore keeps the harness provider-neutral and uses the
 configured DeepSeek-compatible model only through the planner/router boundary.
 
 ## Concurrency model

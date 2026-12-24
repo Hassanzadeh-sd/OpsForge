@@ -2,10 +2,10 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "flawless.runtimeClaim" . }}
-  namespace: {{ include "flawless.namespace" . }}
+  name: {{ include "opsforge.runtimeClaim" . }}
+  namespace: {{ include "opsforge.namespace" . }}
   labels:
-    {{- include "flawless.labels" . | nindent 4 }}
+    {{- include "opsforge.labels" . | nindent 4 }}
 spec:
   storageClassName: {{ .Values.persistence.storageClass | quote }}
   accessModes:

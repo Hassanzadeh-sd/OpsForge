@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the complete Flawless local service group under one supervisor."""
+"""Run the complete OpsForge local service group under one supervisor."""
 
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def run(host: str, api_port: int) -> int:
                 str(service.port),
             ]
             print(
-                f"[flawless] starting {service.name:<13} {service.module} on {host}:{service.port}",
+                f"[opsforge] starting {service.name:<13} {service.module} on {host}:{service.port}",
                 flush=True,
             )
             processes[service.name] = subprocess.Popen(
@@ -107,7 +107,7 @@ def run(host: str, api_port: int) -> int:
             for name, process in processes.items():
                 return_code = process.poll()
                 if return_code is not None:
-                    print(f"[flawless] {name} exited unexpectedly with code {return_code}", file=sys.stderr, flush=True)
+                    print(f"[opsforge] {name} exited unexpectedly with code {return_code}", file=sys.stderr, flush=True)
                     return return_code or 1
             time.sleep(0.25)
         return 0

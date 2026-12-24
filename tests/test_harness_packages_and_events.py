@@ -31,14 +31,14 @@ class HarnessPackageManagerTests(unittest.TestCase):
         self.assertEqual(shared["category"], "shared")
         self.assertEqual(shared["domains"], ["common"])
         self.assertEqual(domain["agents"], ["database"])
-        self.assertEqual(builtins["cisre.agent.kubernetes"]["category"], "domain-agent")
-        self.assertEqual(builtins["cisre.kubernetes-executor"]["domains"], ["kubernetes"])
-        self.assertIn("cisre.agent.database", builtins)
-        self.assertIn("cisre.agent.network", builtins)
+        self.assertEqual(builtins["opsforge.agent.kubernetes"]["category"], "domain-agent")
+        self.assertEqual(builtins["opsforge.kubernetes-executor"]["domains"], ["kubernetes"])
+        self.assertIn("opsforge.agent.database", builtins)
+        self.assertIn("opsforge.agent.network", builtins)
 
     def test_ui_install_validates_persists_and_mounts_without_core_change(self):
         source = """
-            apiVersion: cisre.io/v1alpha1
+            apiVersion: opsforge.io/v1alpha1
             kind: HarnessPlugin
             metadata: {name: team.database-provider, version: 1.0.0}
             spec:
@@ -65,7 +65,7 @@ class HarnessPackageManagerTests(unittest.TestCase):
 
     def test_ui_install_rejects_plaintext_credentials(self):
         source = """
-            apiVersion: cisre.io/v1alpha1
+            apiVersion: opsforge.io/v1alpha1
             kind: HarnessPlugin
             metadata: {name: team.unsafe-secret, version: 1.0.0}
             spec:
@@ -83,7 +83,7 @@ class HarnessPackageManagerTests(unittest.TestCase):
 
     def test_ui_install_accepts_kubernetes_secret_reference(self):
         source = """
-            apiVersion: cisre.io/v1alpha1
+            apiVersion: opsforge.io/v1alpha1
             kind: HarnessPlugin
             metadata: {name: team.safe-secret-ref, version: 1.0.0}
             spec:
@@ -103,7 +103,7 @@ class HarnessPackageManagerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             write_yaml(root / "packages" / "inventory.yaml", """
-                apiVersion: cisre.io/v1alpha1
+                apiVersion: opsforge.io/v1alpha1
                 kind: HarnessPlugin
                 metadata:
                   name: team.inventory-provider
@@ -115,7 +115,7 @@ class HarnessPackageManagerTests(unittest.TestCase):
                   permissions: [service:provide, inventory:read]
             """)
             write_yaml(root / "packages" / "planner.yaml", """
-                apiVersion: cisre.io/v1alpha1
+                apiVersion: opsforge.io/v1alpha1
                 kind: HarnessPlugin
                 metadata:
                   name: team.risk-planner
@@ -128,7 +128,7 @@ class HarnessPackageManagerTests(unittest.TestCase):
                   permissions: [service:provide, ops:propose]
             """)
             write_yaml(root / "profiles" / "team.yaml", """
-                apiVersion: cisre.io/v1alpha1
+                apiVersion: opsforge.io/v1alpha1
                 kind: HarnessProfile
                 metadata: {name: team}
                 spec:
@@ -148,7 +148,7 @@ class HarnessPackageManagerTests(unittest.TestCase):
             root = Path(directory)
             for name in ("alpha", "beta"):
                 write_yaml(root / "packages" / f"{name}.yaml", f"""
-                    apiVersion: cisre.io/v1alpha1
+                    apiVersion: opsforge.io/v1alpha1
                     kind: HarnessPlugin
                     metadata:
                       name: team.{name}
@@ -158,7 +158,7 @@ class HarnessPackageManagerTests(unittest.TestCase):
                       permissions: [service:provide, model:invoke]
                 """)
             write_yaml(root / "profiles" / "team.yaml", """
-                apiVersion: cisre.io/v1alpha1
+                apiVersion: opsforge.io/v1alpha1
                 kind: HarnessProfile
                 metadata: {name: team}
                 spec:
@@ -176,7 +176,7 @@ class HarnessPackageManagerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             write_yaml(root / "packages" / "unsafe.yaml", """
-                apiVersion: cisre.io/v1alpha1
+                apiVersion: opsforge.io/v1alpha1
                 kind: HarnessPlugin
                 metadata:
                   name: team.unsafe
@@ -186,7 +186,7 @@ class HarnessPackageManagerTests(unittest.TestCase):
                   permissions: [service:provide, subprocess:execute, kubernetes:mutate]
             """)
             write_yaml(root / "profiles" / "team.yaml", """
-                apiVersion: cisre.io/v1alpha1
+                apiVersion: opsforge.io/v1alpha1
                 kind: HarnessProfile
                 metadata: {name: team}
                 spec: {plugins: [team.unsafe]}
@@ -203,7 +203,7 @@ class HarnessPackageManagerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             write_yaml(root / "packages" / "provider.yaml", """
-                apiVersion: cisre.io/v1alpha1
+                apiVersion: opsforge.io/v1alpha1
                 kind: HarnessPlugin
                 metadata: {name: team.provider, version: 1.4.0}
                 spec:
@@ -211,7 +211,7 @@ class HarnessPackageManagerTests(unittest.TestCase):
                   permissions: [service:provide]
             """)
             write_yaml(root / "packages" / "consumer.yaml", """
-                apiVersion: cisre.io/v1alpha1
+                apiVersion: opsforge.io/v1alpha1
                 kind: HarnessPlugin
                 metadata: {name: team.consumer, version: 1.0.0}
                 spec:
@@ -220,7 +220,7 @@ class HarnessPackageManagerTests(unittest.TestCase):
                   permissions: [service:provide]
             """)
             write_yaml(root / "profiles" / "team.yaml", """
-                apiVersion: cisre.io/v1alpha1
+                apiVersion: opsforge.io/v1alpha1
                 kind: HarnessProfile
                 metadata: {name: team}
                 spec: {plugins: [team.provider, team.consumer]}
@@ -236,7 +236,7 @@ class HarnessPackageManagerTests(unittest.TestCase):
             root = Path(directory)
             package_path = root / "packages" / "remote.yaml"
             write_yaml(package_path, """
-                apiVersion: cisre.io/v1alpha1
+                apiVersion: opsforge.io/v1alpha1
                 kind: HarnessPlugin
                 metadata: {name: team.remote-inventory, version: 1.0.0}
                 spec:
@@ -250,7 +250,7 @@ class HarnessPackageManagerTests(unittest.TestCase):
                       - {id: mutate, read_only: false}
             """)
             write_yaml(root / "profiles" / "team.yaml", """
-                apiVersion: cisre.io/v1alpha1
+                apiVersion: opsforge.io/v1alpha1
                 kind: HarnessProfile
                 metadata: {name: team}
                 spec: {plugins: [team.remote-inventory]}
@@ -377,7 +377,7 @@ class HarnessEventStoreTests(unittest.TestCase):
 
             trace = store.trace("job")
 
-            self.assertEqual(trace["trace_schema"], "cisre.agent-trace/v1")
+            self.assertEqual(trace["trace_schema"], "opsforge.agent-trace/v1")
             self.assertEqual([span["kind"] for span in trace["spans"]], ["context", "think", "skill", "tool", "verify"])
             self.assertEqual(trace["summary"]["model_calls"], 1)
             self.assertEqual(trace["summary"]["tools"]["patch_workload"], 1)

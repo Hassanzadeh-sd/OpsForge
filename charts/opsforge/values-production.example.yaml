@@ -10,7 +10,7 @@ fullnameOverride: k8s-agent
 namespaceOverride: k8s-agent
 
 image:
-  repository: ghcr.dockerproxy.net/your-org/cisre
+  repository: ghcr.dockerproxy.net/your-org/opsforge
   tag: 5.6.0
   pullPolicy: IfNotPresent
 
@@ -51,9 +51,9 @@ rbac:
 secrets:
   oauth: k8s-agent-oauth
   langfuse: k8s-agent-langfuse
-  consoleAuth: flawless-console-auth
-  privateAlgorithms: flawless-custom-algorithms
-  clusterCredentials: flawless-cluster-credentials
+  consoleAuth: opsforge-console-auth
+  privateAlgorithms: opsforge-custom-algorithms
+  clusterCredentials: opsforge-cluster-credentials
 
 config:
   AI_INSPECTION_INTERVAL_MINUTES: "30"
@@ -92,8 +92,8 @@ config:
   BEYLA_FLOW_QUERY_WINDOW: 5m
   BEYLA_LOKI_FLOW_ENABLED: "true"
   BEYLA_LOKI_FLOW_LIMIT: "500"
-  BEYLA_LOKI_NAMESPACE: flawless-ebpf
-  BEYLA_LOKI_POD_SELECTOR: flawless-beyla.*
+  BEYLA_LOKI_NAMESPACE: opsforge-ebpf
+  BEYLA_LOKI_POD_SELECTOR: opsforge-beyla.*
 
   CACHE_MAX_ITEMS: "256"
   CACHE_TTL_RANCHER_CLUSTERS: "45"
@@ -207,7 +207,7 @@ config:
   RANCHER_URL: https://rancher.example.com
   RANCHER_VERIFY_SSL: "true"
 
-  RELIABILITY_STORE_EMERGENCY_PATH: /dev/shm/flawless/reliability-state.json
+  RELIABILITY_STORE_EMERGENCY_PATH: /dev/shm/opsforge/reliability-state.json
   REQUEST_BULKHEAD_TIMEOUT_SECONDS: "1.5"
   SECURITY_HEADERS_ENABLED: "true"
   SLO_DEFAULT_TARGET_PERCENT: "99.9"
@@ -215,5 +215,5 @@ config:
   TEMPO_URL: http://k8s-agent-tempo.k8s-agent.svc.cluster.local:3200
   WRITE_RATE_LIMIT_PER_MINUTE: "120"
 
-  NODE_EXEC_NAMESPACE: flawless-node-exec
-  NODE_EXEC_IMAGE: ghcr.dockerproxy.net/your-org/cisre-node-exec:1.36
+  NODE_EXEC_NAMESPACE: opsforge-node-exec
+  NODE_EXEC_IMAGE: ghcr.dockerproxy.net/your-org/opsforge-node-exec:1.36

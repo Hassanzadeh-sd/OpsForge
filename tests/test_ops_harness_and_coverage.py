@@ -172,7 +172,7 @@ class OpsHarnessAndCoverageTests(unittest.TestCase):
             "verification": {"recovered": False, "unresolved": [{"pod": "api-new"}]},
         }
         state = record_attempt(state, plan, result)
-        self.assertEqual(state["version"], "CISREDurableHarness/v3")
+        self.assertEqual(state["version"], "OpsForgeDurableHarness/v3")
         self.assertEqual(state["budgets"]["mutations_used"], 1)
         self.assertEqual(state["tool_receipts"][-1]["status"], "verified")
         self.assertTrue(state["idempotency_ledger"])
@@ -208,10 +208,10 @@ class OpsHarnessAndCoverageTests(unittest.TestCase):
                     {"name": "node-win", "os": "windows"},
                 ],
                 "pods": [{
-                    "namespace": "flawless-ebpf",
-                    "name": "flawless-beyla-a",
-                    "workload_name": "flawless-beyla",
-                    "labels": {"app": "flawless-beyla"},
+                    "namespace": "opsforge-ebpf",
+                    "name": "opsforge-beyla-a",
+                    "workload_name": "opsforge-beyla",
+                    "labels": {"app": "opsforge-beyla"},
                     "phase": "Running",
                     "ready": True,
                     "node": "node-a",
@@ -243,10 +243,10 @@ class OpsHarnessAndCoverageTests(unittest.TestCase):
                 "cluster": {"id": "c-1", "name": "prod", "source": "rancher"},
                 "nodes": [{"name": "node-a", "os": "linux"}],
                 "pods": [{
-                    "namespace": "flawless-ebpf",
-                    "name": "flawless-beyla-a",
-                    "workload_name": "flawless-beyla",
-                    "labels": {"app": "flawless-beyla"},
+                    "namespace": "opsforge-ebpf",
+                    "name": "opsforge-beyla-a",
+                    "workload_name": "opsforge-beyla",
+                    "labels": {"app": "opsforge-beyla"},
                     "phase": "Running",
                     "ready": True,
                     "node": "node-a",

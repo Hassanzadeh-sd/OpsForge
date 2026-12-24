@@ -1,4 +1,4 @@
-# Flawless local observability plane.
+# OpsForge local observability plane.
 # LogQL is provided by Loki; Tempo stores OTLP traces; Alloy collects pod logs
 # and accepts OTLP; Grafana is pre-provisioned with all three data sources.
 # Before applying this file, provision Secret `k8s-agent-grafana-admin` from
@@ -32,7 +32,7 @@ data:
           object_store: filesystem
           schema: v13
           index:
-            prefix: flawless_index_
+            prefix: opsforge_index_
             period: 24h
     compactor:
       working_directory: /var/loki/compactor
@@ -385,14 +385,14 @@ data:
   datasources.yaml: |
     apiVersion: 1
     datasources:
-      - name: Flawless Prometheus
-        uid: flawless-prometheus
+      - name: OpsForge Prometheus
+        uid: opsforge-prometheus
         type: prometheus
         access: proxy
         url: http://k8s-agent-prometheus.k8s-agent.svc.cluster.local:9090
         isDefault: true
-      - name: Flawless Loki
-        uid: flawless-loki
+      - name: OpsForge Loki
+        uid: opsforge-loki
         type: loki
         access: proxy
         url: http://k8s-agent-loki.k8s-agent.svc.cluster.local:3100
@@ -400,16 +400,16 @@ data:
           derivedFields:
             - name: TraceID
               matcherRegex: '(?:trace_id|traceID)[=:]([a-fA-F0-9]{16,32})'
-              datasourceUid: flawless-tempo
+              datasourceUid: opsforge-tempo
               url: '${__value.raw}'
-      - name: Flawless Tempo
-        uid: flawless-tempo
+      - name: OpsForge Tempo
+        uid: opsforge-tempo
         type: tempo
         access: proxy
         url: http://k8s-agent-tempo.k8s-agent.svc.cluster.local:3200
         jsonData:
           tracesToLogsV2:
-            datasourceUid: flawless-loki
+            datasourceUid: opsforge-loki
             spanStartTimeShift: -5m
             spanEndTimeShift: 5m
             filterByTraceID: true

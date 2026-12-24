@@ -23,7 +23,7 @@ def main() -> None:
     tokens = [line.strip() for line in sys.stdin if line.strip()]
     if len(tokens) != 2:
         raise AssertionError("expected two short-lived bearer tokens on stdin")
-    state_dir = Path(tempfile.mkdtemp(prefix="flawless-token-e2e-"))
+    state_dir = Path(tempfile.mkdtemp(prefix="opsforge-token-e2e-"))
     try:
         payload = yaml.safe_load(kubeconfig_path.read_text(encoding="utf-8"))
         payload["users"][0]["user"] = {

@@ -1,32 +1,32 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-DEFAULT_REPOSITORY_URL="https://github.com/your-org/Flawless.git"
-REPOSITORY_URL="${FLAWLESS_REPOSITORY_URL:-$DEFAULT_REPOSITORY_URL}"
-RELEASE_BRANCH="${FLAWLESS_BRANCH:-main}"
-DEFAULT_INSTALL_DIR="$HOME/Flawless"
+DEFAULT_REPOSITORY_URL="https://github.com/Hassanzadeh-sd/OpsForge.git"
+REPOSITORY_URL="${OPSFORGE_REPOSITORY_URL:-$DEFAULT_REPOSITORY_URL}"
+RELEASE_BRANCH="${OPSFORGE_BRANCH:-main}"
+DEFAULT_INSTALL_DIR="$HOME/OpsForge"
 if [ -n "${BASH_SOURCE[0]:-}" ] && [ -e "${BASH_SOURCE[0]}" ]; then
   script_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd || true)"
   if [ -n "$script_root" ] && [ -d "$script_root/.git" ]; then
     DEFAULT_INSTALL_DIR="$script_root"
   fi
 fi
-INSTALL_DIR="${FLAWLESS_INSTALL_DIR:-$DEFAULT_INSTALL_DIR}"
+INSTALL_DIR="${OPSFORGE_INSTALL_DIR:-$DEFAULT_INSTALL_DIR}"
 NO_START=0
 QUICKSTART_ARGS=()
 
 log() {
-  printf '[flawless-installer] %s\n' "$*"
+  printf '[opsforge-installer] %s\n' "$*"
 }
 
 fail() {
-  printf '[flawless-installer] ERROR: %s\n' "$*" >&2
+  printf '[opsforge-installer] ERROR: %s\n' "$*" >&2
   exit 1
 }
 
 usage() {
   cat <<'EOF'
-Install or update Flawless from the canonical main branch, then start it.
+Install or update OpsForge from the canonical main branch, then start it.
 
 Usage:
   ./scripts/install.sh [--dir PATH] [--no-start] [quickstart options]
@@ -34,7 +34,7 @@ Usage:
 Examples:
   ./scripts/install.sh
   ./scripts/install.sh --china
-  ./scripts/install.sh --dir "$HOME/Flawless" --mode native
+  ./scripts/install.sh --dir "$HOME/OpsForge" --mode native
   ./scripts/install.sh --no-start
 EOF
 }
@@ -53,7 +53,7 @@ validate_existing_remote() {
   actual="$(git -C "$INSTALL_DIR" remote get-url origin 2>/dev/null || true)"
   [ -n "$actual" ] || fail "$INSTALL_DIR has no origin remote"
   if [ "$REPOSITORY_URL" = "$DEFAULT_REPOSITORY_URL" ]; then
-    [ "$(canonical_remote "$actual")" = "your-org/Flawless" ] \
+    [ "$(canonical_remote "$actual")" = "Hassanzadeh-sd/OpsForge" ] \
       || fail "$INSTALL_DIR points to an unexpected origin: $actual"
   else
     expected="${REPOSITORY_URL%/}"

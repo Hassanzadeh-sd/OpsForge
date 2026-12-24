@@ -64,7 +64,7 @@ foreach ($command in @("kubectl", "helm")) {
 }
 
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$chartPath = Join-Path $repositoryRoot "charts\flawless"
+$chartPath = Join-Path $repositoryRoot "charts\opsforge"
 $nodeExecutorPath = Join-Path $repositoryRoot "manifests\node-executor.yaml"
 if (-not (Test-Path -LiteralPath $chartPath)) {
     Fail "Helm chart not found at $chartPath"
@@ -94,9 +94,9 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 if ($ImageMode -eq "public-cn") {
-    $appRepository = "ghcr.dockerproxy.net/your-org/flawless"
+    $appRepository = "ghcr.dockerproxy.net/your-org/opsforge"
     $appTag = "5.6.0"
-    $nodeExecutorImage = "ghcr.dockerproxy.net/your-org/cisre-node-exec:1.36"
+    $nodeExecutorImage = "ghcr.dockerproxy.net/your-org/opsforge-node-exec:1.36"
 } else {
     $registry = $PrivateRegistry.Trim().TrimEnd('/')
     if (-not $registry -or $registry -match '://') {
@@ -142,7 +142,7 @@ if (-not $SkipSecrets) {
         $apiKey = $null
     }
 
-    & kubectl -n $Namespace get secret flawless-cluster-credentials *> $null
+    & kubectl -n $Namespace get secret opsforge-cluster-credentials *> $null
     if ($LASTEXITCODE -ne 0) {
         $keyBytes = New-Object byte[] 32
         $generator = [Security.Cryptography.RandomNumberGenerator]::Create()
@@ -153,7 +153,7 @@ if (-not $SkipSecrets) {
         }
         $fernetKey = [Convert]::ToBase64String($keyBytes).Replace('+', '-').Replace('/', '_')
         Apply-GeneratedSecret -CreateArguments @(
-            "-n", $Namespace, "create", "secret", "generic", "flawless-cluster-credentials",
+            "-n", $Namespace, "create", "secret", "generic", "opsforge-cluster-credentials",
             "--from-literal=fernet-key=$fernetKey", "--dry-run=client", "-o", "yaml"
         )
         $fernetKey = $null
@@ -194,10 +194,10 @@ if (-not $SkipNodeExecutor) {
 }
 
 Invoke-Checked -FilePath "kubectl" -Arguments @(
-    "-n", $Namespace, "rollout", "status", "deployment/$ReleaseName-flawless-api", "--timeout=5m"
+    "-n", $Namespace, "rollout", "status", "deployment/$ReleaseName-opsforge-api", "--timeout=5m"
 )
 Invoke-Checked -FilePath "kubectl" -Arguments @(
-    "-n", $Namespace, "rollout", "status", "deployment/$ReleaseName-flawless-agents", "--timeout=10m"
+    "-n", $Namespace, "rollout", "status", "deployment/$ReleaseName-opsforge-agents", "--timeout=10m"
 )
 Invoke-Checked -FilePath "kubectl" -Arguments @("-n", $Namespace, "get", "pods", "-o", "wide")
 

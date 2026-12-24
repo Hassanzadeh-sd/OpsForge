@@ -1,24 +1,24 @@
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: flawless-pdb
+  name: opsforge-pdb
   namespace: k8s-agent
 spec:
   minAvailable: 1
   selector:
     matchLabels:
-      app: flawless
+      app: opsforge
 ---
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: flawless-hpa
+  name: opsforge-hpa
   namespace: k8s-agent
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: flawless
+    name: opsforge
   minReplicas: 2
   maxReplicas: 6
   metrics:

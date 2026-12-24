@@ -1,4 +1,4 @@
-# CISRE 基础设施 Adapter SDK
+# OpsForge 基础设施 Adapter SDK
 
 这里是 Kubernetes 之外的数据库、虚拟机、存储、中间件、云资源和网络接入边界。各领域团队只在自己的目录中实现厂商差异，不把厂商 SDK、字段判断或凭据处理写进 `backend/app/application.py`。
 
@@ -65,7 +65,7 @@ class ExampleDatabaseAdapter:
             domain="database",
             name="db-prod-01",
             provider="example",
-            endpoint_ref="secret://cisre-adapters/example-db",
+            endpoint_ref="secret://opsforge-adapters/example-db",
             facts={"engine": "exampledb", "role": "primary"},
         )]
 
@@ -110,7 +110,7 @@ ADAPTER_REGISTRY.register(ExampleDatabaseAdapter())
 
 ## 版本与兼容
 
-- 当前协议：`cisre.infrastructure.adapter/v1`。
+- 当前协议：`opsforge.infrastructure.adapter/v1`。
 - v1 只能新增可选字段；已有字段含义、枚举值和审批语义不可修改。
 - 破坏性变化必须并行发布 v2，并至少保留一个完整发布线的 v1。
 - API 可实时查看合同：`GET /api/infrastructure/contracts`。

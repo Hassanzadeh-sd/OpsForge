@@ -1,4 +1,4 @@
-"""Exercise a real securityContext permission incident through public Flawless APIs.
+"""Exercise a real securityContext permission incident through public OpsForge APIs.
 
 The test harness uses kubectl only to inject the broken Deployment and to make
 the final independent assertion. Diagnosis, Skill routing, approvals, patches,
@@ -22,9 +22,9 @@ KUBECONFIG = Path(os.environ["E2E_KUBECONFIG"]).resolve()
 KUBECTL = os.getenv("E2E_KUBECTL", "kubectl")
 CLUSTER_ID = os.getenv("E2E_CLUSTER_ID", "kube-full-aiops")
 CLUSTER_NAME = os.getenv("E2E_CLUSTER_NAME", "isolated-full-aiops")
-NAMESPACE = os.getenv("E2E_NAMESPACE", f"flawless-full-{uuid.uuid4().hex[:8]}")
+NAMESPACE = os.getenv("E2E_NAMESPACE", f"opsforge-full-{uuid.uuid4().hex[:8]}")
 WORKLOAD = "security-context-file-writer"
-IMAGE = os.getenv("E2E_WORKLOAD_IMAGE", "flawless-local:latest")
+IMAGE = os.getenv("E2E_WORKLOAD_IMAGE", "opsforge-local:latest")
 TIMEOUT_SECONDS = int(os.getenv("E2E_TIMEOUT_SECONDS", "300"))
 HTTP_TIMEOUT_SECONDS = float(os.getenv("E2E_HTTP_TIMEOUT_SECONDS", "130"))
 REQUIRE_LLM = os.getenv("E2E_REQUIRE_LLM", "false").lower() in {"1", "true", "yes", "on"}
@@ -54,17 +54,17 @@ def broken_deployment() -> dict:
 import sqlite3
 import time
 
-path = "/root/flawless-e2e-probe.txt"
+path = "/root/opsforge-e2e-probe.txt"
 try:
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("ready")
 except Exception as exc:
     print(f"ERROR cannot create {path}: {type(exc).__name__}: {exc}", flush=True)
     try:
-        sqlite3.connect("/root/flawless-e2e-runtime.db")
+        sqlite3.connect("/root/opsforge-e2e-runtime.db")
     except Exception as database_exc:
         print(
-            f"ERROR unable to open database file /root/flawless-e2e-runtime.db: "
+            f"ERROR unable to open database file /root/opsforge-e2e-runtime.db: "
             f"{type(database_exc).__name__}: {database_exc}",
             flush=True,
         )
@@ -142,7 +142,7 @@ def wait_for_fault() -> tuple[str, str]:
                 check=False,
             )
             last_logs = f"{logs.stdout}\n{logs.stderr}"
-            if "cannot create /root/flawless-e2e-probe.txt" in last_logs and "PermissionError" in last_logs:
+            if "cannot create /root/opsforge-e2e-probe.txt" in last_logs and "PermissionError" in last_logs:
                 return pod_name, last_logs
         time.sleep(1)
     raise AssertionError(f"real file-creation permission failure was not observed: {last_logs}")

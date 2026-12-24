@@ -130,7 +130,7 @@ def build_resource_catalog(
     by_source = Counter(item["source"] for item in resources)
     return {
         "status": "ok",
-        "contract": "flawless.resource.v1",
+        "contract": "opsforge.resource.v1",
         "items": page,
         "pagination": {
             "limit": bounded_limit,

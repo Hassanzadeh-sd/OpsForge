@@ -1,4 +1,4 @@
-"""Run the complete permission recovery loop with Flawless inside Kubernetes.
+"""Run the complete permission recovery loop with OpsForge inside Kubernetes.
 
 Unlike the kubeconfig-driven E2E, this scenario forces every read and mutation
 through the in-cluster MCP server and its real ServiceAccount. It first proves
@@ -21,7 +21,7 @@ import httpx
 
 KUBECONFIG = os.environ["E2E_KUBECONFIG"]
 KUBECTL = os.getenv("E2E_KUBECTL", "kubectl")
-PLATFORM_IMAGE = os.getenv("E2E_PLATFORM_IMAGE", "flawless-local:latest")
+PLATFORM_IMAGE = os.getenv("E2E_PLATFORM_IMAGE", "opsforge-local:latest")
 WORKLOAD_IMAGE = os.getenv("E2E_WORKLOAD_IMAGE", PLATFORM_IMAGE)
 LLM_API_BASE = os.environ["E2E_LLM_API_BASE"]
 LLM_API_KEY = os.environ.get("E2E_LLM_API_KEY", "")
@@ -30,7 +30,7 @@ BASE_URL = os.getenv("E2E_BASE_URL", "http://127.0.0.1:18081").rstrip("/")
 PLATFORM_NAMESPACE = "k8s-agent"
 TARGET_NAMESPACE = os.getenv(
     "E2E_TARGET_NAMESPACE",
-    f"flawless-rbac-{uuid.uuid4().hex[:8]}",
+    f"opsforge-rbac-{uuid.uuid4().hex[:8]}",
 )
 WORKLOAD = "security-context-file-writer"
 TIMEOUT_SECONDS = int(os.getenv("E2E_TIMEOUT_SECONDS", "360"))
@@ -74,16 +74,16 @@ def platform_config(allowed_namespaces: str) -> dict:
         "data": {
             "APP_BUILD_VERSION": "incluster-e2e",
             "ADAPTER_URL": (
-                "http://flawless.k8s-agent.svc.cluster.local:8200"
+                "http://opsforge.k8s-agent.svc.cluster.local:8200"
             ),
             "MCP_SERVER_URL": (
-                "http://flawless.k8s-agent.svc.cluster.local:8105/mcp"
+                "http://opsforge.k8s-agent.svc.cluster.local:8105/mcp"
             ),
             "OBSERVABILITY_URL": (
-                "http://flawless.k8s-agent.svc.cluster.local:8100"
+                "http://opsforge.k8s-agent.svc.cluster.local:8100"
             ),
             "OBSERVABILITY_AGENT_URL": (
-                "http://flawless.k8s-agent.svc.cluster.local:8100"
+                "http://opsforge.k8s-agent.svc.cluster.local:8100"
             ),
             "LLM_API_BASE": LLM_API_BASE,
             "LLM_MODEL": LLM_MODEL,
@@ -110,17 +110,17 @@ def platform_config(allowed_namespaces: str) -> dict:
             "OPS_CONTINUATION_INTERVAL_SECONDS": "10",
             "AUTO_OPS_MAX_ATTEMPTS": "4",
             "NODE_EXEC_IMAGE": "",
-            "CLUSTER_REGISTRY_PATH": "/var/lib/flawless/clusters.db",
-            "OPS_JOB_STORE_PATH": "/var/lib/flawless/ops-jobs.json",
-            "OPS_SKILL_ROOT": "/var/lib/flawless/ops-skills",
-            "RELIABILITY_STORE_PATH": "/var/lib/flawless/reliability.json",
-            "KNOWLEDGE_STORE_PATH": "/var/lib/flawless/knowledge.json",
-            "MODEL_PROFILES_STORE": "/var/lib/flawless/models.json",
+            "CLUSTER_REGISTRY_PATH": "/var/lib/opsforge/clusters.db",
+            "OPS_JOB_STORE_PATH": "/var/lib/opsforge/ops-jobs.json",
+            "OPS_SKILL_ROOT": "/var/lib/opsforge/ops-skills",
+            "RELIABILITY_STORE_PATH": "/var/lib/opsforge/reliability.json",
+            "KNOWLEDGE_STORE_PATH": "/var/lib/opsforge/knowledge.json",
+            "MODEL_PROFILES_STORE": "/var/lib/opsforge/models.json",
             "CONSOLE_AUTH_REQUIRED": "false",
             "DISABLE_OPENAPI_DOCS": "true",
             "LOCAL_CLUSTER_NAME": "local-cluster",
             "PLATFORM_NAMESPACE": PLATFORM_NAMESPACE,
-            "PLATFORM_WORKLOAD_NAME": "flawless",
+            "PLATFORM_WORKLOAD_NAME": "opsforge",
         },
     }
 
@@ -129,7 +129,7 @@ def reader_role() -> dict:
     return {
         "apiVersion": "rbac.authorization.k8s.io/v1",
         "kind": "ClusterRole",
-        "metadata": base_metadata("flawless-e2e-reader"),
+        "metadata": base_metadata("opsforge-e2e-reader"),
         "rules": [
             {
                 "apiGroups": [""],
@@ -165,7 +165,7 @@ def remediator_role() -> dict:
     return {
         "apiVersion": "rbac.authorization.k8s.io/v1",
         "kind": "ClusterRole",
-        "metadata": base_metadata("flawless-e2e-remediator"),
+        "metadata": base_metadata("opsforge-e2e-remediator"),
         "rules": [
             {
                 "apiGroups": ["apps"],
@@ -214,7 +214,7 @@ def container(name: str, module: str, port: int) -> dict:
         ],
         "ports": [{"name": name[:15], "containerPort": port}],
         "volumeMounts": [
-            {"name": "runtime", "mountPath": "/var/lib/flawless"},
+            {"name": "runtime", "mountPath": "/var/lib/opsforge"},
             {"name": "tmp", "mountPath": "/tmp"},
         ],
     }
@@ -254,12 +254,12 @@ def platform_deployment() -> dict:
     return {
         "apiVersion": "apps/v1",
         "kind": "Deployment",
-        "metadata": base_metadata("flawless", PLATFORM_NAMESPACE),
+        "metadata": base_metadata("opsforge", PLATFORM_NAMESPACE),
         "spec": {
             "replicas": 1,
-            "selector": {"matchLabels": {"app": "flawless"}},
+            "selector": {"matchLabels": {"app": "opsforge"}},
             "template": {
-                "metadata": {"labels": {"app": "flawless"}},
+                "metadata": {"labels": {"app": "opsforge"}},
                 "spec": {
                     "serviceAccountName": "k8s-agent-sa",
                     "securityContext": {
@@ -343,18 +343,18 @@ def broken_deployment() -> dict:
 import sqlite3
 import time
 
-path = "/root/flawless-incluster-probe.txt"
+path = "/root/opsforge-incluster-probe.txt"
 try:
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("ready")
 except Exception as exc:
     print(f"ERROR cannot create {path}: {type(exc).__name__}: {exc}", flush=True)
     try:
-        sqlite3.connect("/root/flawless-incluster-runtime.db")
+        sqlite3.connect("/root/opsforge-incluster-runtime.db")
     except Exception as database_exc:
         print(
             "ERROR unable to open database file "
-            f"/root/flawless-incluster-runtime.db: "
+            f"/root/opsforge-incluster-runtime.db: "
             f"{type(database_exc).__name__}: {database_exc}",
             flush=True,
         )
@@ -436,7 +436,7 @@ def wait_http(client: httpx.Client) -> dict:
         except Exception as exc:
             last_error = str(exc)
         time.sleep(1)
-    raise AssertionError(f"Flawless API did not become ready: {last_error}")
+    raise AssertionError(f"OpsForge API did not become ready: {last_error}")
 
 
 def start_port_forward() -> subprocess.Popen:
@@ -488,7 +488,7 @@ def install_platform() -> None:
     kubectl(
         "delete",
         "clusterrolebinding",
-        "flawless-e2e-remediator-binding",
+        "opsforge-e2e-remediator-binding",
         "--ignore-not-found=true",
     )
     apply({
@@ -516,21 +516,21 @@ def install_platform() -> None:
     })
     apply(reader_role())
     apply(remediator_role())
-    apply(binding("flawless-e2e-reader-binding", "flawless-e2e-reader"))
+    apply(binding("opsforge-e2e-reader-binding", "opsforge-e2e-reader"))
     apply(platform_deployment())
     apply(service(
-        "flawless",
-        {"app": "flawless"},
+        "opsforge",
+        {"app": "opsforge"},
         [("observability", 8100), ("mcp", 8105), ("adapter", 8200)],
     ))
     apply(api_deployment())
     apply(service("k8s-agent-api", {"app": "k8s-agent-api"}, [("http", 8080)]))
     apply(broken_deployment())
     kubectl(
-        "rollout", "restart", "deployment/flawless",
+        "rollout", "restart", "deployment/opsforge",
         "deployment/k8s-agent-api", "-n", PLATFORM_NAMESPACE,
     )
-    wait_rollout("flawless")
+    wait_rollout("opsforge")
     wait_rollout("k8s-agent-api")
 
 
@@ -552,14 +552,14 @@ def access_check(client: httpx.Client) -> dict:
 def fix_execution_permissions() -> None:
     apply(platform_config("all"))
     apply(binding(
-        "flawless-e2e-remediator-binding",
-        "flawless-e2e-remediator",
+        "opsforge-e2e-remediator-binding",
+        "opsforge-e2e-remediator",
     ))
     kubectl(
-        "rollout", "restart", "deployment/flawless",
+        "rollout", "restart", "deployment/opsforge",
         "deployment/k8s-agent-api", "-n", PLATFORM_NAMESPACE,
     )
-    wait_rollout("flawless")
+    wait_rollout("opsforge")
     wait_rollout("k8s-agent-api")
 
 

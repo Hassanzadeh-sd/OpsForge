@@ -1,6 +1,6 @@
 # Security Policy
 
-`flawless` touches production operations workflows. Treat every integration and remediation path as security-sensitive.
+`opsforge` touches production operations workflows. Treat every integration and remediation path as security-sensitive.
 
 ## Supported Versions
 
@@ -13,7 +13,7 @@ Please report vulnerabilities privately to the project maintainer or the owning 
 ## Security Boundaries
 
 - Do not commit `.env`, kubeconfig files, model keys, OAuth secrets, Rancher tokens, Langfuse keys, or custom algorithms.
-- The public repository includes a baseline algorithm module only. Private scoring modules should be supplied at runtime through `FLAWLESS_CUSTOM_ALGORITHM_PATH`.
+- The public repository includes a baseline algorithm module only. Private scoring modules should be supplied at runtime through `OPSFORGE_CUSTOM_ALGORITHM_PATH`.
 - High-risk remediation must stay behind explicit operator confirmation and audit logging.
 - Production deployments should use TLS, identity-aware ingress, network policy, and least-privilege RBAC.
 

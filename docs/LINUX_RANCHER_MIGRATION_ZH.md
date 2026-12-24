@@ -13,7 +13,7 @@
 生产 values 位于：
 
 ```text
-charts/flawless/values-production.example.yaml
+charts/opsforge/values-production.example.yaml
 ```
 
 关键变化：
@@ -24,7 +24,7 @@ charts/flawless/values-production.example.yaml
 - `fullnameOverride: k8s-agent`，Deployment 和 Service 使用正式资源名。
 - 华为 NAS StorageClass 保留为 `rwx-storage-class`，访问模式为 `ReadWriteMany`。
 - 内部 vLLM、Embedding、Langfuse、Prometheus、Loki、Tempo、Grafana 地址继续保留。
-- 运行数据路径统一由 Chart 固定到 `/var/lib/flawless` PVC。
+- 运行数据路径统一由 Chart 固定到 `/var/lib/opsforge` PVC。
 - `AUTONOMOUS_OPS_ENABLED=false`。
 - `OPS_STEPWISE_CONFIRMATION_REQUIRED=true`。
 - `SKILL_EXECUTION_REQUIRED=true`。
@@ -59,8 +59,8 @@ getent hosts rancher.example.com
 
 必需镜像按以下顺序上传：
 
-1. `registry.example.com/platform/cisre:5.6.0`
-2. `registry.example.com/platform/cisre-node-exec:1.36`
+1. `registry.example.com/platform/opsforge:5.6.0`
+2. `registry.example.com/platform/opsforge-node-exec:1.36`
 
 如果同时部署内置可观测组件：
 
@@ -141,7 +141,7 @@ Langfuse 的 `public-key` / `secret-key` 仍由独立 Secret `k8s-agent-langfuse
 
 顺序如下：
 
-1. `charts/flawless/` + `values-production.example.yaml`：核心 API、Agents、RBAC、PVC、Service。
+1. `charts/opsforge/` + `values-production.example.yaml`：核心 API、Agents、RBAC、PVC、Service。
 2. `manifests/node-executor.yaml`：经过 Skill 匹配和人工批准后的节点命令执行边界。
 3. `manifests/observability-stack.yaml`：可选 CMDB、Prometheus、kube-state-metrics。
 4. `manifests/grafana-observability.yaml`：可选 Loki、Tempo、Alloy、Grafana。
@@ -150,13 +150,13 @@ Langfuse 的 `public-key` / `secret-key` 仍由独立 Secret `k8s-agent-langfuse
 核心 Helm 命令等价于：
 
 ```bash
-helm upgrade --install k8s-agent ./charts/flawless \
+helm upgrade --install k8s-agent ./charts/opsforge \
   --namespace k8s-agent \
   --create-namespace \
-  --values ./charts/flawless/values-production.example.yaml \
-  --set-string image.repository=registry.example.com/platform/flawless \
+  --values ./charts/opsforge/values-production.example.yaml \
+  --set-string image.repository=registry.example.com/platform/opsforge \
   --set-string image.tag=5.6.0 \
-  --set-string config.NODE_EXEC_IMAGE=registry.example.com/platform/cisre-node-exec:1.36
+  --set-string config.NODE_EXEC_IMAGE=registry.example.com/platform/opsforge-node-exec:1.36
 
 kubectl apply -f manifests/node-executor.yaml
 ```

@@ -70,7 +70,7 @@ def operations_domain_catalog(counts: dict[str, int] | None = None) -> dict[str,
         item.setdefault("implementation", "extension_contract")
         domains.append(item)
     return {
-        "contract_version": "cisre.operations.domain-catalog/v1",
+        "contract_version": "opsforge.operations.domain-catalog/v1",
         "default_domain": "kubernetes",
         "domains": domains,
         "routing": {

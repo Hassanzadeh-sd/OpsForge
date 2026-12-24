@@ -15,14 +15,14 @@ data:
   MODEL_ROUTING_STRATEGY: primary-with-shadow-eval
   MODEL_SHADOW_EVAL_ENABLED: 'false'
   MODEL_PROFILE_RUNTIME_WRITE_ENABLED: 'true'
-  MODEL_PROFILES_STORE: /var/lib/flawless/model-profiles.json
-  RELIABILITY_STORE_PATH: /var/lib/flawless/reliability-state.json
-  RELIABILITY_STORE_FALLBACK_PATH: /tmp/flawless/reliability-state.json
-  RELIABILITY_STORE_EMERGENCY_PATH: /dev/shm/flawless/reliability-state.json
-  EFFECTIVENESS_STORE_PATH: /var/lib/flawless/effectiveness-state.json
-  EFFECTIVENESS_STORE_FALLBACK_PATH: /tmp/flawless-effectiveness-state.json
+  MODEL_PROFILES_STORE: /var/lib/opsforge/model-profiles.json
+  RELIABILITY_STORE_PATH: /var/lib/opsforge/reliability-state.json
+  RELIABILITY_STORE_FALLBACK_PATH: /tmp/opsforge/reliability-state.json
+  RELIABILITY_STORE_EMERGENCY_PATH: /dev/shm/opsforge/reliability-state.json
+  EFFECTIVENESS_STORE_PATH: /var/lib/opsforge/effectiveness-state.json
+  EFFECTIVENESS_STORE_FALLBACK_PATH: /tmp/opsforge-effectiveness-state.json
   KNOWLEDGE_RUNTIME_WRITE_ENABLED: 'true'
-  KNOWLEDGE_STORE_PATH: /var/lib/flawless/knowledge-base.json
+  KNOWLEDGE_STORE_PATH: /var/lib/opsforge/knowledge-base.json
   KNOWLEDGE_EMBEDDING_ENABLED: 'true'
   KNOWLEDGE_MAX_UPLOAD_BYTES: '20971520'
   MODEL_PROFILES_JSON: '[{"id":"primary","provider":"openai-compatible","model":"qwen2.5:7b","base_url":"http://ollama.default.svc.cluster.local:11434/v1","auth_type":"none","role":"primary","weight":100,"max_tokens":4096,"verify_ssl":true}]'
@@ -73,13 +73,13 @@ data:
   EBPF_TOPOLOGY_WINDOW: 30m
   # 从 0 部署 eBPF 时，Beyla 会把 network_flow 输出到日志；Alloy 收集到 Loki 后由后端解析成真实数据流。
   BEYLA_LOKI_FLOW_ENABLED: 'true'
-  BEYLA_LOKI_NAMESPACE: flawless-ebpf
+  BEYLA_LOKI_NAMESPACE: opsforge-ebpf
   BEYLA_COVERAGE_TIMEOUT_SECONDS: '8'
   BEYLA_DIRECT_LOG_FALLBACK_ENABLED: 'true'
   BEYLA_DIRECT_LOG_TIMEOUT_SECONDS: '12'
   BEYLA_DIRECT_LOG_CONCURRENCY: '12'
   BEYLA_DIRECT_LOG_TAIL_LINES: '300'
-  BEYLA_LOKI_POD_SELECTOR: flawless-beyla.*
+  BEYLA_LOKI_POD_SELECTOR: opsforge-beyla.*
   BEYLA_LOKI_FLOW_LIMIT: '500'
   BEYLA_FLOW_QUERY_WINDOW: 5m
   # flannel 本身不原生输出 flow API；这里接企业 eBPF Collector、DeepFlow/Pixie/Tetragon 等脱敏后的 HTTP API。
@@ -112,8 +112,8 @@ data:
   RANCHER_URL: ''
   RANCHER_VERIFY_SSL: 'true'
   RANCHER_CLUSTER_IDS: all
-  CLUSTER_REGISTRY_PATH: /var/lib/flawless/clusters.db
-  CLUSTER_REGISTRY_FALLBACK_PATH: /tmp/flawless-clusters.db
+  CLUSTER_REGISTRY_PATH: /var/lib/opsforge/clusters.db
+  CLUSTER_REGISTRY_FALLBACK_PATH: /tmp/opsforge-clusters.db
   CORS_ALLOW_ORIGINS: ''
   # 当前通过私有网络 NodePort 访问，不要求浏览器登录；生产接入组织 OIDC 后再改为 true。
   CONSOLE_AUTH_REQUIRED: 'false'
@@ -150,18 +150,18 @@ data:
   AUTO_OPS_CONFIGMAP_TEMPLATES_JSON: '{}'
   # Skill 只能引用这里登记的企业批准脚本 ID，不保存脚本正文。
   # 每个 Skill 最终保存为独立 Agent Skills 标准目录，并由 frontend.yaml 的 PVC 持久化。
-  OPS_SKILL_ROOT: /var/lib/flawless/ops-skills
+  OPS_SKILL_ROOT: /var/lib/opsforge/ops-skills
   # 仅用于自动迁移旧版本单文件注册表；迁移完成后以 OPS_SKILL_ROOT 为事实来源。
-  OPS_SKILL_STORE_PATH: /var/lib/flawless/ops-skills.json
-  OPS_JOB_STORE_PATH: /var/lib/flawless/ops-jobs.json
+  OPS_SKILL_STORE_PATH: /var/lib/opsforge/ops-skills.json
+  OPS_JOB_STORE_PATH: /var/lib/opsforge/ops-jobs.json
   # Harness 外置插件、Profile/Bundle/Patch 与追加式事件流共用 runtime-store PVC。
-  HARNESS_PLUGIN_ROOT: /var/lib/flawless/harness
+  HARNESS_PLUGIN_ROOT: /var/lib/opsforge/harness
   HARNESS_PROFILE: production
   HARNESS_PROFILE_RUNTIME_WRITE_ENABLED: 'false'
   HARNESS_PACKAGE_RUNTIME_WRITE_ENABLED: 'false'
   HARNESS_PLUGIN_DEVELOPMENT_MODE: 'false'
-  HARNESS_EVENT_STORE_PATH: /var/lib/flawless/harness-events.jsonl
-  HARNESS_EVENT_STORE_FALLBACK_PATH: /tmp/cisre/harness-events.jsonl
+  HARNESS_EVENT_STORE_PATH: /var/lib/opsforge/harness-events.jsonl
+  HARNESS_EVENT_STORE_FALLBACK_PATH: /tmp/opsforge/harness-events.jsonl
   HARNESS_EVENT_STORE_MAX_EVENTS: '20000'
   OPS_RECORD_RETENTION_DAYS: '365'
   OPS_JOB_STORE_LIMIT: '5000'
@@ -178,24 +178,24 @@ data:
   LOGGING_KAFKA_SERVICE: kafka
   ELK_NAMESPACE: logging
   ELK_SERVICE: elk
-  ADAPTER_URL: http://flawless.k8s-agent.svc.cluster.local:8200
-  OBSERVABILITY_URL: http://flawless.k8s-agent.svc.cluster.local:8100
-  HEALING_AGENT_URL: http://flawless.k8s-agent.svc.cluster.local:8101/a2a/tasks
-  INCIDENT_AGENT_URL: http://flawless.k8s-agent.svc.cluster.local:8102/a2a/tasks
-  POSTMORTEM_AGENT_URL: http://flawless.k8s-agent.svc.cluster.local:8103/a2a/tasks
-  OBSERVABILITY_AGENT_URL: http://flawless.k8s-agent.svc.cluster.local:8100
-  MCP_SERVER_URL: http://flawless.k8s-agent.svc.cluster.local:8105/mcp
+  ADAPTER_URL: http://opsforge.k8s-agent.svc.cluster.local:8200
+  OBSERVABILITY_URL: http://opsforge.k8s-agent.svc.cluster.local:8100
+  HEALING_AGENT_URL: http://opsforge.k8s-agent.svc.cluster.local:8101/a2a/tasks
+  INCIDENT_AGENT_URL: http://opsforge.k8s-agent.svc.cluster.local:8102/a2a/tasks
+  POSTMORTEM_AGENT_URL: http://opsforge.k8s-agent.svc.cluster.local:8103/a2a/tasks
+  OBSERVABILITY_AGENT_URL: http://opsforge.k8s-agent.svc.cluster.local:8100
+  MCP_SERVER_URL: http://opsforge.k8s-agent.svc.cluster.local:8105/mcp
   ALLOWED_NAMESPACES: k8s-agent
   AUTO_HEALING_ENABLED: 'false'
   OPS_MUTATION_ENABLED: 'true'
   AUTONOMOUS_OPS_ENABLED: 'true'
   SKILL_EXECUTION_REQUIRED: 'true'
-  NODE_EXEC_NAMESPACE: flawless-node-exec
+  NODE_EXEC_NAMESPACE: opsforge-node-exec
   OPS_LLM_PLANNER_TIMEOUT_SECONDS: '60'
   OPS_LLM_PLANNER_MAX_TOKENS: '4096'
   OPS_SKILL_ROUTER_TIMEOUT_SECONDS: '18'
   OPS_DETERMINISTIC_REPLAN_TIMEOUT_SECONDS: '20'
-  NODE_EXEC_IMAGE: ghcr.dockerproxy.net/your-org/cisre-node-exec:1.36
+  NODE_EXEC_IMAGE: ghcr.dockerproxy.net/your-org/opsforge-node-exec:1.36
   AUTO_OPS_MAX_ATTEMPTS: '4'
   OPS_CONTINUATION_INTERVAL_SECONDS: '30'
   OPS_STEP_APPROVAL_TIMEOUT_SECONDS: '0'
@@ -250,18 +250,18 @@ data:
   PLATFORM_SELF_HEAL_ENABLED: 'false'
   PLATFORM_SELF_HEAL_COOLDOWN_SECONDS: '300'
   PLATFORM_NAMESPACE: k8s-agent
-  PLATFORM_WORKLOAD_NAME: flawless
+  PLATFORM_WORKLOAD_NAME: opsforge
   PLATFORM_CORE_SERVICES: observability,healing,incident,postmortem,adapter,mcp
-  FLAWLESS_CUSTOM_ALGORITHM_PATH: /var/lib/flawless-custom/aiops_algorithms_custom.py
+  OPSFORGE_CUSTOM_ALGORITHM_PATH: /var/lib/opsforge-custom/aiops_algorithms_custom.py
   LOG_LEVEL: INFO
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: flawless-runtime-store
+  name: opsforge-runtime-store
   namespace: k8s-agent
   labels:
-    app: flawless-runtime-store
+    app: opsforge-runtime-store
     component: runtime-store
 spec:
   storageClassName: standard
@@ -274,7 +274,7 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: flawless
+  name: opsforge
   namespace: k8s-agent
 spec:
   # OpsJob approval events use a single active worker lease. Keep this
@@ -285,11 +285,11 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app: flawless
+      app: opsforge
   template:
     metadata:
       labels:
-        app: flawless
+        app: opsforge
     spec:
       serviceAccountName: k8s-agent-sa
       automountServiceAccountToken: true
@@ -303,7 +303,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: mcp-server
-        image: ghcr.dockerproxy.net/your-org/cisre:5.6.0
+        image: ghcr.dockerproxy.net/your-org/opsforge:5.6.0
         imagePullPolicy: Always
         command:
         - uvicorn
@@ -327,9 +327,9 @@ spec:
             drop: ["ALL"]
         volumeMounts:
         - name: runtime-store
-          mountPath: /var/lib/flawless
+          mountPath: /var/lib/opsforge
         - name: private-algorithms
-          mountPath: /var/lib/flawless-custom
+          mountPath: /var/lib/opsforge-custom
           readOnly: true
         - name: runtime-tmp
           mountPath: /tmp
@@ -341,7 +341,7 @@ spec:
             cpu: 500m
             memory: 512Mi
       - name: observability-agent
-        image: ghcr.dockerproxy.net/your-org/cisre:5.6.0
+        image: ghcr.dockerproxy.net/your-org/opsforge:5.6.0
         imagePullPolicy: Always
         command:
         - uvicorn
@@ -362,7 +362,7 @@ spec:
         - name: CLUSTER_CREDENTIAL_ENCRYPTION_KEY
           valueFrom:
             secretKeyRef:
-              name: flawless-cluster-credentials
+              name: opsforge-cluster-credentials
               key: fernet-key
               optional: true
         - name: LANGFUSE_PUBLIC_KEY
@@ -384,9 +384,9 @@ spec:
             drop: ["ALL"]
         volumeMounts:
         - name: runtime-store
-          mountPath: /var/lib/flawless
+          mountPath: /var/lib/opsforge
         - name: private-algorithms
-          mountPath: /var/lib/flawless-custom
+          mountPath: /var/lib/opsforge-custom
           readOnly: true
         - name: runtime-tmp
           mountPath: /tmp
@@ -398,7 +398,7 @@ spec:
             cpu: 1
             memory: 1Gi
       - name: healing-agent
-        image: ghcr.dockerproxy.net/your-org/cisre:5.6.0
+        image: ghcr.dockerproxy.net/your-org/opsforge:5.6.0
         imagePullPolicy: Always
         command:
         - uvicorn
@@ -422,9 +422,9 @@ spec:
             drop: ["ALL"]
         volumeMounts:
         - name: runtime-store
-          mountPath: /var/lib/flawless
+          mountPath: /var/lib/opsforge
         - name: private-algorithms
-          mountPath: /var/lib/flawless-custom
+          mountPath: /var/lib/opsforge-custom
           readOnly: true
         - name: runtime-tmp
           mountPath: /tmp
@@ -436,7 +436,7 @@ spec:
             cpu: 500m
             memory: 512Mi
       - name: incident-agent
-        image: ghcr.dockerproxy.net/your-org/cisre:5.6.0
+        image: ghcr.dockerproxy.net/your-org/opsforge:5.6.0
         imagePullPolicy: Always
         command:
         - uvicorn
@@ -460,9 +460,9 @@ spec:
             drop: ["ALL"]
         volumeMounts:
         - name: runtime-store
-          mountPath: /var/lib/flawless
+          mountPath: /var/lib/opsforge
         - name: private-algorithms
-          mountPath: /var/lib/flawless-custom
+          mountPath: /var/lib/opsforge-custom
           readOnly: true
         - name: runtime-tmp
           mountPath: /tmp
@@ -474,7 +474,7 @@ spec:
             cpu: 500m
             memory: 512Mi
       - name: postmortem-agent
-        image: ghcr.dockerproxy.net/your-org/cisre:5.6.0
+        image: ghcr.dockerproxy.net/your-org/opsforge:5.6.0
         imagePullPolicy: Always
         command:
         - sh
@@ -498,9 +498,9 @@ spec:
             drop: ["ALL"]
         volumeMounts:
         - name: runtime-store
-          mountPath: /var/lib/flawless
+          mountPath: /var/lib/opsforge
         - name: private-algorithms
-          mountPath: /var/lib/flawless-custom
+          mountPath: /var/lib/opsforge-custom
           readOnly: true
         - name: runtime-tmp
           mountPath: /tmp
@@ -526,7 +526,7 @@ spec:
           periodSeconds: 10
           timeoutSeconds: 3
       - name: openwebui-adapter
-        image: ghcr.dockerproxy.net/your-org/cisre:5.6.0
+        image: ghcr.dockerproxy.net/your-org/opsforge:5.6.0
         imagePullPolicy: Always
         command:
         - uvicorn
@@ -547,7 +547,7 @@ spec:
         - name: CLUSTER_CREDENTIAL_ENCRYPTION_KEY
           valueFrom:
             secretKeyRef:
-              name: flawless-cluster-credentials
+              name: opsforge-cluster-credentials
               key: fernet-key
               optional: true
         - name: LANGFUSE_PUBLIC_KEY
@@ -569,9 +569,9 @@ spec:
             drop: ["ALL"]
         volumeMounts:
         - name: runtime-store
-          mountPath: /var/lib/flawless
+          mountPath: /var/lib/opsforge
         - name: private-algorithms
-          mountPath: /var/lib/flawless-custom
+          mountPath: /var/lib/opsforge-custom
           readOnly: true
         - name: runtime-tmp
           mountPath: /tmp
@@ -585,10 +585,10 @@ spec:
       volumes:
       - name: runtime-store
         persistentVolumeClaim:
-          claimName: flawless-runtime-store
+          claimName: opsforge-runtime-store
       - name: private-algorithms
         secret:
-          secretName: flawless-custom-algorithms
+          secretName: opsforge-custom-algorithms
           optional: true
       - name: runtime-tmp
         emptyDir:
@@ -597,11 +597,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: flawless
+  name: opsforge
   namespace: k8s-agent
 spec:
   selector:
-    app: flawless
+    app: opsforge
   ports:
   - name: mcp
     port: 8105

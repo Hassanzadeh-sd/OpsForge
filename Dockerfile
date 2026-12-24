@@ -1,15 +1,15 @@
 # ============================================================
-# Dockerfile — CISRE
+# Dockerfile — OpsForge
 # 必须在包含 Dockerfile、frontend/、requirements.lock 的项目根目录执行。
-# 构建: docker build -t <your-registry>/cisre:latest .
-# 推送: docker push <your-registry>/cisre:latest
+# 构建: docker build -t <your-registry>/opsforge:latest .
+# 推送: docker push <your-registry>/opsforge:latest
 # 国内网络构建:
 # docker build \
 #   --build-arg PYTHON_IMAGE=docker.m.daocloud.io/library/python:3.13-slim \
 #   --build-arg NGINX_IMAGE=docker.m.daocloud.io/nginxinc/nginx-unprivileged:stable-alpine3.23 \
 #   --build-arg DEBIAN_MIRROR=https://mirrors.aliyun.com/debian \
 #   --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple \
-#   -t <your-registry>/cisre:latest .
+#   -t <your-registry>/opsforge:latest .
 # ============================================================
 
 ARG NODE_IMAGE=node:24-slim
@@ -87,7 +87,7 @@ RUN set -eux; \
         -e "s|https\?://deb.debian.org/debian-security|${DEBIAN_MIRROR}-security|g" \
         /etc/apt/sources.list.d/debian.sources; \
     fi; \
-    printf 'Acquire::Retries "5";\nAcquire::http::Timeout "120";\nAcquire::https::Timeout "120";\n' > /etc/apt/apt.conf.d/99-flawless-timeouts; \
+    printf 'Acquire::Retries "5";\nAcquire::http::Timeout "120";\nAcquire::https::Timeout "120";\n' > /etc/apt/apt.conf.d/99-opsforge-timeouts; \
     apt-get update; \
     apt-get install -y --no-install-recommends ca-certificates curl; \
     rm -rf /var/lib/apt/lists/*
@@ -121,8 +121,8 @@ ENV TOKENIZERS_PARALLELISM=false
 
 RUN addgroup --system --gid 10001 app \
     && adduser --system --uid 10001 --ingroup app --home /tmp app \
-    && mkdir -p /tmp/.cache /tmp/matplotlib /var/lib/flawless \
-    && chown -R app:app /app /tmp /var/lib/flawless
+    && mkdir -p /tmp/.cache /tmp/matplotlib /var/lib/opsforge \
+    && chown -R app:app /app /tmp /var/lib/opsforge
 
 USER 10001:10001
 

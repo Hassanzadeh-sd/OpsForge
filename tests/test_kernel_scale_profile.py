@@ -13,11 +13,11 @@ class KernelScaleProfileTests(unittest.TestCase):
 
     def test_single_replica_local_profile_is_safe_but_not_distributed_ready(self):
         with patch.dict(os.environ, {
-            "CISRE_API_REPLICAS": "1",
-            "CISRE_EVENT_BACKEND": "file",
-            "CISRE_LEASE_BACKEND": "local",
-            "CISRE_JOB_QUEUE_BACKEND": "inline",
-            "CISRE_SNAPSHOT_BACKEND": "file",
+            "OpsForge_API_REPLICAS": "1",
+            "OpsForge_EVENT_BACKEND": "file",
+            "OpsForge_LEASE_BACKEND": "local",
+            "OpsForge_JOB_QUEUE_BACKEND": "inline",
+            "OpsForge_SNAPSHOT_BACKEND": "file",
         }, clear=False):
             profile = scalability_profile()
         self.assertEqual(profile["contract_version"], KERNEL_CONTRACT_VERSION)
@@ -27,11 +27,11 @@ class KernelScaleProfileTests(unittest.TestCase):
 
     def test_multi_replica_local_profile_fails_closed(self):
         with patch.dict(os.environ, {
-            "CISRE_API_REPLICAS": "3",
-            "CISRE_EVENT_BACKEND": "file",
-            "CISRE_LEASE_BACKEND": "local",
-            "CISRE_JOB_QUEUE_BACKEND": "inline",
-            "CISRE_SNAPSHOT_BACKEND": "file",
+            "OpsForge_API_REPLICAS": "3",
+            "OpsForge_EVENT_BACKEND": "file",
+            "OpsForge_LEASE_BACKEND": "local",
+            "OpsForge_JOB_QUEUE_BACKEND": "inline",
+            "OpsForge_SNAPSHOT_BACKEND": "file",
         }, clear=False):
             profile = scalability_profile()
         self.assertFalse(profile["safe_for_configured_replicas"])
@@ -39,11 +39,11 @@ class KernelScaleProfileTests(unittest.TestCase):
 
     def test_distributed_backends_are_scale_ready_without_changing_contract(self):
         with patch.dict(os.environ, {
-            "CISRE_API_REPLICAS": "8",
-            "CISRE_EVENT_BACKEND": "postgres",
-            "CISRE_LEASE_BACKEND": "redis",
-            "CISRE_JOB_QUEUE_BACKEND": "kafka",
-            "CISRE_SNAPSHOT_BACKEND": "postgres",
+            "OpsForge_API_REPLICAS": "8",
+            "OpsForge_EVENT_BACKEND": "postgres",
+            "OpsForge_LEASE_BACKEND": "redis",
+            "OpsForge_JOB_QUEUE_BACKEND": "kafka",
+            "OpsForge_SNAPSHOT_BACKEND": "postgres",
         }, clear=False):
             profile = scalability_profile()
         self.assertTrue(profile["safe_for_configured_replicas"])

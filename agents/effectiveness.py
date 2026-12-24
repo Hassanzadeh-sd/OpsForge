@@ -70,8 +70,8 @@ _STORE_ACTIVE_PATH = ""
 
 
 def _store_candidates() -> list[Path]:
-    configured = os.getenv("EFFECTIVENESS_STORE_PATH", "/var/lib/flawless/effectiveness-state.json")
-    fallback = os.getenv("EFFECTIVENESS_STORE_FALLBACK_PATH", "/tmp/flawless-effectiveness-state.json")
+    configured = os.getenv("EFFECTIVENESS_STORE_PATH", "/var/lib/opsforge/effectiveness-state.json")
+    fallback = os.getenv("EFFECTIVENESS_STORE_FALLBACK_PATH", "/tmp/opsforge-effectiveness-state.json")
     paths: list[Path] = []
     for value in (configured, fallback):
         path = Path(value).expanduser()

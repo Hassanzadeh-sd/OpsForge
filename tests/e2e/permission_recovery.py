@@ -51,7 +51,7 @@ if REQUIRE_LLM:
         socket.getaddrinfo = e2e_getaddrinfo
 
 KUBECONFIG_PATH = Path(os.environ["E2E_KUBECONFIG"]).resolve()
-STATE_DIR = Path(tempfile.mkdtemp(prefix="flawless-e2e-state-"))
+STATE_DIR = Path(tempfile.mkdtemp(prefix="opsforge-e2e-state-"))
 os.environ.update({
     "CLUSTER_REGISTRY_PATH": str(STATE_DIR / "clusters.db"),
     "OPS_SKILL_ROOT": str(STATE_DIR / "ops-skills"),
@@ -70,9 +70,9 @@ from backend.app import main as application  # noqa: E402
 
 
 SCENARIO = os.getenv("E2E_PERMISSION_SCENARIO", "mkdir").strip().lower()
-NAMESPACE = f"flawless-e2e-{SCENARIO[:8]}-{os.getpid()}"
+NAMESPACE = f"opsforge-e2e-{SCENARIO[:8]}-{os.getpid()}"
 WORKLOAD = "permission-check"
-IMAGE = os.getenv("E2E_WORKLOAD_IMAGE", "flawless-local:latest")
+IMAGE = os.getenv("E2E_WORKLOAD_IMAGE", "opsforge-local:latest")
 
 
 def deployment(init_command: str) -> dict:

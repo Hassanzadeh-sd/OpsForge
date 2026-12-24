@@ -1,6 +1,6 @@
-# CISRE — 企业统一 SRE 平台
+# OpsForge — 企业统一 SRE 平台
 
-CISRE（Cloud Infrastructure Site Reliability Engine）把基础设施的风险发现、证据采集、根因诊断、人工审批、受控变更、恢复验证和经验沉淀连接成一条可审计闭环。
+OpsForge（AI-Powered Infrastructure Operations）把基础设施的风险发现、证据采集、根因诊断、人工审批、受控变更、恢复验证和经验沉淀连接成一条可审计闭环。
 
 当前版本：**5.6.0**。
 
@@ -41,7 +41,7 @@ CISRE（Cloud Infrastructure Site Reliability Engine）把基础设施的风险�
 
 ## Harness 与插件模型
 
-CISRE 吸收了官方 DeepSeek Harness 的组合思想，但保留独立的生产执行边界：
+OpsForge 吸收了官方 DeepSeek Harness 的组合思想，但保留独立的生产执行边界：
 
 - Everything is a Plugin：新增领域能力优先交付插件，不修改核心编排。
 - Service Provider / Consumer：插件用 `provides` / `requires` 声明能力和依赖，由运行时解析。
@@ -50,7 +50,7 @@ CISRE 吸收了官方 DeepSeek Harness 的组合思想，但保留独立的生�
 - 可逆生命周期：加载、卸载、热重载和资源释放有确定顺序。
 - 事件溯源：会话事件追加写入、脱敏并哈希串联，支持 replay、fork、resume 和审计墓碑删除。
 - Agent Trace：展示上下文摘要、模型决策摘要、Skill、插件、工具、审批、变更与验证 Span；不展示原始凭据、完整私有思维链或未脱敏 Prompt。
-- Agent Loop / 编排：插件可声明最大步数、委派关系和所需服务，但真实副作用仍通过 CISRE 审批执行链。
+- Agent Loop / 编排：插件可声明最大步数、委派关系和所需服务，但真实副作用仍通过 OpsForge 审批执行链。
 
 资源域按 Agent 组合：Kubernetes、数据库、VM/主机、存储、中间件、云资源和网络各有一个 Domain Agent。Agent 复用公共 Planner、上下文、审批、Trace、事件和任务插件，再加载本资源域的 Provider、执行器、Verifier 与 Skills。插件 Manifest 必须声明 `category`、`domains` 和 `agents`，便于运行时依赖解析与前端分类。
 
@@ -109,8 +109,8 @@ team-<domain>-sre-plugin/
 - [Harness 适配设计](docs/DEEPSEEK_HARNESS_INTEGRATION_ZH.md)
 - [Harness 能力对照矩阵](docs/DEEPSEEK_HARNESS_PARITY_MATRIX_ZH.md)
 - [Plugin-first 重构路线](docs/PLUGIN_FIRST_REFACTOR_ROADMAP_ZH.md)
-- [企业平台评审材料](docs/CISRE_ENTERPRISE_OPS_PLATFORM.pptx)
-- [企业平台评审逐页讲稿](docs/CISRE_ENTERPRISE_REVIEW_SPEAKER_NOTES_ZH.md)
+- [企业平台评审材料](docs/ENTERPRISE_OPS_PLATFORM.pptx)
+- [企业平台评审逐页讲稿](docs/ENTERPRISE_REVIEW_SPEAKER_NOTES_ZH.md)
 
 ## 代码架构
 
@@ -131,7 +131,7 @@ docs/                             架构、插件、部署与团队手册
 
 ## 核心稳定与规模化
 
-核心通过 `cisre.kernel.ports/v1` 固定四个可替换端口：追加式 Event Journal、带 fencing token 的分布式 Lease、持久 Job Queue、支持 CAS 的 Snapshot Store。Agent、插件和 Skill 只依赖这些合同，不依赖 PostgreSQL、Redis、Kafka 等具体实现。
+核心通过 `opsforge.kernel.ports/v1` 固定四个可替换端口：追加式 Event Journal、带 fencing token 的分布式 Lease、持久 Job Queue、支持 CAS 的 Snapshot Store。Agent、插件和 Skill 只依赖这些合同，不依赖 PostgreSQL、Redis、Kafka 等具体实现。
 
 ```http
 GET /api/harness/scalability

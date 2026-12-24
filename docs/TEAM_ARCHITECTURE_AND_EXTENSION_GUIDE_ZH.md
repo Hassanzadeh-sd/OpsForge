@@ -1,6 +1,6 @@
-# CISRE 代码架构、团队协作与扩展接入指南
+# OpsForge 代码架构、团队协作与扩展接入指南
 
-本文是 CISRE 的团队开发基线。目标是让 Kubernetes、数据库、VM、存储、中间件、云平台和网络团队能够并行开发，也让 AI/Vibe Coding 工具在不知道全部历史的情况下，通过稳定合同完成局部修改而不破坏生产闭环。
+本文是 OpsForge 的团队开发基线。目标是让 Kubernetes、数据库、VM、存储、中间件、云平台和网络团队能够并行开发，也让 AI/Vibe Coding 工具在不知道全部历史的情况下，通过稳定合同完成局部修改而不破坏生产闭环。
 
 当前属于 Plugin-first 过渡架构：插件运行时和团队合同已具备，历史兼容组合根仍在逐步缩小。目标架构、可信内核边界和迁移阶段见 [`PLUGIN_FIRST_REFACTOR_ROADMAP_ZH.md`](./PLUGIN_FIRST_REFACTOR_ROADMAP_ZH.md)。
 
@@ -54,7 +54,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  subgraph WEB["CISRE Console · React/TypeScript"]
+  subgraph WEB["OpsForge Console · React/TypeScript"]
     SELECTOR["OperationsDomainSelector"]
     CHAT["SRE Run"]
     INSPECT["AI 巡检"]
@@ -164,7 +164,7 @@ repository/
 
 禁止再向组合根加入某厂商的 SDK 调用、SQL、SSH、字段分支或大段业务算法。
 
-`kernel/` 是可信内核的稳定 ABI。领域插件只依赖 `cisre.kernel.ports/v1`，不得直接绑定文件存储、进程内锁或某个队列客户端。多副本部署前必须通过 `/api/harness/scalability`；事件、租约、队列和快照四项必须全部使用分布式实现。
+`kernel/` 是可信内核的稳定 ABI。领域插件只依赖 `opsforge.kernel.ports/v1`，不得直接绑定文件存储、进程内锁或某个队列客户端。多副本部署前必须通过 `/api/harness/scalability`；事件、租约、队列和快照四项必须全部使用分布式实现。
 
 ## 5. Kubernetes 现有闭环（不可破坏）
 
@@ -199,10 +199,10 @@ GET /api/operations/domains
 
 | 合同 | 版本 | 含义 |
 |---|---|---|
-| Adapter | `cisre.infrastructure.adapter/v1` | Adapter 身份、领域、能力和只读约束 |
-| Resource | `cisre.infrastructure.resource/v1` | 统一资产身份与非敏感事实 |
-| Evidence | `cisre.infrastructure.evidence/v1` | 有时间戳的信号、指标、事件、依赖和采集错误 |
-| Verification | `cisre.infrastructure.verification/v1` | 真实回读后的逐项恢复判据 |
+| Adapter | `opsforge.infrastructure.adapter/v1` | Adapter 身份、领域、能力和只读约束 |
+| Resource | `opsforge.infrastructure.resource/v1` | 统一资产身份与非敏感事实 |
+| Evidence | `opsforge.infrastructure.evidence/v1` | 有时间戳的信号、指标、事件、依赖和采集错误 |
+| Verification | `opsforge.infrastructure.verification/v1` | 真实回读后的逐项恢复判据 |
 
 ### 6.1 领域证据与恢复合同
 
@@ -217,7 +217,7 @@ GET /api/operations/domains
 
 ### 6.2 接入方式 A：CMDB/资产平台推送
 
-适合先完成资源纳管，不要求把厂商 SDK 装进 CISRE。
+适合先完成资源纳管，不要求把厂商 SDK 装进 OpsForge。
 
 ```http
 POST /api/infrastructure/resources/sync
@@ -265,11 +265,11 @@ Content-Type: application/json
 ]
 ```
 
-CISRE 调用 Adapter 的请求：
+OpsForge 调用 Adapter 的请求：
 
 ```json
 {
-  "contract_version": "cisre.infrastructure.discovery/v1",
+  "contract_version": "opsforge.infrastructure.discovery/v1",
   "adapter_id": "database-platform",
   "account_ref": "production",
   "resource_types": ["database"],
@@ -321,7 +321,7 @@ CISRE 调用 Adapter 的请求：
 }
 ```
 
-执行器只能接受动作目录中的 ID 和结构化参数，不能接受任意 SQL/Shell。回执只是“动作完成”的证据；CISRE 仍需调用 Adapter 重新取证，才能判断“故障恢复”。
+执行器只能接受动作目录中的 ID 和结构化参数，不能接受任意 SQL/Shell。回执只是“动作完成”的证据；OpsForge 仍需调用 Adapter 重新取证，才能判断“故障恢复”。
 
 ## 8. 稳定 API 清单
 
@@ -370,7 +370,7 @@ CISRE 调用 Adapter 的请求：
 仓库根目录 `AGENTS.md` 是给 Codex、Claude Code 等编码代理的最小上下文。每次任务应明确“领域、合同版本、允许修改目录、验收测试”，推荐提示词：
 
 ```text
-在 CISRE 仓库为 <产品> 增加只读 <domain> Adapter。
+在 OpsForge 仓库为 <产品> 增加只读 <domain> Adapter。
 先阅读 AGENTS.md、TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md 和对应 Adapter README。
 只修改 backend/app/adapters/<domain>/、对应 tests 和 docs；不得修改审批、执行和完成语义。
 实现 discover/collect_evidence/verify，凭据只能用 Secret 引用。

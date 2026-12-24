@@ -1,4 +1,4 @@
-"""Durable, append-only Harness session events for CISRE.
+"""Durable, append-only Harness session events for OpsForge.
 
 The operation job document remains the fast UI projection.  This module is the
 durable fact stream used for audit, replay, forks and child-session drill-down.
@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 
-EVENT_SCHEMA = "cisre.session-event/v1"
+EVENT_SCHEMA = "opsforge.session-event/v1"
 _SECRET_KEYS = re.compile(
     r"(?:token|password|passwd|secret|authorization|api[_-]?key|client[_-]?secret|kubeconfig)",
     re.IGNORECASE,
@@ -61,7 +61,7 @@ class HarnessEventStore:
         self.primary_path = Path(path)
         self.path = self.primary_path
         self.fallback_path = Path(
-            os.getenv("HARNESS_EVENT_STORE_FALLBACK_PATH", "/tmp/cisre/harness-events.jsonl")
+            os.getenv("HARNESS_EVENT_STORE_FALLBACK_PATH", "/tmp/opsforge/harness-events.jsonl")
         )
         self.fallback_used = False
         self.fallback_reason = ""
@@ -99,7 +99,7 @@ class HarnessEventStore:
             if self.path == self.fallback_path:
                 self.persistence_error = primary_error
                 return
-            # Match the existing CISRE reliability-store behavior: keep the
+            # Match the existing OpsForge reliability-store behavior: keep the
             # control loop alive locally, surface degraded durability, and use
             # an explicitly bounded fallback rather than silently dropping events.
             try:
@@ -243,15 +243,15 @@ class HarnessEventStore:
         if explicit:
             return explicit
         return {
-            "context": "cisre.context-compaction",
-            "think": "cisre.deepseek-planner",
-            "skill": "cisre.skill-router",
-            "plugin": "cisre.plugin-loader",
-            "approval": "cisre.approval-gate",
-            "tool": "cisre.kubernetes-executor",
-            "verify": "cisre.recovery-verifier",
-            "agent": "cisre.goal-round-driver",
-            "event": "cisre.session-events",
+            "context": "opsforge.context-compaction",
+            "think": "opsforge.deepseek-planner",
+            "skill": "opsforge.skill-router",
+            "plugin": "opsforge.plugin-loader",
+            "approval": "opsforge.approval-gate",
+            "tool": "opsforge.kubernetes-executor",
+            "verify": "opsforge.recovery-verifier",
+            "agent": "opsforge.goal-round-driver",
+            "event": "opsforge.session-events",
         }[kind]
 
     def trace(self, session_id: str, *, limit: int = 2000) -> dict[str, Any]:
@@ -337,8 +337,8 @@ class HarnessEventStore:
             })
         return {
             "session_id": session_id,
-            "trace_schema": "cisre.agent-trace/v1",
-            "trace_id": f"cisre-{session_id}",
+            "trace_schema": "opsforge.agent-trace/v1",
+            "trace_id": f"opsforge-{session_id}",
             "spans": spans,
             "summary": {
                 "span_count": len(spans),
@@ -525,7 +525,7 @@ def _default_path() -> Path:
     existing_store = os.getenv("OPS_JOB_STORE_PATH", "").strip() or os.getenv("RELIABILITY_STORE_PATH", "").strip()
     if existing_store:
         return Path(existing_store).parent / "harness-events.jsonl"
-    return Path("/tmp/cisre/harness-events.jsonl")
+    return Path("/tmp/opsforge/harness-events.jsonl")
 
 
 HARNESS_EVENT_STORE = HarnessEventStore(

@@ -1,11 +1,11 @@
 # Public multi-architecture images routed through a mainland-accessible GHCR proxy.
 # Keep immutable tags in production; avoid `latest` so mirror caches stay deterministic.
 image:
-  repository: ghcr.dockerproxy.net/your-org/cisre
+  repository: ghcr.dockerproxy.net/your-org/opsforge
   tag: 5.6.0
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
 
 config:
-  NODE_EXEC_IMAGE: ghcr.dockerproxy.net/your-org/cisre-node-exec:1.36
+  NODE_EXEC_IMAGE: ghcr.dockerproxy.net/your-org/opsforge-node-exec:1.36

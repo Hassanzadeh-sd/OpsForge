@@ -41,12 +41,12 @@ if ($LASTEXITCODE -ne 0) {
 $images = @(
     @{
         Name = "Kubernetes Agent"
-        Source = "ghcr.dockerproxy.net/your-org/cisre:5.6.0"
+        Source = "ghcr.dockerproxy.net/your-org/opsforge:5.6.0"
         Target = "k8s-agent:5.6.0"
     },
     @{
         Name = "Approved Node Executor"
-        Source = "ghcr.dockerproxy.net/your-org/cisre-node-exec:1.36"
+        Source = "ghcr.dockerproxy.net/your-org/opsforge-node-exec:1.36"
         Target = "k8s-agent-node-exec:1.36"
     }
 )

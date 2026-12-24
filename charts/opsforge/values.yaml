@@ -3,7 +3,7 @@ fullnameOverride: ""
 namespaceOverride: ""
 
 image:
-  repository: ghcr.io/your-org/cisre
+  repository: ghcr.io/your-org/opsforge
   tag: latest
   pullPolicy: IfNotPresent
 
@@ -29,7 +29,7 @@ service:
 ingress:
   enabled: false
   className: ""
-  host: flawless.example.com
+  host: opsforge.example.com
   annotations: {}
   tls: []
 
@@ -56,9 +56,9 @@ rbac:
 secrets:
   oauth: k8s-agent-oauth
   langfuse: k8s-agent-langfuse
-  consoleAuth: flawless-console-auth
-  privateAlgorithms: flawless-custom-algorithms
-  clusterCredentials: flawless-cluster-credentials
+  consoleAuth: opsforge-console-auth
+  privateAlgorithms: opsforge-custom-algorithms
+  clusterCredentials: opsforge-cluster-credentials
 
 admin:
   enabled: false
@@ -75,8 +75,8 @@ config:
   RANCHER_URL: ""
   RANCHER_VERIFY_SSL: "true"
   RANCHER_CLUSTER_IDS: all
-  CLUSTER_REGISTRY_PATH: /var/lib/flawless/clusters.db
-  CLUSTER_REGISTRY_FALLBACK_PATH: /tmp/flawless-clusters.db
+  CLUSTER_REGISTRY_PATH: /var/lib/opsforge/clusters.db
+  CLUSTER_REGISTRY_FALLBACK_PATH: /tmp/opsforge-clusters.db
   PROMETHEUS_URL: http://k8s-agent-prometheus:9090
   CMDB_URL: http://k8s-agent-cmdb:8300
   LANGFUSE_HOST: http://k8s-agent-langfuse:3000
@@ -100,17 +100,17 @@ config:
   GRAY_RELEASE_DEFAULT_P99_LATENCY_PROMQL: ""
   OPS_RECORD_RETENTION_DAYS: "365"
   OPS_JOB_STORE_LIMIT: "5000"
-  HARNESS_PLUGIN_ROOT: /var/lib/flawless/harness
+  HARNESS_PLUGIN_ROOT: /var/lib/opsforge/harness
   HARNESS_PROFILE: production
   HARNESS_PROFILE_RUNTIME_WRITE_ENABLED: "false"
   HARNESS_PACKAGE_RUNTIME_WRITE_ENABLED: "false"
   HARNESS_PLUGIN_DEVELOPMENT_MODE: "false"
-  HARNESS_EVENT_STORE_PATH: /var/lib/flawless/harness-events.jsonl
-  HARNESS_EVENT_STORE_FALLBACK_PATH: /tmp/cisre/harness-events.jsonl
+  HARNESS_EVENT_STORE_PATH: /var/lib/opsforge/harness-events.jsonl
+  HARNESS_EVENT_STORE_FALLBACK_PATH: /tmp/opsforge/harness-events.jsonl
   HARNESS_EVENT_STORE_MAX_EVENTS: "20000"
   OPS_STEPWISE_CONFIRMATION_REQUIRED: "true"
   SKILL_EXECUTION_REQUIRED: "true"
-  NODE_EXEC_NAMESPACE: flawless-node-exec
+  NODE_EXEC_NAMESPACE: opsforge-node-exec
   OPS_LLM_PLANNER_TIMEOUT_SECONDS: "60"
   OPS_LLM_PLANNER_MAX_TOKENS: "4096"
   OPS_SKILL_ROUTER_TIMEOUT_SECONDS: "18"
@@ -121,7 +121,7 @@ config:
   OPS_ROOT_CAUSE_TIMEOUT_SECONDS: "120"
   LLM_READ_TIMEOUT_SECONDS: "120"
   SRE_DIAGNOSIS_TIMEOUT_SECONDS: "135"
-  NODE_EXEC_IMAGE: ghcr.io/your-org/cisre-node-exec:1.36
+  NODE_EXEC_IMAGE: ghcr.io/your-org/opsforge-node-exec:1.36
   ALLOWED_NAMESPACES: all
   CMDB_ALLOWED_NAMESPACES: all
   AUTO_OPS_DEFAULT_STORAGE_CLASS: standard

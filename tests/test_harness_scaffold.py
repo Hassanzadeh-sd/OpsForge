@@ -12,7 +12,7 @@ from backend.app.services.harness_scaffold import build_plugin_project
 class HarnessScaffoldTests(unittest.TestCase):
     def test_scaffold_exports_a_complete_team_plugin_project(self):
         source = textwrap.dedent("""
-            apiVersion: cisre.io/v1alpha1
+            apiVersion: opsforge.io/v1alpha1
             kind: HarnessPlugin
             metadata:
               name: team.database-observer

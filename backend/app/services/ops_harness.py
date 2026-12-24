@@ -14,11 +14,11 @@ from datetime import datetime, timezone
 from typing import Any
 
 
-from backend.app.services.harness_plugins import CISRE_HARNESS_RUNTIME
+from backend.app.services.harness_plugins import OpsForge_HARNESS_RUNTIME
 from backend.app.services.harness_events import HARNESS_EVENT_STORE
 
 
-HARNESS_VERSION = "CISREDurableHarness/v3"
+HARNESS_VERSION = "OpsForgeDurableHarness/v3"
 PHASES = ("evidence", "root_cause", "change", "verification")
 
 
@@ -71,7 +71,7 @@ def new_ops_harness(
         session_id or plan.get("_harness_session_id") or f"session-{uuid.uuid4().hex[:20]}"
     )
     resolved_parent_id = str(parent_session_id or plan.get("_parent_job_id") or "")
-    plugin_runtime = CISRE_HARNESS_RUNTIME.diagnostics()
+    plugin_runtime = OpsForge_HARNESS_RUNTIME.diagnostics()
     state = {
         "version": HARNESS_VERSION,
         "session_id": resolved_session_id,

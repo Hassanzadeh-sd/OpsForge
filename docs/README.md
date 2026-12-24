@@ -1,10 +1,10 @@
-# CISRE 用户使用与部署手册
+# OpsForge 用户使用与部署手册
 
-这份文档只面向平台使用者、部署人员和现场运维人员。开发代码、模块负责人、数据库/VM/存储接入和 AI/Vibe Coding 兼容规则请看 [CISRE 代码架构、团队协作与扩展接入指南](TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md)。
+这份文档只面向平台使用者、部署人员和现场运维人员。开发代码、模块负责人、数据库/VM/存储接入和 AI/Vibe Coding 兼容规则请看 [OpsForge 代码架构、团队协作与扩展接入指南](TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md)。
 
 ## 1. 产品是什么
 
-CISRE 是面向 Kubernetes、Rancher 多集群、数据库、虚拟机、中间件、企业存储和混合云环境的全栈基础设施智能可靠性控制平台。它把资源证据、CMDB 拓扑、Prometheus 指标、日志、链路、LLM 诊断和受控修复组织成一个闭环：
+OpsForge 是面向 Kubernetes、Rancher 多集群、数据库、虚拟机、中间件、企业存储和混合云环境的全栈基础设施智能可靠性控制平台。它把资源证据、CMDB 拓扑、Prometheus 指标、日志、链路、LLM 诊断和受控修复组织成一个闭环：
 
 ```text
 发现异常 -> 收集证据 -> 判断根因 -> 计算影响 -> 生成方案
@@ -14,7 +14,7 @@ CISRE 是面向 Kubernetes、Rancher 多集群、数据库、虚拟机、中间�
 平台不会直接执行 LLM 输出的任意 Shell。所有写操作都必须进入动作白名单、风险门禁、人工确认、最小权限执行和恢复验证流程。
 
 官方 DeepSeek Harness 的选型、能力映射和生产安全边界见
-[CISRE × 官方 DeepSeek Harness 适配设计](DEEPSEEK_HARNESS_INTEGRATION_ZH.md)。
+[OpsForge × 官方 DeepSeek Harness 适配设计](DEEPSEEK_HARNESS_INTEGRATION_ZH.md)。
 
 ## 2. 主要功能怎么用
 
@@ -124,7 +124,7 @@ CISRE 是面向 Kubernetes、Rancher 多集群、数据库、虚拟机、中间�
 | `CALICO_FLOW_URL` / `CALICO_GOLDMANE_FLOW_URL` | Calico Flow Logs、Whisker/Goldmane 或企业导出的 flow API |
 | `HUBBLE_FLOW_URL` / `HUBBLE_RELAY_HTTP_URL` | 接入 Cilium Hubble 输出的 flow JSON |
 | `BEYLA_LOKI_FLOW_ENABLED` | 没有现成 eBPF 服务时，读取 Beyla 输出到 Loki 的 `network_flow` 日志，默认 `true` |
-| `BEYLA_LOKI_NAMESPACE` | Beyla 采集器命名空间，默认 `flawless-ebpf` |
+| `BEYLA_LOKI_NAMESPACE` | Beyla 采集器命名空间，默认 `opsforge-ebpf` |
 | `EBPF_TOPOLOGY_FUSION_ENABLED` | 是否把 eBPF 观测到的真实调用边融合进拓扑影响分析，默认 `true` |
 | `FLOW_OBSERVATION_URL` | 接入 Hubble/Kiali/自研流量接口，返回 flows/items/data 数组 |
 | `FLOW_OBSERVATION_TOKEN` | 流量接口 Token，生产建议放 Secret |
@@ -133,22 +133,22 @@ CISRE 是面向 Kubernetes、Rancher 多集群、数据库、虚拟机、中间�
 
 权限边界：
 
-- CISRE 主应用容器不直接运行 eBPF 抓包逻辑，不要求 `privileged`、`hostNetwork` 或额外 Linux capability。
+- OpsForge 主应用容器不直接运行 eBPF 抓包逻辑，不要求 `privileged`、`hostNetwork` 或额外 Linux capability。
 - 如果集群没有 eBPF 服务，可从 0 部署内置 Beyla Collector：
 
 ```bash
 kubectl apply -f manifests/grafana-observability.yaml
 kubectl apply -f manifests/ebpf-beyla.yaml
-kubectl rollout restart deployment/flawless -n k8s-agent
+kubectl rollout restart deployment/opsforge -n k8s-agent
 ```
 
-- Beyla 以 DaemonSet 运行在 `flawless-ebpf` 命名空间，输出 `network_flow` 日志；Alloy 会收集到 Loki，平台再把这些真实流量融合到“拓扑影响”和“外部数据流”。
+- Beyla 以 DaemonSet 运行在 `opsforge-ebpf` 命名空间，输出 `network_flow` 日志；Alloy 会收集到 Loki，平台再把这些真实流量融合到“拓扑影响”和“外部数据流”。
 - flannel：flannel 负责基础三层网络，本身不提供 Hubble 风格的 flow API；可使用上面的 Beyla Collector，或接入企业 eBPF Collector、DeepFlow/Pixie/Tetragon 等已批准采集器的 HTTP API，并填 `FLANNEL_EBPF_FLOW_URL` 或 `EBPF_FLOW_URL`。
 - canal：canal 通常是 flannel 数据面 + Calico policy；优先接 `CANAL_EBPF_FLOW_URL`，也可接 Calico Flow/Goldmane API。
 - calico：可接 `CALICO_FLOW_URL` 或 `CALICO_GOLDMANE_FLOW_URL`；平台会解析 Calico 常见的 `src_* / dst_* / action / proto / bytes` 字段。
 - cilium：如集群已有 Cilium/Hubble，直接把 Hubble/Relay/企业 Collector 的 HTTP 地址填入 `HUBBLE_FLOW_URL` 或 `HUBBLE_RELAY_HTTP_URL`。
 - 如组织安全部门要求更细粒度权限，可以把 Beyla 的 `privileged: true` 收敛为官方支持的 Linux capabilities；生产评审前请在测试集群验证内核和容器运行时兼容性。
-- 主应用继续以非 root、只读根文件系统运行；运行时状态写入 `/var/lib/flawless` PVC，临时缓存写入 `/tmp`。
+- 主应用继续以非 root、只读根文件系统运行；运行时状态写入 `/var/lib/opsforge` PVC，临时缓存写入 `/tmp`。
 
 ### 发布治理与错误预算
 
@@ -190,7 +190,7 @@ kubectl rollout restart deployment/flawless -n k8s-agent
 
 | PVC | 用途 | 默认容量 |
 |---|---|---:|
-| `flawless-runtime-store` | 运维审计、SLO、发布治理、模型实验、前端添加的运维 Skills、知识库索引等运行时数据 | 5Gi |
+| `opsforge-runtime-store` | 运维审计、SLO、发布治理、模型实验、前端添加的运维 Skills、知识库索引等运行时数据 | 5Gi |
 | `k8s-agent-prometheus-data` | 本地 Prometheus 指标数据 | 30Gi |
 | `k8s-agent-loki-data` | Loki 日志数据 | 20Gi |
 | `k8s-agent-tempo-data` | Tempo Trace 数据 | 20Gi |
@@ -211,8 +211,8 @@ kubectl rollout restart deployment/flawless -n k8s-agent
 也可以手工构建单镜像：
 
 ```bash
-docker build --target backend-runtime -t <registry>/flawless-api:<tag> .
-docker push <registry>/flawless-api:<tag>
+docker build --target backend-runtime -t <registry>/opsforge-api:<tag> .
+docker push <registry>/opsforge-api:<tag>
 ```
 
 `backend-runtime` 镜像内已经包含 `frontend/dist`，默认不需要单独构建 `frontend-runtime`。只有明确采用独立 Nginx Web 部署时，才设置 `BUILD_WEB_IMAGE=true` 并额外构建 Web 镜像。
@@ -287,7 +287,7 @@ kubectl apply -f manifests/grafana-observability.yaml
 观测栈可按组织已有平台选择性部署。更新后执行：
 
 ```bash
-kubectl rollout restart deployment/flawless -n k8s-agent
+kubectl rollout restart deployment/opsforge -n k8s-agent
 kubectl rollout restart deployment/k8s-agent-api -n k8s-agent
 kubectl rollout status deployment/k8s-agent-api -n k8s-agent
 ```
@@ -310,7 +310,7 @@ kubectl get --raw /readyz
 
 ## 9. 运维 Skill 编写与添加指南
 
-Skill 是把资深运维人员的经验注入平台的标准方式。当前实现兼容 Agent Skills 开放规范：每项 Skill 都是独立目录，以 `SKILL.md` 为跨智能体可读主体，以 `references/ops-policy.yaml` 保存 CISRE 的证据、动作和恢复门禁。SRE Run 按“元数据发现 -> 命中后加载正文”的渐进披露方式使用 Skill。
+Skill 是把资深运维人员的经验注入平台的标准方式。当前实现兼容 Agent Skills 开放规范：每项 Skill 都是独立目录，以 `SKILL.md` 为跨智能体可读主体，以 `references/ops-policy.yaml` 保存 OpsForge 的证据、动作和恢复门禁。SRE Run 按“元数据发现 -> 命中后加载正文”的渐进披露方式使用 Skill。
 
 ```text
 ops-skills/
@@ -340,10 +340,10 @@ ops-skills/
 
 - 点击 Skill 卡片的 **导出**，获得可移植 ZIP，可交给 Codex、Claude Code 或其他 Agent Skills 兼容智能体。
 - 点击 **导入 Skill** 上传标准 ZIP。只包含 `SKILL.md` 的通用 Skill 会以“指令型”导入，不自动取得集群写权限。
-- 带 `references/ops-policy.yaml` 的 CISRE Skill 会恢复结构化证据、动作和恢复判据。
+- 带 `references/ops-policy.yaml` 的 OpsForge Skill 会恢复结构化证据、动作和恢复判据。
 - ZIP 中的 `scripts/` 可以随包迁移，但在本平台始终默认为不可信；只有 `OPS_APPROVED_SCRIPTS_JSON` 中登记的 `script_id` 才能成为执行候选。
 - 旧 `OPS_SKILL_STORE_PATH` JSON 会在启动时自动迁移到 `OPS_SKILL_ROOT`，之后以目录包为事实来源。
-- K8S 部署已把 `/var/lib/flawless` 挂载到 `flawless-runtime-store` PVC，Pod 重建不会丢失前端添加的 Skill。
+- K8S 部署已把 `/var/lib/opsforge` 挂载到 `opsforge-runtime-store` PVC，Pod 重建不会丢失前端添加的 Skill。
 
 ### 可选的企业批准脚本
 
@@ -415,7 +415,7 @@ Skill 名称：PVC 权限导致 CrashLoop 修复
 
 ### 发布审计提示只读文件系统
 
-应用更新后的 `manifests/frontend.yaml`。主审计写入 `/var/lib/flawless` PVC；容器 `/tmp` 已挂载 `emptyDir` 作为 Python 临时文件和应急路径。页面出现“应急存储”提示时，提交可以继续，但应尽快恢复 PVC 写入，避免 Pod 重建后丢失临时审计。
+应用更新后的 `manifests/frontend.yaml`。主审计写入 `/var/lib/opsforge` PVC；容器 `/tmp` 已挂载 `emptyDir` 作为 Python 临时文件和应急路径。页面出现“应急存储”提示时，提交可以继续，但应尽快恢复 PVC 写入，避免 Pod 重建后丢失临时审计。
 
 ### 只能看到一个 Rancher 集群
 

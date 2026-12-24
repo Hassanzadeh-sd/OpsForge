@@ -2,7 +2,7 @@
 
 ## 1. 这次实现解决了什么
 
-Flawless 的标准 Deployment 发布不再一次性修改全部副本。发布计划先由爆炸半径算法计算允许的灰度上限，再由 Argo Rollouts 在 Kubernetes 中执行真实 canary：
+OpsForge 的标准 Deployment 发布不再一次性修改全部副本。发布计划先由爆炸半径算法计算允许的灰度上限，再由 Argo Rollouts 在 Kubernetes 中执行真实 canary：
 
 ```text
 人工批准发布
@@ -16,7 +16,7 @@ Flawless 的标准 Deployment 发布不再一次性修改全部副本。发布�
   → 人工二次批准后全量晋级
 ```
 
-任何一批出现硬性 SLI 或错误预算违规时，Argo 自动恢复 stableRS。Flawless 随后还会把源 Deployment 的 Pod template 恢复为 stableRS 对应模板，避免声明态残留失败版本。只有运行副本和源声明态都恢复后，回滚才记为完成。
+任何一批出现硬性 SLI 或错误预算违规时，Argo 自动恢复 stableRS。OpsForge 随后还会把源 Deployment 的 Pod template 恢复为 stableRS 对应模板，避免声明态残留失败版本。只有运行副本和源声明态都恢复后，回滚才记为完成。
 
 ## 2. SRE 约束
 
@@ -67,7 +67,7 @@ ARGO_ROLLOUTS_IMAGE=registry.example.com/platform/argo-rollouts:v1.9.1 \
   deploy/argo-rollouts/install-domestic.sh
 ```
 
-## 4. 部署 Flawless 变更
+## 4. 部署 OpsForge 变更
 
 Helm Chart 和原生 RBAC 已包含以下能力：
 
@@ -86,13 +86,13 @@ kubectl apply -f manifests/deployment.yaml
 Helm：
 
 ```bash
-helm upgrade --install flawless ./charts/flawless \
+helm upgrade --install opsforge ./charts/opsforge \
   --namespace k8s-agent \
   --create-namespace \
-  -f charts/flawless/values-production.example.yaml
+  -f charts/opsforge/values-production.example.yaml
 ```
 
-AnalysisRun 从 Argo 控制器所在 namespace 回调 Flawless，因此地址必须使用跨 namespace 可解析的 FQDN，例如：
+AnalysisRun 从 Argo 控制器所在 namespace 回调 OpsForge，因此地址必须使用跨 namespace 可解析的 FQDN，例如：
 
 ```text
 http://k8s-agent-api.k8s-agent.svc.cluster.local:8080

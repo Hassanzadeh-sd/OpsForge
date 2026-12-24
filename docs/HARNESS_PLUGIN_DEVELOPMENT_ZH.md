@@ -1,20 +1,20 @@
-# CISRE Harness 插件开发与运行手册
+# OpsForge Harness 插件开发与运行手册
 
 官方 DeepSeek Harness 的插件、Service seam、事件、Profile/Bundle/Patch 和动态扩展设计已映射到本运行时；跨团队的数据库/VM/存储接入清单见 [PLUGIN_TEAM_ONBOARDING_ZH.md](./PLUGIN_TEAM_ONBOARDING_ZH.md)。
 
 ## 1. 目标与边界
 
-CISRE 已把 DeepSeek Harness 的核心组合思想落到现有生产运维控制面：功能以插件提供服务，消费者只依赖服务名；Profile 按顺序组合 Bundle 并应用 Patch；插件加载、卸载、事件与运维阶段写入追加式会话事件流。
+OpsForge 已把 DeepSeek Harness 的核心组合思想落到现有生产运维控制面：功能以插件提供服务，消费者只依赖服务名；Profile 按顺序组合 Bundle 并应用 Patch；插件加载、卸载、事件与运维阶段写入追加式会话事件流。
 
-这不是把 Kubernetes 写权限交给第三方插件。任何真实变更仍必须走 CISRE 的固定链路：
+这不是把 Kubernetes 写权限交给第三方插件。任何真实变更仍必须走 OpsForge 的固定链路：
 
 `typed action → policy/risk → human approval → executor → same-target readback → recovery verifier → record`
 
-外置插件不能注册 `kubernetes:mutate`、`ops:execute` 或 `secrets:read`，也不能在 API 进程内执行任意 Python。需要接企业系统的执行能力时，应实现独立隔离服务，再由 CISRE 的受信 Provider/Adapter 契约调用。
+外置插件不能注册 `kubernetes:mutate`、`ops:execute` 或 `secrets:read`，也不能在 API 进程内执行任意 Python。需要接企业系统的执行能力时，应实现独立隔离服务，再由 OpsForge 的受信 Provider/Adapter 契约调用。
 
 ## 2. 目录契约
 
-默认根目录由 `HARNESS_PLUGIN_ROOT` 指定，生产清单使用 `/var/lib/cisre/harness`，它位于 API 的 runtime-store PVC 中：
+默认根目录由 `HARNESS_PLUGIN_ROOT` 指定，生产清单使用 `/var/lib/opsforge/harness`，它位于 API 的 runtime-store PVC 中：
 
 ```text
 harness/
@@ -26,14 +26,14 @@ harness/
     └── team-production.yaml
 ```
 
-示例位于 `examples/harness/`。把对应文件放入上述目录，调用 `POST /api/harness/plugins/reload` 即可发现，不需要修改、重新编译或重新发布 CISRE 核心镜像。
+示例位于 `examples/harness/`。把对应文件放入上述目录，调用 `POST /api/harness/plugins/reload` 即可发现，不需要修改、重新编译或重新发布 OpsForge 核心镜像。
 
 ## 3. 插件声明
 
 插件必须声明稳定 ID、语义化版本、提供/需要的服务、事件模式、作用域与权限：
 
 ```yaml
-apiVersion: cisre.io/v1alpha1
+apiVersion: opsforge.io/v1alpha1
 kind: HarnessPlugin
 metadata:
   name: team.database-inventory
@@ -74,7 +74,7 @@ spec:
 Bundle 是有序插件集合及默认 Patch。Profile 依次叠加 Bundle，最后应用自己的 Patch：
 
 ```yaml
-apiVersion: cisre.io/v1alpha1
+apiVersion: opsforge.io/v1alpha1
 kind: HarnessProfile
 metadata: {name: team-production}
 spec:
@@ -107,14 +107,14 @@ HARNESS_PACKAGE_RUNTIME_WRITE_ENABLED: "true"
 
 文件读写、网络、子进程属于特权能力。签名摘要必须列入 `HARNESS_TRUSTED_PLUGIN_DIGESTS`，且权限还要列入 `HARNESS_TRUSTED_PLUGIN_PERMISSIONS`。即使签名通过，`kubernetes:mutate`、`ops:execute` 和 `secrets:read` 仍由核心保留。
 
-这比把第三方代码动态导入 API 进程更容易证明隔离边界。独立 Provider 服务应使用容器级只读根文件系统、NetworkPolicy、专用 ServiceAccount 和资源限制；CISRE 只保存其非敏感服务声明。
+这比把第三方代码动态导入 API 进程更容易证明隔离边界。独立 Provider 服务应使用容器级只读根文件系统、NetworkPolicy、专用 ServiceAccount 和资源限制；OpsForge 只保存其非敏感服务声明。
 
 签名 remote Provider 可以声明只读 JSON 操作：
 
 ```yaml
 runtime:
   type: remote
-  endpoint: http://database-provider.cisre.svc.cluster.local:9000/invoke
+  endpoint: http://database-provider.opsforge.svc.cluster.local:9000/invoke
   operations:
     - {id: discover, read_only: true}
     - {id: collect_evidence, read_only: true}
@@ -124,7 +124,7 @@ runtime:
 
 ## 6. 事件溯源、回放与分支
 
-运维 Harness 每个阶段都会持久化 `cisre.session-event/v1`：事件包含 session、sequence、parent、phase、plugin/tool、target 和前一事件哈希。敏感字段和 Bearer 值在写盘前脱敏。
+运维 Harness 每个阶段都会持久化 `opsforge.session-event/v1`：事件包含 session、sequence、parent、phase、plugin/tool、target 和前一事件哈希。敏感字段和 Bearer 值在写盘前脱敏。
 
 接口：
 

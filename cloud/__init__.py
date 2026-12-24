@@ -1,2 +1,2 @@
-"""Cloud provider plugin contracts for flawless AIOps."""
+"""Cloud provider plugin contracts for opsforge AIOps."""
 

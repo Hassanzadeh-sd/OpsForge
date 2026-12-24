@@ -13,10 +13,10 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Protocol, runtime_checkable
 
 
-ADAPTER_CONTRACT_VERSION = "cisre.infrastructure.adapter/v1"
-RESOURCE_CONTRACT_VERSION = "cisre.infrastructure.resource/v1"
-EVIDENCE_CONTRACT_VERSION = "cisre.infrastructure.evidence/v1"
-VERIFICATION_CONTRACT_VERSION = "cisre.infrastructure.verification/v1"
+ADAPTER_CONTRACT_VERSION = "opsforge.infrastructure.adapter/v1"
+RESOURCE_CONTRACT_VERSION = "opsforge.infrastructure.resource/v1"
+EVIDENCE_CONTRACT_VERSION = "opsforge.infrastructure.evidence/v1"
+VERIFICATION_CONTRACT_VERSION = "opsforge.infrastructure.verification/v1"
 SUPPORTED_DOMAINS = {
     "database", "virtual_machine", "storage", "middleware", "cloud_service", "network",
 }
@@ -152,7 +152,7 @@ class VerificationResult:
 
 @runtime_checkable
 class ReadOnlyInfrastructureAdapter(Protocol):
-    """Only interface teams need to implement inside the CISRE process."""
+    """Only interface teams need to implement inside the OpsForge process."""
 
     descriptor: AdapterDescriptor
 

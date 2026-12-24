@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Generate a persuasion deck: CISRE as the internal SRE harness / unified ops platform.
+"""Generate a persuasion deck: OpsForge as the internal SRE harness / unified ops platform.
 
 Pure-stdlib PPTX writer (OpenXML + zip). No third-party dependency.
 """
@@ -129,7 +129,7 @@ def footer(page: int, total: int) -> str:
     s = (
         _rect(0, SLIDE_H - 300000, SLIDE_W, 300000, LIGHT)
         + _txbox(500000, SLIDE_H - 260000, 8000000, 220000,
-                 _para(_run("CISRE · 企业统一运维平台 · 内部 SRE Harness", sz=1000, color=GRAY)),
+                 _para(_run("OpsForge · 企业统一运维平台 · 内部 SRE Harness", sz=1000, color=GRAY)),
                  anchor="ctr")
         + _txbox(SLIDE_W - 1200000, SLIDE_H - 260000, 700000, 220000,
                  _para(_run(f"{page} / {total}", sz=1000, color=GRAY), align="r"), anchor="ctr")
@@ -191,11 +191,11 @@ def title_slide() -> str:
                  _para(_run("让基础设施自解释、", sz=5000, bold=True, color=WHITE))
                  + _para(_run("可安全自愈、可证明恢复", sz=5000, bold=True, color=WHITE)))
         + _txbox(1200000, 3950000, 10800000, 900000,
-                 _para(_run("把 CISRE 确立为企业内部统一的运维平台", sz=2600, bold=True, color=ACCENT), spc_after=120000)
+                 _para(_run("把 OpsForge 确立为企业内部统一的运维平台", sz=2600, bold=True, color=ACCENT), spc_after=120000)
                  + _para(_run("一个可作为内部 SRE Harness 的可靠基础框架，覆盖从云到数据库的全栈基础设施", sz=1900, color="BFC9D9")))
         + _rect(1200000, 5050000, 1800000, 60000, ACCENT)
         + _txbox(1200000, 5250000, 10800000, 500000,
-                 _para(_run("CISRE 5.3.0  ·  对标 deepseek-harness (dsh 0.1.0-rc.6)", sz=1500, color="8FA0B8"), spc_after=60000)
+                 _para(_run("OpsForge 5.3.0  ·  对标 deepseek-harness (dsh 0.1.0-rc.6)", sz=1500, color="8FA0B8"), spc_after=60000)
                  + _para(_run("汇报人：＿＿＿＿＿＿    日期：＿＿＿＿＿＿", sz=1500, color="8FA0B8")))
     )
     return _slide(content)
@@ -204,7 +204,7 @@ def title_slide() -> str:
 def agenda_slide(page: int, total: int) -> str:
     items = [
         ("01", "现状与痛点", "为什么传统告警、聊天建议、脚本自动化都不够"),
-        ("02", "我们已有什么", "CISRE 已是一个可审计闭环的 SRE 控制面"),
+        ("02", "我们已有什么", "OpsForge 已是一个可审计闭环的 SRE 控制面"),
         ("03", "与 DeepSeek Harness 的差距", "控制面已对齐，编排与执行面是缺口"),
         ("04", "判定与目标架构", "够做内部 SRE Harness；三层架构覆盖云→数据库"),
         ("05", "路线图、风险与决策请求", "三阶段落地 + 诚实风险 + 今天要拍板的事"),
@@ -256,14 +256,14 @@ def problem_slide(page: int, total: int) -> str:
 def assets_slide(page: int, total: int) -> str:
     items = [
         ("闭环而非聊天", "发现 → 证据 → 诊断 → Skill → 预演 → 审批 → 执行 → 验证 → 学习，全程可审计"),
-        ("持久化 SRE 执行", "CISREDurableHarness/v3：阶段检查点、回执、重复轨迹检测、确定性完成判定"),
-        ("Everything-is-a-Plugin", "CISREPluginHarness/v1：作用域 DI、可逆 Effect、四类事件、12 个内置插件"),
+        ("持久化 SRE 执行", "OpsForgeDurableHarness/v3：阶段检查点、回执、重复轨迹检测、确定性完成判定"),
+        ("Everything-is-a-Plugin", "OpsForgePluginHarness/v1：作用域 DI、可逆 Effect、四类事件、12 个内置插件"),
         ("写后回读 + 恢复验证", "同通道逐字段回读 + 新 Pod/业务恢复判据，只有 recovered=true 才结案"),
         ("Skill 路由 + 成效", "贝叶斯主 Skill 优先 + 经验沉淀，平台越用越强"),
         ("多集群 + 全栈适配", "Rancher / kubeconfig / 云 / 数据库 / VM / 中间件 / 存储统一资源合同"),
     ]
     content = (
-        content_head("Assets", "我们已有什么：CISRE 5.3.0 不是一个\u201c运维聊天框\u201d")
+        content_head("Assets", "我们已有什么：OpsForge 5.3.0 不是一个\u201c运维聊天框\u201d")
         + bullets(items, 520000, 1100000, 11200000, size=1700, gap=150000)
         + footer(page, total)
     )
@@ -319,7 +319,7 @@ def harness_parity_slide(page: int, total: int) -> str:
         ("Web 控制台 / MCP", "React 控制台 + 对外 K8s MCP"),
     ]
     left = _txbox(520000, 1200000, 5400000, 500000,
-                  _para(_run("已对齐（CISRE 原生实现）", sz=1900, bold=True, color=GREEN), spc_after=120000)
+                  _para(_run("已对齐（OpsForge 原生实现）", sz=1900, bold=True, color=GREEN), spc_after=120000)
                   + _para(_run("DSH 的控制面理念已同构落入 Python", sz=1300, color=GRAY)))
     left += bullets(have, 520000, 1850000, 5500000, size=1500, gap=120000, accent=GREEN)
     miss = [
@@ -339,7 +339,7 @@ def harness_parity_slide(page: int, total: int) -> str:
         + left + right
         + _txbox(520000, 6050000, 11200000, 400000,
                  _para(_run("结论：", sz=1600, bold=True, color=NAVY)
-                       + _run("控制面已 70–80% 对齐；通用 harness 把 Shell/FS 交给模型，CISRE 把它们挡在模型边界之外——对企业更安全。", sz=1600, color=GRAY)))
+                       + _run("控制面已 70–80% 对齐；通用 harness 把 Shell/FS 交给模型，OpsForge 把它们挡在模型边界之外——对企业更安全。", sz=1600, color=GRAY)))
         + footer(page, total)
     )
     return _slide(content)
@@ -519,7 +519,7 @@ def verdict_slide(page: int, total: int) -> str:
 def target_arch_slide(page: int, total: int) -> str:
     layers = [
         ("体验层", "Web 控制台 · Headless/CLI · TUI · 统一检索 · 逐条反馈", ACCENT),
-        ("控制面", "CISREDurableHarness/v3 + CISREPluginHarness/v1\n目标驱动 · Subagent/Workflow 编排 · 统一任务/会话存储", NAVY),
+        ("控制面", "OpsForgeDurableHarness/v3 + OpsForgePluginHarness/v1\n目标驱动 · Subagent/Workflow 编排 · 统一任务/会话存储", NAVY),
         ("执行面", "Guarded Executor（动作目录 · 审批 · 回滚 · 回读 · 恢复验证）\nK8s 已就绪 · 基础设施 Adapter · 受控 Runbook · 通用 MCP 客户端", TEAL),
     ]
     rows = ""
@@ -646,7 +646,7 @@ def risk_slide(page: int, total: int) -> str:
 
 def value_slide(page: int, total: int) -> str:
     items = [
-        ("不是再买工具，而是升级底座", "CISRE 已具备 harness 本质能力，投入是补缺口而非重写"),
+        ("不是再买工具，而是升级底座", "OpsForge 已具备 harness 本质能力，投入是补缺口而非重写"),
         ("可证明的可靠性", "写后回读 + 恢复验证 + 审批凭据，让\u201c修好了吗\u201d变成可审计证据"),
         ("安全边界明确", "模型只规划、平台管执行，天然符合企业治理要求"),
         ("一次建设、全栈复用", "统一资源合同 + Adapter，K8s/数据库/VM/云共享同一套审批与验证"),
@@ -664,19 +664,19 @@ def value_slide(page: int, total: int) -> str:
 def ask_slide(page: int, total: int) -> str:
     items = [
         ("今天要拍板的三件事", 0),
-        ("1. 确认 CISRE 为内部统一运维平台 / SRE 基础框架（P0 立项）", 1),
+        ("1. 确认 OpsForge 为内部统一运维平台 / SRE 基础框架（P0 立项）", 1),
         ("2. 授权基础设施接入：K8s → 数据库 → VM → 云（分阶段，先只读后变更）", 1),
         ("3. 组建平台组并分配 P1 资源（Adapter SDK + 受控执行器 + 编排）", 1),
         ("建议第一步", 0),
         ("两周内完成内部镜像/Helm 上线 + SSO/审计基线 + 1–2 个集群试点，用一次真实故障闭环做验收", 1),
     ]
     content = (
-        content_head("Decision", "请求决策：把 CISRE 定为内部统一运维平台")
+        content_head("Decision", "请求决策：把 OpsForge 定为内部统一运维平台")
         + bullets(items, 520000, 1300000, 11200000, size=1800, gap=170000)
         + _rect(520000, 5300000, 11200000, 1200000, NAVY)
         + _txbox(800000, 5500000, 10400000, 800000,
                  _para(_run("让基础设施自解释、可安全自愈、可证明恢复。", sz=2600, bold=True, color=WHITE), align="ctr", spc_after=60000)
-                 + _para(_run("—— CISRE · 企业统一运维平台", sz=1500, color=CYAN), align="ctr"))
+                 + _para(_run("—— OpsForge · 企业统一运维平台", sz=1500, color=CYAN), align="ctr"))
         + footer(page, total)
     )
     return _slide(content)
@@ -687,7 +687,7 @@ def build_deck() -> list[str]:
     slides += [
         section_slide("01", "现状与痛点", "传统方式无法\u201c证明恢复\u201d，经验在平台之外流失", 3, 18),
         problem_slide(4, 18),
-        section_slide("02", "我们已有什么", "CISRE 已是一个可审计闭环的 SRE 控制面", 5, 18),
+        section_slide("02", "我们已有什么", "OpsForge 已是一个可审计闭环的 SRE 控制面", 5, 18),
         assets_slide(6, 18),
         loop_slide(7, 18),
         section_slide("03", "与 DeepSeek Harness 的差距", "内核已对齐，编排与执行广度是缺口", 8, 18),
@@ -712,7 +712,7 @@ def main() -> None:
         agenda_slide(2, 20),
         section_slide("01", "现状与痛点", "传统方式无法\u201c证明恢复\u201d，经验在平台之外流失", 3, 20),
         problem_slide(4, 20),
-        section_slide("02", "我们已有什么", "CISRE 已是一个可审计闭环的 SRE 控制面", 5, 20),
+        section_slide("02", "我们已有什么", "OpsForge 已是一个可审计闭环的 SRE 控制面", 5, 20),
         assets_slide(6, 20),
         loop_slide(7, 20),
         section_slide("03", "与 DeepSeek Harness 的差距", "内核已对齐，编排与执行广度是缺口", 8, 20),
@@ -740,7 +740,7 @@ def main() -> None:
         agenda_slide(2, total),
         section_slide("01", "现状与痛点", "传统方式无法\u201c证明恢复\u201d，经验在平台之外流失", 3, total),
         problem_slide(4, total),
-        section_slide("02", "我们已有什么", "CISRE 已是一个可审计闭环的 SRE 控制面", 5, total),
+        section_slide("02", "我们已有什么", "OpsForge 已是一个可审计闭环的 SRE 控制面", 5, total),
         assets_slide(6, total),
         loop_slide(7, total),
         section_slide("03", "与 DeepSeek Harness 的差距", "内核已对齐，编排与执行广度是缺口", 8, total),
@@ -868,8 +868,8 @@ def main() -> None:
 
     theme = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-        '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="CISRE">'
-        '<a:themeElements><a:clrScheme name="CISRE">'
+        '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="OpsForge">'
+        '<a:themeElements><a:clrScheme name="OpsForge">'
         '<a:dk1><a:srgbClr val="0B2447"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1>'
         '<a:dk2><a:srgbClr val="14366B"/></a:dk2><a:lt2><a:srgbClr val="F1F5FA"/></a:lt2>'
         '<a:accent1><a:srgbClr val="2E86DE"/></a:accent1><a:accent2><a:srgbClr val="00A8CC"/></a:accent2>'
@@ -877,9 +877,9 @@ def main() -> None:
         '<a:accent5><a:srgbClr val="C0392B"/></a:accent5><a:accent6><a:srgbClr val="B9770E"/></a:accent6>'
         '<a:hlink><a:srgbClr val="2E86DE"/></a:hlink><a:folHlink><a:srgbClr val="14366B"/></a:folHlink>'
         '</a:clrScheme>'
-        '<a:fontScheme name="CISRE"><a:majorFont><a:latin typeface="Segoe UI"/><a:ea typeface="Microsoft YaHei"/></a:majorFont>'
+        '<a:fontScheme name="OpsForge"><a:majorFont><a:latin typeface="Segoe UI"/><a:ea typeface="Microsoft YaHei"/></a:majorFont>'
         '<a:minorFont><a:latin typeface="Segoe UI"/><a:ea typeface="Microsoft YaHei"/></a:minorFont></a:fontScheme>'
-        '<a:fmtScheme name="CISRE"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst>'
+        '<a:fmtScheme name="OpsForge"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst>'
         '<a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst>'
         '<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>'
         '<a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst>'
@@ -891,9 +891,9 @@ def main() -> None:
         '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
         'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" '
         'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
-        '<dc:title>CISRE 企业统一运维平台立项提案</dc:title>'
-        '<dc:creator>CISRE Contributors</dc:creator>'
-        '<cp:lastModifiedBy>CISRE</cp:lastModifiedBy>'
+        '<dc:title>OpsForge 企业统一运维平台立项提案</dc:title>'
+        '<dc:creator>OpsForge Contributors</dc:creator>'
+        '<cp:lastModifiedBy>OpsForge</cp:lastModifiedBy>'
         '<cp:revision>1</cp:revision>'
         '</cp:coreProperties>'
     )
@@ -902,7 +902,7 @@ def main() -> None:
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" '
         'xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">'
-        '<Application>CISRE</Application></Properties>'
+        '<Application>OpsForge</Application></Properties>'
     )
 
     pres_props = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:presentationPr xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>'
@@ -913,7 +913,7 @@ def main() -> None:
                   '<p:guideLst/></p:cSldViewPr></p:slideViewPr></p:viewPr>')
 
     out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                       "docs", "CISRE_ENTERPRISE_OPS_PLATFORM.pptx")
+                       "docs", "ENTERPRISE_OPS_PLATFORM.pptx")
 
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", content_types)

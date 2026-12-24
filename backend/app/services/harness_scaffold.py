@@ -1,8 +1,8 @@
-"""Generate a self-contained, reviewable CISRE team plugin project.
+"""Generate a self-contained, reviewable OpsForge team plugin project.
 
 The archive is intentionally a source scaffold, not executable code loaded
 inside the control plane.  Teams own the isolated Provider and Skills while
-CISRE keeps mutation authority, approval and recovery verification.
+OpsForge keeps mutation authority, approval and recovery verification.
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def build_plugin_project(manifest_source: str, package: dict[str, Any]) -> tuple
         "README.md": _block(f"""
             # {plugin_id}
 
-            CISRE `{domain}` 领域插件项目。它提供事实、证据、恢复验证和 Skill，
+            OpsForge `{domain}` 领域插件项目。它提供事实、证据、恢复验证和 Skill，
             不直接持有生产变更权限。
 
             ## 本地开发
@@ -39,10 +39,10 @@ def build_plugin_project(manifest_source: str, package: dict[str, Any]) -> tuple
             2. 在 `skills/{skill_id}/SKILL.md` 中写清触发证据、动作提案、回滚和恢复判据。
             3. 运行 `python -m pytest tests`。
             4. 构建并推送 `{image}`，再应用 `deploy/deployment.yaml`。
-            5. 将 `manifest.yaml` 的 runtime 改为远程 Provider Service 地址，在 CISRE
+            5. 将 `manifest.yaml` 的 runtime 改为远程 Provider Service 地址，在 OpsForge
                “平台能力 → 插件中心”校验并安装。
 
-            真实变更必须由插件返回 typed proposal，进入 CISRE 的策略、爆炸半径、
+            真实变更必须由插件返回 typed proposal，进入 OpsForge 的策略、爆炸半径、
             人工逐项审批、领域执行器、同目标回读和恢复验证链路。
         """),
         "provider/app.py": _block(f''' 
@@ -76,7 +76,7 @@ def build_plugin_project(manifest_source: str, package: dict[str, Any]) -> tuple
                 # must come from a workload identity or Secret reference and
                 # must never be returned in evidence.
                 return {{
-                    "contract_version": "cisre.infrastructure.evidence/v1",
+                    "contract_version": "opsforge.infrastructure.evidence/v1",
                     "plugin": "{plugin_id}",
                     "domain": "{domain}",
                     "operation": request.operation,
@@ -104,10 +104,10 @@ def build_plugin_project(manifest_source: str, package: dict[str, Any]) -> tuple
             kind: Deployment
             metadata:
               name: {plugin_id.replace('.', '-')}
-              namespace: cisre-plugins
+              namespace: opsforge-plugins
               labels:
                 app.kubernetes.io/name: {plugin_id.replace('.', '-')}
-                app.kubernetes.io/part-of: cisre
+                app.kubernetes.io/part-of: opsforge
             spec:
               replicas: 2
               selector:
@@ -140,7 +140,7 @@ def build_plugin_project(manifest_source: str, package: dict[str, Any]) -> tuple
             kind: Service
             metadata:
               name: {plugin_id.replace('.', '-')}
-              namespace: cisre-plugins
+              namespace: opsforge-plugins
             spec:
               selector:
                 app.kubernetes.io/name: {plugin_id.replace('.', '-')}
@@ -175,7 +175,7 @@ def build_plugin_project(manifest_source: str, package: dict[str, Any]) -> tuple
 
             ## Completion contract
 
-            CISRE closes the incident only after human approval, executor receipt,
+            OpsForge closes the incident only after human approval, executor receipt,
             same-target readback and fresh verification of every mandatory criterion.
         """),
         "tests/test_provider_contract.py": _block("""
@@ -211,7 +211,7 @@ def build_plugin_project(manifest_source: str, package: dict[str, Any]) -> tuple
             - Provider 默认无生产写权限、无宿主机 Shell、无 Kubernetes mutation authority。
             - 凭据仅通过工作负载身份或 Secret 引用注入，不进入 Manifest、模型上下文、事件和日志。
             - 插件只能提供库存、证据、验证和 typed proposal。
-            - 任何真实变更都必须经过 CISRE 策略与爆炸半径评估、人工审批、受控执行器、
+            - 任何真实变更都必须经过 OpsForge 策略与爆炸半径评估、人工审批、受控执行器、
               同目标写后回读、恢复验证和不可篡改审计。
             - 验证 API 返回、模型结论或旧实例健康都不能单独证明恢复。
         """),

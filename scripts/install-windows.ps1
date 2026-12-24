@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$InstallDir = (Join-Path $HOME "Flawless"),
+    [string]$InstallDir = (Join-Path $HOME "OpsForge"),
     [ValidateRange(1, 65535)]
     [int]$Port = 8080,
     [switch]$China,
@@ -9,11 +9,11 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
-$RepositoryUrl = "https://github.com/your-org/Flawless.git"
+$RepositoryUrl = "https://github.com/Hassanzadeh-sd/OpsForge.git"
 $Branch = "main"
 
 function Fail([string]$Message) {
-    throw "[flawless-windows] ERROR: $Message"
+    throw "[opsforge-windows] ERROR: $Message"
 }
 
 function Invoke-Checked {
@@ -60,7 +60,7 @@ function Convert-ToDockerHost([string]$Value) {
 }
 
 if ($Port -in @(8100, 8101, 8102, 8103, 8105, 8200, 8300)) {
-    Fail "port $Port is reserved by an internal Flawless service"
+    Fail "port $Port is reserved by an internal OpsForge service"
 }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     Fail "Git for Windows is required: https://git-scm.com/download/win"
@@ -73,7 +73,7 @@ if ($wasExisting) {
         Fail "$InstallDir exists but is not a Git checkout"
     }
     $origin = Get-GitValue -Arguments @("-C", $InstallDir, "remote", "get-url", "origin")
-    if ((Get-CanonicalOrigin $origin) -ne "your-org/Flawless") {
+    if ((Get-CanonicalOrigin $origin) -ne "Hassanzadeh-sd/OpsForge") {
         Fail "$InstallDir points to an unexpected origin: $origin"
     }
     $dirty = Get-GitValue -Arguments @("-C", $InstallDir, "status", "--porcelain")
@@ -86,7 +86,7 @@ if ($wasExisting) {
         Fail "$InstallDir must be on branch main (current: $currentBranch)"
     }
     $beforeRevision = Get-GitValue -Arguments @("-C", $InstallDir, "rev-parse", "HEAD")
-    Write-Host "[flawless-windows] fetching the latest origin/main"
+    Write-Host "[opsforge-windows] fetching the latest origin/main"
     Invoke-Checked -FilePath git -Arguments @("-C", $InstallDir, "fetch", "--prune", "origin", "main")
     Invoke-Checked -FilePath git -Arguments @("-C", $InstallDir, "merge", "--ff-only", "origin/main")
 } else {
@@ -94,7 +94,7 @@ if ($wasExisting) {
     if ($parent) {
         New-Item -ItemType Directory -Force -Path $parent | Out-Null
     }
-    Write-Host "[flawless-windows] cloning main into $InstallDir"
+    Write-Host "[opsforge-windows] cloning main into $InstallDir"
     Invoke-Checked -FilePath git -Arguments @("clone", "--depth", "1", "--branch", "main", "--single-branch", $RepositoryUrl, $InstallDir)
 }
 
@@ -103,10 +103,10 @@ $remoteRevision = Get-GitValue -Arguments @("-C", $InstallDir, "rev-parse", "ori
 if ($revision -ne $remoteRevision) {
     Fail "installed revision does not exactly match origin/main"
 }
-Write-Host "[flawless-windows] verified latest main revision: $($revision.Substring(0, 12))"
+Write-Host "[opsforge-windows] verified latest main revision: $($revision.Substring(0, 12))"
 
 if ($NoStart) {
-    Write-Host "[flawless-windows] update complete; start skipped"
+    Write-Host "[opsforge-windows] update complete; start skipped"
     return
 }
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
@@ -124,20 +124,20 @@ if ($LASTEXITCODE -ne 0 -or $composeVersion -notmatch '^v?2\.') {
 $envFile = Join-Path $InstallDir ".env"
 if (-not (Test-Path -LiteralPath $envFile)) {
     Copy-Item -LiteralPath (Join-Path $InstallDir ".env.example") -Destination $envFile
-    Write-Host "[flawless-windows] created .env from .env.example"
+    Write-Host "[opsforge-windows] created .env from .env.example"
 }
 
-$env:FLAWLESS_PORT = $Port.ToString()
-$env:FLAWLESS_DOCKER_LLM_API_BASE = Convert-ToDockerHost (Get-DotEnvValue $envFile "LLM_API_BASE" "http://localhost:11434/v1")
-$env:FLAWLESS_DOCKER_EMBEDDING_API_BASE = Convert-ToDockerHost (Get-DotEnvValue $envFile "EMBEDDING_API_BASE" "http://localhost:11434/v1")
+$env:OPSFORGE_PORT = $Port.ToString()
+$env:OPSFORGE_DOCKER_LLM_API_BASE = Convert-ToDockerHost (Get-DotEnvValue $envFile "LLM_API_BASE" "http://localhost:11434/v1")
+$env:OPSFORGE_DOCKER_EMBEDDING_API_BASE = Convert-ToDockerHost (Get-DotEnvValue $envFile "EMBEDDING_API_BASE" "http://localhost:11434/v1")
 if ($China) {
-    $env:FLAWLESS_NODE_IMAGE = "docker.m.daocloud.io/library/node:24-slim"
-    $env:FLAWLESS_PYTHON_IMAGE = "docker.m.daocloud.io/library/python:3.13-slim"
-    $env:FLAWLESS_NGINX_IMAGE = "docker.m.daocloud.io/nginxinc/nginx-unprivileged:stable-alpine3.23"
-    $env:FLAWLESS_NPM_REGISTRY = "https://registry.npmmirror.com"
-    $env:FLAWLESS_PIP_INDEX_URL = "https://mirrors.aliyun.com/pypi/simple"
-    $env:FLAWLESS_PIP_TRUSTED_HOST = "mirrors.aliyun.com"
-    $env:FLAWLESS_DEBIAN_MIRROR = "https://mirrors.aliyun.com/debian"
+    $env:OPSFORGE_NODE_IMAGE = "docker.m.daocloud.io/library/node:24-slim"
+    $env:OPSFORGE_PYTHON_IMAGE = "docker.m.daocloud.io/library/python:3.13-slim"
+    $env:OPSFORGE_NGINX_IMAGE = "docker.m.daocloud.io/nginxinc/nginx-unprivileged:stable-alpine3.23"
+    $env:OPSFORGE_NPM_REGISTRY = "https://registry.npmmirror.com"
+    $env:OPSFORGE_PIP_INDEX_URL = "https://mirrors.aliyun.com/pypi/simple"
+    $env:OPSFORGE_PIP_TRUSTED_HOST = "mirrors.aliyun.com"
+    $env:OPSFORGE_DEBIAN_MIRROR = "https://mirrors.aliyun.com/debian"
 }
 
 $context = (& docker context show 2>$null | Out-String).Trim()
@@ -150,10 +150,10 @@ if ($LASTEXITCODE -eq 0 -and $context) {
 
 $composeArguments = @("compose", "--project-directory", $InstallDir, "-f", (Join-Path $InstallDir "compose.yaml"))
 if ($wasExisting -and $beforeRevision -ne $revision) {
-    Write-Host "[flawless-windows] stopping the previous revision"
+    Write-Host "[opsforge-windows] stopping the previous revision"
     & docker @composeArguments down *> $null
 }
-Write-Host "[flawless-windows] building and starting Flawless with Docker"
+Write-Host "[opsforge-windows] building and starting OpsForge with Docker"
 Invoke-Checked -FilePath docker -Arguments ($composeArguments + @("up", "-d", "--build"))
 
 $url = "http://127.0.0.1:$Port"
@@ -162,7 +162,7 @@ for ($attempt = 1; $attempt -le 90; $attempt++) {
         Invoke-WebRequest -UseBasicParsing -Uri "$url/health" -TimeoutSec 3 | Out-Null
         $health = Invoke-RestMethod -Uri "$url/api/health" -TimeoutSec 12
         if ($health.all_healthy -eq $true) {
-            Write-Host "[flawless-windows] ready: $url"
+            Write-Host "[opsforge-windows] ready: $url"
             return
         }
     } catch {}

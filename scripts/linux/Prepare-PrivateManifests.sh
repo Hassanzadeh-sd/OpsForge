@@ -2,7 +2,7 @@
 set -euo pipefail
 
 private_registry="registry.example.com"
-image_namespace="flawless"
+image_namespace="opsforge"
 output_directory=""
 
 usage() {
@@ -12,7 +12,7 @@ Usage:
 
 Options:
   --registry HOST[:PORT]   Private registry (default: registry.example.com)
-  --image-namespace PATH   Repository namespace after registry (default: flawless)
+  --image-namespace PATH   Repository namespace after registry (default: opsforge)
   --output DIRECTORY       Output directory (default: generated-private-manifests)
   -h, --help               Show this help
 EOF
@@ -65,8 +65,8 @@ rewrite_manifest() {
   local source_path="$1"
   local target_path="$2"
   sed \
-    -e "s|ghcr.dockerproxy.net/your-org/cisre:5.6.0|$private_registry/$image_namespace/cisre:5.6.0|g" \
-    -e "s|ghcr.dockerproxy.net/your-org/cisre-node-exec:1.36|$private_registry/$image_namespace/cisre-node-exec:1.36|g" \
+    -e "s|ghcr.dockerproxy.net/your-org/opsforge:5.6.0|$private_registry/$image_namespace/opsforge:5.6.0|g" \
+    -e "s|ghcr.dockerproxy.net/your-org/opsforge-node-exec:1.36|$private_registry/$image_namespace/opsforge-node-exec:1.36|g" \
     -e "s|registry.cn-hangzhou.aliyuncs.com/google_containers/prometheus:v2.45.0|$private_registry/google_containers/prometheus:v2.45.0|g" \
     -e "s|m.daocloud.io/registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.10.1|$private_registry/kube-state-metrics/kube-state-metrics:v2.10.1|g" \
     -e "s|m.daocloud.io/docker.io/grafana/loki:3.7.3|$private_registry/grafana/loki:3.7.3|g" \

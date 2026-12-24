@@ -18,7 +18,7 @@ from typing import Any
 
 
 SECRET_FIELDS = {"api_key", "client_secret", "headers"}
-STORE_PATH = Path(os.getenv("MODEL_PROFILES_STORE", "/tmp/flawless-model-profiles.json"))
+STORE_PATH = Path(os.getenv("MODEL_PROFILES_STORE", "/tmp/opsforge-model-profiles.json"))
 _STORE_LOCK = threading.RLock()
 
 

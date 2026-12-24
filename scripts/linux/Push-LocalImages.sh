@@ -2,7 +2,7 @@
 set -euo pipefail
 
 private_registry="registry.example.com"
-image_namespace="flawless"
+image_namespace="opsforge"
 core_only="false"
 skip_registry_login="false"
 
@@ -13,7 +13,7 @@ Usage:
 
 Options:
   --registry HOST[:PORT]   Registry prefix already used by the local image tags
-  --image-namespace PATH   Repository namespace after registry (default: flawless)
+  --image-namespace PATH   Repository namespace after registry (default: opsforge)
   --core-only              Push only the application and node executor
   --skip-registry-login    Do not run interactive docker login
   -h, --help               Show this help
@@ -69,8 +69,8 @@ fi
 docker info >/dev/null
 
 image_names=(
-  "$image_namespace/flawless:5.6.0"
-  "$image_namespace/flawless-node-exec:1.36"
+  "$image_namespace/opsforge:5.6.0"
+  "$image_namespace/opsforge-node-exec:1.36"
 )
 if [[ "$core_only" != "true" ]]; then
   image_names+=(

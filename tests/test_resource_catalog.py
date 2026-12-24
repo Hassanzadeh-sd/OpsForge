@@ -20,7 +20,7 @@ class UnifiedResourceCatalogTests(unittest.TestCase):
             "resources": [{"id": "orders-db", "name": "orders-db", "type": "database", "provider": "oracle", "cluster": "db-prod"}],
         }
         result = build_resource_catalog(kubernetes, infrastructure, cluster="prod", namespace="orders")
-        self.assertEqual(result["contract"], "flawless.resource.v1")
+        self.assertEqual(result["contract"], "opsforge.resource.v1")
         self.assertEqual(result["summary"]["by_type"]["pod"], 1)
         self.assertTrue(all(item["cluster"] == "prod" for item in result["items"]))
         self.assertTrue(all(item["namespace"] == "orders" for item in result["items"]))

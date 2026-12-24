@@ -319,7 +319,7 @@ export function InfrastructurePage({
 }
 
 const HARNESS_PLUGIN_TEMPLATES = {
-  database: `apiVersion: cisre.io/v1alpha1
+  database: `apiVersion: opsforge.io/v1alpha1
 kind: HarnessPlugin
 metadata:
   name: team.database-provider
@@ -341,7 +341,7 @@ spec:
   config: {adapter_contract: database/v1}
   ui: {group: database, title: Database SRE Provider}
 `,
-  virtual_machine: `apiVersion: cisre.io/v1alpha1
+  virtual_machine: `apiVersion: opsforge.io/v1alpha1
 kind: HarnessPlugin
 metadata:
   name: team.vm-provider
@@ -363,7 +363,7 @@ spec:
   config: {adapter_contract: virtual-machine/v1}
   ui: {group: virtual-machine, title: VM SRE Provider}
 `,
-  storage: `apiVersion: cisre.io/v1alpha1
+  storage: `apiVersion: opsforge.io/v1alpha1
 kind: HarnessPlugin
 metadata:
   name: team.storage-provider
@@ -460,7 +460,7 @@ function pluginDraftYaml(draft: PluginDraft) {
   const provides = draft.provides.split(/[\n,]/).map((item) => item.trim()).filter(Boolean);
   const requires = draft.requires.split(/[\n,]/).map((item) => item.trim()).filter(Boolean);
   const lines = [
-    "apiVersion: cisre.io/v1alpha1",
+    "apiVersion: opsforge.io/v1alpha1",
     "kind: HarnessPlugin",
     "metadata:",
     `  name: ${draft.id.trim() || "team.new-provider"}`,
@@ -499,7 +499,7 @@ function draftFromPlugin(plugin: any): PluginDraft {
   const preset = PLUGIN_DRAFT_PRESETS[domain];
   return {
     ...preset,
-    id: String(plugin?.id || preset.id).replace(/^cisre\./, "team."),
+    id: String(plugin?.id || preset.id).replace(/^opsforge\./, "team."),
     version: String(plugin?.version || "1.0.0"),
     title: String(plugin?.ui?.title || plugin?.description || preset.title),
     description: String(plugin?.description || preset.description),
@@ -622,7 +622,7 @@ function HarnessConsole({ capabilities, refreshCapabilities }: { capabilities: a
     const href = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = href;
-    anchor.download = `cisre-session-${selectedSession}.json`;
+    anchor.download = `opsforge-session-${selectedSession}.json`;
     anchor.click();
     URL.revokeObjectURL(href);
   }
@@ -675,7 +675,7 @@ function HarnessConsole({ capabilities, refreshCapabilities }: { capabilities: a
         throw new Error(error.detail || `${response.status} ${response.statusText}`);
       }
       const disposition = response.headers.get("content-disposition") || "";
-      const filename = disposition.match(/filename="?([^";]+)"?/i)?.[1] || "cisre-plugin-project.zip";
+      const filename = disposition.match(/filename="?([^";]+)"?/i)?.[1] || "opsforge-plugin-project.zip";
       const href = URL.createObjectURL(await response.blob());
       const anchor = document.createElement("a");
       anchor.href = href;
@@ -714,9 +714,9 @@ function HarnessConsole({ capabilities, refreshCapabilities }: { capabilities: a
 
   return <div className="capability-stack harness-console">
     <div className="surface harness-surface">
-      <SectionHead icon={BrainCircuit} title="CISRE 插件中心" meta={`${harness.summary?.active || 0}/${pluginRows.length || 0} plugins active`} action={<div className="harness-head-actions"><button className="primary" onClick={() => openCreatePlugin()}><Plus size={14} />新建插件</button><button className="ghost" onClick={openImportPlugin}><Upload size={14} />导入 YAML</button><button className="ghost" onClick={refreshAll}><RefreshCcw size={14} />刷新运行时</button></div>} />
+      <SectionHead icon={BrainCircuit} title="OpsForge 插件中心" meta={`${harness.summary?.active || 0}/${pluginRows.length || 0} plugins active`} action={<div className="harness-head-actions"><button className="primary" onClick={() => openCreatePlugin()}><Plus size={14} />新建插件</button><button className="ghost" onClick={openImportPlugin}><Upload size={14} />导入 YAML</button><button className="ghost" onClick={refreshAll}><RefreshCcw size={14} />刷新运行时</button></div>} />
       <div className="harness-runtime-strip">
-        <div><span>Runtime</span><strong>{String(harness.runtime || "CISREPluginHarness/v1")}</strong></div>
+        <div><span>Runtime</span><strong>{String(harness.runtime || "OpsForgePluginHarness/v1")}</strong></div>
         <div><span>Active profile</span><strong>{composition.active_profile || "production"}</strong></div>
         <div><span>Durable sessions</span><strong>{harness.event_store?.sessions || 0} · {harness.event_store?.events || 0} events</strong></div>
         <div><span>Scale profile</span><strong>{harness.scalability?.distributed_ready ? "Distributed ready" : "Single replica"}</strong></div>
@@ -783,7 +783,7 @@ function HarnessConsole({ capabilities, refreshCapabilities }: { capabilities: a
         <section className="harness-author-start"><div><span>START HERE</span><strong>无需修改核心代码：从一个领域模板开始</strong><p>先在前端声明插件提供的服务、依赖、触发事件和权限，再把真正的数据库/VM/存储访问实现为隔离 Provider；最后用 Skill 描述取证、变更、回滚和恢复判据。</p></div><button className="primary" onClick={() => openCreatePlugin()}><Plus size={14} />新建第一个插件</button></section>
         <article><span>01</span><Database size={21} /><strong>资源与证据 Provider</strong><p>数据库组或 VM 组只实现本领域的 inventory、evidence、health 与 verify 服务，不依赖 SRE 核心实现。</p><code>provides: inventory.database</code><code>requires: session.events</code></article>
         <article><span>02</span><BrainCircuit size={21} /><strong>Skill 与动作提案</strong><p>把诊断步骤、候选根因、最小变更、回滚和恢复判据写成 Skill；插件只能提案，不能越过审批直接执行。</p><code>permission: ops:propose</code><code>action: typed contract</code></article>
-        <article><span>03</span><ShieldCheck size={21} /><strong>企业执行适配器</strong><p>真实写操作交给隔离 Provider、DBA/虚拟化执行器或企业脚本平台；CISRE 统一做审批、审计和写后回读。</p><code>approval → execute → readback</code><code>plaintext secrets: denied</code></article>
+        <article><span>03</span><ShieldCheck size={21} /><strong>企业执行适配器</strong><p>真实写操作交给隔离 Provider、DBA/虚拟化执行器或企业脚本平台；OpsForge 统一做审批、审计和写后回读。</p><code>approval → execute → readback</code><code>plaintext secrets: denied</code></article>
         <article><span>04</span><CheckCircle2 size={21} /><strong>验收与可量化成效</strong><p>提供幂等探测、超时、错误码和业务恢复判据；只有真实资源恢复后才记为插件解决的问题。</p><code>ready + stable + symptom absent</code><code>record: plugin / skill / outcome</code></article>
         <section><strong>团队交付最小集合</strong><div><b>1</b><span>插件 manifest：ID、SemVer、provides/requires、scope、permissions</span></div><div><b>2</b><span>只读 Provider：资源清单、证据采集、健康检查、恢复验证</span></div><div><b>3</b><span>Skill 包：触发信号、取证、根因、变更提案、回滚、验证合同</span></div><div><b>4</b><span>执行契约：类型化参数、幂等键、审批风险、回读结果；凭据只用 Secret 引用</span></div><div><b>5</b><span>契约测试：依赖缺失 fail-closed、权限拒绝、超时、回滚和恢复闭环</span></div></section>
       </div>}
@@ -848,7 +848,7 @@ export function OperationsPage() {
   return <div className="unified-page">
     <div className="page-commandbar"><div className="segmented"><button className={tab === "scan" ? "active" : ""} onClick={() => setTab("scan")}>扫描诊断</button><button className={tab === "incidents" ? "active" : ""} onClick={() => setTab("incidents")}>事件</button><button className={tab === "alerts" ? "active" : ""} onClick={() => setTab("alerts")}>告警</button><button className={tab === "postmortems" ? "active" : ""} onClick={() => setTab("postmortems")}>复盘</button><button className={tab === "capabilities" ? "active" : ""} onClick={() => setTab("capabilities")}>运维工具</button></div><button className="ghost" onClick={refresh}><RefreshCcw size={15} />刷新</button></div>
     {tab === "capabilities" && <HarnessConsole capabilities={capabilities.data} refreshCapabilities={refreshCapabilities} />}
-    {tab === "scan" ? <div className="operations-scan-grid"><div className="surface"><SectionHead icon={Search} title="证据扫描" meta="仅在发现真实信号后触发 AI 诊断" /><div className="ops-scan-form"><label>集群<select value={cluster} onChange={(event) => { setCluster(event.target.value); setNamespace("all"); }}><option value="all">所有集群</option>{clusters.map((item: any) => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}</select></label><label>Namespace<select value={namespace} onChange={(event) => setNamespace(event.target.value)}><option value="all">所有 Namespace</option>{namespaces.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><label>异常类型<select value={intent} onChange={(event) => setIntent(event.target.value)}><option value="crashloop">CrashLoop / 镜像 / OOM</option><option value="pending">Pending / 调度</option><option value="highcpu">高 CPU</option></select></label><label>严重级别<select value={severity} onChange={(event) => setSeverity(event.target.value)}><option value="auto">自动识别</option><option value="P1">P1</option><option value="P2">P2</option><option value="P3">P3</option></select></label><button className="primary" onClick={runScan} disabled={scan.loading}>{scan.loading ? <Loader2 className="spin" size={15} /> : <Search size={15} />}扫描并诊断</button></div></div><div className="surface"><SectionHead icon={BrainCircuit} title="诊断结果" meta={scan.data?.status || "waiting"} />{scan.error && <div className="inline-error">{scan.error}</div>}{scan.data ? <div className="scan-result"><StatusPill status={scan.data.status || "ok"} /><h3>{scan.data.reason || scan.data.scan?.findings?.[0]?.issue?.reason || "扫描完成"}</h3><p>{scan.data.results?.[0]?.answer || scan.data.answer || `检查 ${scan.data.evidence?.pods_checked ?? list(scan.data.scan?.findings).length} 个 Pod，发现 ${list(scan.data.scan?.findings).length} 条匹配信号。`}</p><div className="compact-list">{list(scan.data.scan?.findings).map((item: any) => <div className="compact-row" key={`${item.cluster}-${item.namespace}-${item.name}`}><span className="resource-icon risk"><Boxes size={14} /></span><div><strong>{item.name}</strong><small>{item.cluster}/{item.namespace} · {item.issue?.reason || item.phase}</small></div><StatusPill status={scan.data.scan?.severity || "warning"} /></div>)}</div></div> : <Empty text="选择范围和异常类型后开始扫描" />}</div></div> : tab === "capabilities" ? <div className="capability-stack"><div className="surface harness-surface"><SectionHead icon={BrainCircuit} title="DeepSeek Harness 内核" meta={`${capabilities.data?.harness?.summary?.active || 0}/${capabilities.data?.harness?.summary?.total || 0} plugins active`} /><div className="harness-runtime-strip"><div><span>Runtime</span><strong>{String(capabilities.data?.harness?.runtime || "CISREPluginHarness/v1")}</strong></div><div><span>架构</span><strong>Everything is a Plugin</strong></div><div><span>事件模式</span><strong>Waterfall · Serial · Parallel</strong></div><div><span>生产边界</span><strong>审批后执行 · 写后回读</strong></div></div><div className="harness-plugin-list">{list(capabilities.data?.harness?.plugins).map((plugin: any) => <div key={plugin.id} className={plugin.status === "active" ? "active" : "pending"}><i /><span><strong>{plugin.id}</strong><small>{plugin.description}</small></span><b>{plugin.status}</b></div>)}</div></div><div className="surface"><SectionHead icon={TerminalSquare} title="受控运维能力" meta={capabilities.data?.planner} /><div className="capability-grid">{list(capabilities.data?.actions).map((item: any) => <div className="capability-card" key={item.action || item.id}><span>{item.risk || "controlled"}</span><strong>{item.action || item.id || item.name}</strong><p>{item.description || item.summary || "通过证据、预演、审批和恢复验证执行"}</p></div>)}</div></div></div> : <div className="surface"><SectionHead icon={tab === "incidents" ? BellRing : tab === "alerts" ? AlertTriangle : FileClock} title={tab === "incidents" ? "事件时间线" : tab === "alerts" ? "告警记录" : "复盘报告"} meta={`${rows.length} records`} />{rows.length ? <div className="timeline-list">{rows.slice().reverse().map((item: any, index: number) => <div className="timeline-item" key={item.incident_id || item.id || index}><i /><div><div><strong>{item.title || item.alert_name || item.name || "记录"}</strong><StatusPill status={item.status || item.severity || "recorded"} /></div><p>{item.summary || item.description || item.root_cause || item.report || "已进入审计时间线"}</p><small>{item.cluster || ""} {item.namespace || ""} · {timeText(item.created_at || item.timestamp)}</small></div></div>)}</div> : <Empty text="暂无记录；新的告警与处置会自动进入这里" />}</div>}
+    {tab === "scan" ? <div className="operations-scan-grid"><div className="surface"><SectionHead icon={Search} title="证据扫描" meta="仅在发现真实信号后触发 AI 诊断" /><div className="ops-scan-form"><label>集群<select value={cluster} onChange={(event) => { setCluster(event.target.value); setNamespace("all"); }}><option value="all">所有集群</option>{clusters.map((item: any) => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}</select></label><label>Namespace<select value={namespace} onChange={(event) => setNamespace(event.target.value)}><option value="all">所有 Namespace</option>{namespaces.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><label>异常类型<select value={intent} onChange={(event) => setIntent(event.target.value)}><option value="crashloop">CrashLoop / 镜像 / OOM</option><option value="pending">Pending / 调度</option><option value="highcpu">高 CPU</option></select></label><label>严重级别<select value={severity} onChange={(event) => setSeverity(event.target.value)}><option value="auto">自动识别</option><option value="P1">P1</option><option value="P2">P2</option><option value="P3">P3</option></select></label><button className="primary" onClick={runScan} disabled={scan.loading}>{scan.loading ? <Loader2 className="spin" size={15} /> : <Search size={15} />}扫描并诊断</button></div></div><div className="surface"><SectionHead icon={BrainCircuit} title="诊断结果" meta={scan.data?.status || "waiting"} />{scan.error && <div className="inline-error">{scan.error}</div>}{scan.data ? <div className="scan-result"><StatusPill status={scan.data.status || "ok"} /><h3>{scan.data.reason || scan.data.scan?.findings?.[0]?.issue?.reason || "扫描完成"}</h3><p>{scan.data.results?.[0]?.answer || scan.data.answer || `检查 ${scan.data.evidence?.pods_checked ?? list(scan.data.scan?.findings).length} 个 Pod，发现 ${list(scan.data.scan?.findings).length} 条匹配信号。`}</p><div className="compact-list">{list(scan.data.scan?.findings).map((item: any) => <div className="compact-row" key={`${item.cluster}-${item.namespace}-${item.name}`}><span className="resource-icon risk"><Boxes size={14} /></span><div><strong>{item.name}</strong><small>{item.cluster}/{item.namespace} · {item.issue?.reason || item.phase}</small></div><StatusPill status={scan.data.scan?.severity || "warning"} /></div>)}</div></div> : <Empty text="选择范围和异常类型后开始扫描" />}</div></div> : tab === "capabilities" ? <div className="capability-stack"><div className="surface harness-surface"><SectionHead icon={BrainCircuit} title="DeepSeek Harness 内核" meta={`${capabilities.data?.harness?.summary?.active || 0}/${capabilities.data?.harness?.summary?.total || 0} plugins active`} /><div className="harness-runtime-strip"><div><span>Runtime</span><strong>{String(capabilities.data?.harness?.runtime || "OpsForgePluginHarness/v1")}</strong></div><div><span>架构</span><strong>Everything is a Plugin</strong></div><div><span>事件模式</span><strong>Waterfall · Serial · Parallel</strong></div><div><span>生产边界</span><strong>审批后执行 · 写后回读</strong></div></div><div className="harness-plugin-list">{list(capabilities.data?.harness?.plugins).map((plugin: any) => <div key={plugin.id} className={plugin.status === "active" ? "active" : "pending"}><i /><span><strong>{plugin.id}</strong><small>{plugin.description}</small></span><b>{plugin.status}</b></div>)}</div></div><div className="surface"><SectionHead icon={TerminalSquare} title="受控运维能力" meta={capabilities.data?.planner} /><div className="capability-grid">{list(capabilities.data?.actions).map((item: any) => <div className="capability-card" key={item.action || item.id}><span>{item.risk || "controlled"}</span><strong>{item.action || item.id || item.name}</strong><p>{item.description || item.summary || "通过证据、预演、审批和恢复验证执行"}</p></div>)}</div></div></div> : <div className="surface"><SectionHead icon={tab === "incidents" ? BellRing : tab === "alerts" ? AlertTriangle : FileClock} title={tab === "incidents" ? "事件时间线" : tab === "alerts" ? "告警记录" : "复盘报告"} meta={`${rows.length} records`} />{rows.length ? <div className="timeline-list">{rows.slice().reverse().map((item: any, index: number) => <div className="timeline-item" key={item.incident_id || item.id || index}><i /><div><div><strong>{item.title || item.alert_name || item.name || "记录"}</strong><StatusPill status={item.status || item.severity || "recorded"} /></div><p>{item.summary || item.description || item.root_cause || item.report || "已进入审计时间线"}</p><small>{item.cluster || ""} {item.namespace || ""} · {timeText(item.created_at || item.timestamp)}</small></div></div>)}</div> : <Empty text="暂无记录；新的告警与处置会自动进入这里" />}</div>}
   </div>;
 }
 
@@ -921,7 +921,7 @@ const fallbackActionOptions: SkillChoice[] = [
   { id: "apply_manifest", label: "应用 Kubernetes YAML", description: "创建或更新任意 Kubernetes API 资源。", risk: "high", when_to_use: "AI 已基于真实对象生成完整 YAML。", operator_note: "展示完整 YAML 与差异后逐步确认。" },
   { id: "patch_resource", label: "修改 Kubernetes 资源", description: "Patch Workload、ConfigMap、Secret、PV/PVC 等资源。", risk: "high", when_to_use: "已锁定 apiVersion、kind、namespace、name 和最小 Patch。", operator_note: "必须保存原对象快照。" },
   { id: "delete_resource", label: "删除 Kubernetes 资源", description: "删除一个明确目标资源。", risk: "high", when_to_use: "证据证明删除必要且影响可控。", operator_note: "必须显示恢复快照并逐步确认。" },
-  { id: "run_shell", label: "执行平台 Shell", description: "在 CISRE 运行环境执行完整命令。", risk: "high", when_to_use: "Skill 明确要求平台侧命令。", operator_note: "逐步确认、超时、输出审计。" },
+  { id: "run_shell", label: "执行平台 Shell", description: "在 OpsForge 运行环境执行完整命令。", risk: "high", when_to_use: "Skill 明确要求平台侧命令。", operator_note: "逐步确认、超时、输出审计。" },
   { id: "exec_pod", label: "执行 Pod 命令", description: "进入指定 Pod/container 执行命令。", risk: "high", when_to_use: "必须在容器内取证或处置。", operator_note: "显示完整命令与目标后逐步确认。" },
   { id: "exec_node", label: "执行节点命令", description: "通过受控节点执行器运行命令。", risk: "high", when_to_use: "必须在指定 Kubernetes 节点处置。", operator_note: "特权高风险，逐步确认并审计。" },
   { id: "patch_workload", label: "修改 Workload 配置", description: "修正镜像、探针、资源、副本、环境变量或安全上下文。", risk: "medium", when_to_use: "证据确认 Deployment、StatefulSet 或 DaemonSet 模板配置有误。", operator_note: "执行前展示差异，可恢复原模板回滚。" },
@@ -1502,11 +1502,11 @@ export function AssistantDock({ page }: { page: string }) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<AssistantMessage[]>(() => {
-    try { return JSON.parse(localStorage.getItem("cisre-unified-assistant") || localStorage.getItem("flawless-unified-assistant") || "[]"); } catch { return []; }
+    try { return JSON.parse(localStorage.getItem("opsforge-unified-assistant") || localStorage.getItem("opsforge-unified-assistant") || "[]"); } catch { return []; }
   });
   const suggestions = useMemo(() => assistantSuggestions(page), [page]);
   const scroller = useRef<HTMLDivElement | null>(null);
-  useEffect(() => { localStorage.setItem("cisre-unified-assistant", JSON.stringify(messages.slice(-40))); requestAnimationFrame(() => { if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }); }, [messages]);
+  useEffect(() => { localStorage.setItem("opsforge-unified-assistant", JSON.stringify(messages.slice(-40))); requestAnimationFrame(() => { if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }); }, [messages]);
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setOpen(true); }
@@ -1532,10 +1532,10 @@ export function AssistantDock({ page }: { page: string }) {
     } finally { setLoading(false); }
   }
   return <>
-    <button className="assistant-launcher" onClick={() => setOpen(true)} title="打开 CISRE 助手"><Bot size={19} /><span>助手</span><kbd>⌘K</kbd></button>
+    <button className="assistant-launcher" onClick={() => setOpen(true)} title="打开 OpsForge 助手"><Bot size={19} /><span>助手</span><kbd>⌘K</kbd></button>
     <aside className={`assistant-drawer ${open ? "open" : ""}`} aria-hidden={!open}>
       <header>
-        <div><span className="assistant-mark"><Bot size={18} /></span><div><strong>CISRE 助手</strong><small>当前页面：{page}</small></div></div>
+        <div><span className="assistant-mark"><Bot size={18} /></span><div><strong>OpsForge 助手</strong><small>当前页面：{page}</small></div></div>
         <div className="assistant-header-actions">
           <button onClick={() => setMessages([])} title="清空对话"><RefreshCcw size={15} /></button>
           <button onClick={() => setOpen(false)} title="关闭"><X size={18} /></button>
@@ -1550,7 +1550,7 @@ export function AssistantDock({ page }: { page: string }) {
       </div>
       <div className="assistant-messages" ref={scroller}>
         {messages.length ? messages.map((item, index) => <div className={`assistant-message ${item.role}`} key={`${item.at}-${index}`}>
-          <span>{item.role === "assistant" ? "CISRE" : "你"}{item.page ? ` · ${item.page}` : ""}{item.domain ? ` · ${item.domain === "ops" ? "运维知识" : "产品知识"}` : ""}</span>
+          <span>{item.role === "assistant" ? "OpsForge" : "你"}{item.page ? ` · ${item.page}` : ""}{item.domain ? ` · ${item.domain === "ops" ? "运维知识" : "产品知识"}` : ""}</span>
           <p>{item.text}</p>
           {item.role === "assistant" && typeof item.sourceCount === "number" && <small>{item.sourceCount} 个知识片段参与回答</small>}
         </div>) : <div className="assistant-welcome"><BrainCircuit size={24} /><strong>需要我帮你怎么用这套系统？</strong><p>我会结合当前页面、产品知识库和运维 Runbook 给出下一步。</p></div>}

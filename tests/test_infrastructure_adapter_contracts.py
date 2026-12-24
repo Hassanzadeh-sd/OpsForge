@@ -111,7 +111,7 @@ class InfrastructureAdapterContractTests(unittest.TestCase):
         self.assertIn("/api/operations/domains", route_paths)
         self.assertIn("/api/infrastructure/contracts", route_paths)
         domains = asyncio.run(server.operations_domains())
-        self.assertEqual(domains["contract_version"], "cisre.operations.domain-catalog/v1")
+        self.assertEqual(domains["contract_version"], "opsforge.operations.domain-catalog/v1")
         contracts = asyncio.run(server.infrastructure_adapter_contracts())
         self.assertEqual(contracts["contract_version"], ADAPTER_CONTRACT_VERSION)
 

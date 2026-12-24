@@ -157,7 +157,7 @@ def _plugin_detail(plugin_id: str) -> dict:
             "denied_permissions": denied,
             "boundaries": boundary,
             "mutation_authority": runtime_type == "builtin" and plugin_id in {
-                "cisre.kubernetes-executor", "cisre.approval-gate", "cisre.execution-target-guard"
+                "opsforge.kubernetes-executor", "opsforge.approval-gate", "opsforge.execution-target-guard"
             },
             "human_approval_required": True,
         },
@@ -214,7 +214,7 @@ def build_router() -> APIRouter:
             status="completed",
             message=f"Plugin project {package.get('id')} exported",
             actor=_actor(request),
-            plugin_id="cisre.plugin-loader",
+            plugin_id="opsforge.plugin-loader",
             data={"exported_plugin": package.get("id"), "version": package.get("version")},
         )
         return Response(
@@ -243,7 +243,7 @@ def build_router() -> APIRouter:
             status="completed",
             message=f"Plugin {plugin_id} installed and reconciled",
             actor=_actor(request),
-            plugin_id="cisre.plugin-loader",
+            plugin_id="opsforge.plugin-loader",
             data={"installed_plugin": plugin_id, "active_profile": HARNESS_PACKAGE_MANAGER.active_profile},
         )
         return result
@@ -251,17 +251,17 @@ def build_router() -> APIRouter:
     @router.post("/api/harness/plugins/generate")
     async def generate_plugin(body: PluginGenerateRequest, request: Request):
         """Use the configured compatible model to author a safe declarative plugin."""
-        prompt = f"""你是 CISRE 插件架构师。根据团队需求生成一个可安装的 HarnessPlugin。
+        prompt = f"""你是 OpsForge 插件架构师。根据团队需求生成一个可安装的 HarnessPlugin。
 
 强制要求：
 - 只返回 JSON 对象：{{"manifest":"完整 YAML 字符串","explanation":"中文说明"}}。
-- apiVersion 必须是 cisre.io/v1alpha1，kind 必须是 HarnessPlugin。
+- apiVersion 必须是 opsforge.io/v1alpha1，kind 必须是 HarnessPlugin。
 - metadata.name 使用小写团队命名，例如 team.database-provider；版本使用 SemVer。
 - spec 必须声明 scope、priority、provides、requires、events、permissions、runtime、config、ui。
 - spec 必须声明 category（shared 或 domain）、domains 和 agents；公共能力使用 domains:[common]、agents:[all]，领域插件使用对应资源域。
 - 外置插件只能 inventory:read、evidence:read、events:publish、ops:propose、service:provide、ui:contribute；不得申请 secrets:read、subprocess:execute、kubernetes:mutate、ops:execute。
 - runtime.type 使用 declarative。凭据只能在 config 中使用 credential_ref，不得出现明文 Token、密码、API Key、URL 凭据。
-- config.agent_loop 写明 mode={body.orchestration_mode if body.include_agent_loop else 'disabled'}、max_steps=12、delegates=[evidence,planner,verifier]；这只是声明式编排，真实写操作仍由 CISRE 人工审批执行器完成。
+- config.agent_loop 写明 mode={body.orchestration_mode if body.include_agent_loop else 'disabled'}、max_steps=12、delegates=[evidence,planner,verifier]；这只是声明式编排，真实写操作仍由 OpsForge 人工审批执行器完成。
 - provides/requires 使用带 name/version 或 constraint 的对象；事件使用 name/mode 对象。
 
 领域：{body.domain}
@@ -272,7 +272,7 @@ def build_router() -> APIRouter:
         HARNESS_EVENT_STORE.append(
             session_id, "context/injected", phase="authoring", stage="plugin_goal_ready",
             status="completed", message="Plugin authoring context prepared",
-            actor=_actor(request), plugin_id="cisre.context-compaction",
+            actor=_actor(request), plugin_id="opsforge.context-compaction",
             data={"domain": body.domain, "goal_length": len(body.goal), "agent_loop": body.include_agent_loop},
         )
         try:
@@ -294,7 +294,7 @@ def build_router() -> APIRouter:
             HARNESS_EVENT_STORE.append(
                 session_id, "llm/response", phase="authoring", stage="plugin_manifest_generated",
                 status="completed", message=f"Model generated validated plugin {package.get('id')}",
-                actor=_actor(request), plugin_id="cisre.deepseek-planner",
+                actor=_actor(request), plugin_id="opsforge.deepseek-planner",
                 data={
                     "model_profile_id": body.model_profile_id or metadata.get("model_profile_id") or "active",
                     "token_usage": metadata.get("token_usage") or {},
@@ -332,7 +332,7 @@ def build_router() -> APIRouter:
             status="completed",
             message=f"Profile {body.profile} activated",
             actor=_actor(request),
-            plugin_id="cisre.plugin-loader",
+            plugin_id="opsforge.plugin-loader",
             data={"profile": body.profile},
         )
         return {"status": "ok", "composition": result}
@@ -351,7 +351,7 @@ def build_router() -> APIRouter:
             status="completed",
             message="Plugin packages reloaded",
             actor=_actor(request),
-            plugin_id="cisre.plugin-loader",
+            plugin_id="opsforge.plugin-loader",
         )
         return {"status": "ok", "composition": result}
 

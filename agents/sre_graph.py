@@ -174,9 +174,9 @@ def _ensure_trace(state: SREState, stage: str) -> tuple[Any, dict[str, Any]]:
     trace = _TRACE_CACHE.get(trace_id)
     if trace is None:
         trace = start_trace(
-            "flawless.sre.workflow",
+            "opsforge.sre.workflow",
             trace_id=trace_id,
-            user_id=str(alert.get("user_id") or alert.get("operator") or "flawless-operator"),
+            user_id=str(alert.get("user_id") or alert.get("operator") or "opsforge-operator"),
             session_id=session_id,
             input={"alert": alert, "scope": scope},
             metadata={
@@ -187,7 +187,7 @@ def _ensure_trace(state: SREState, stage: str) -> tuple[Any, dict[str, Any]]:
                 "workflow": "sre_graph",
                 "created_at": observability.get("created_at") or trace_id,
             },
-            tags=["flawless", "aiops", "sre", str(alert.get("severity") or "P2")],
+            tags=["opsforge", "aiops", "sre", str(alert.get("severity") or "P2")],
         )
         _TRACE_CACHE[trace_id] = trace
     return trace, observability
@@ -441,7 +441,7 @@ async def diagnose(state: SREState) -> SREState:
             "pods_count": len(context.get("pods", {}).get("pods", [])),
             "events_count": len(context.get("events", {}).get("events", [])),
         },
-        prompt_name="flawless.sre.diagnosis.v2",
+        prompt_name="opsforge.sre.diagnosis.v2",
     )
 
     safe_alert = _redact_sensitive(alert)
@@ -572,7 +572,7 @@ Deep evidence: {json.dumps(safe_diagnostics, ensure_ascii=False)[:14000]}
                 trace,
                 name=f"sre_diagnosis.{score_name}",
                 value=score_value,
-                comment=f"Flawless diagnostic quality score: {score_name}",
+                comment=f"OpsForge diagnostic quality score: {score_name}",
                 metadata={"stage": "diagnose", "model_profile_id": getattr(llm, "profile_id", model_profile_id)},
             )
         diagnosis["diagnosis_metadata"] = {

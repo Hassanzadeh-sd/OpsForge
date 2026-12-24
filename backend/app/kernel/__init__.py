@@ -1,4 +1,4 @@
-"""Stable CISRE kernel contracts.
+"""Stable OpsForge kernel contracts.
 
 Domain code and plugins depend on these ports, never on a concrete database,
 queue, lease service or event journal implementation.

@@ -2,19 +2,19 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-STATE_DIR="${FLAWLESS_STATE_DIR:-$ROOT_DIR/.flawless}"
-VENV_DIR="${FLAWLESS_VENV_DIR:-$ROOT_DIR/.venv}"
-ENV_FILE="${FLAWLESS_ENV_FILE:-$ROOT_DIR/.env}"
+STATE_DIR="${OPSFORGE_STATE_DIR:-$ROOT_DIR/.opsforge}"
+VENV_DIR="${OPSFORGE_VENV_DIR:-$ROOT_DIR/.venv}"
+ENV_FILE="${OPSFORGE_ENV_FILE:-$ROOT_DIR/.env}"
 COMPOSE_FILE="$ROOT_DIR/compose.yaml"
-PID_FILE="$STATE_DIR/flawless.pid"
-PORT_FILE="$STATE_DIR/flawless.port"
-LOG_FILE="$STATE_DIR/flawless.log"
+PID_FILE="$STATE_DIR/opsforge.pid"
+PORT_FILE="$STATE_DIR/opsforge.port"
+LOG_FILE="$STATE_DIR/opsforge.log"
 DEPLOYER_VERSION="1.1.0"
-RELEASE_BRANCH="${FLAWLESS_BRANCH:-main}"
+RELEASE_BRANCH="${OPSFORGE_BRANCH:-main}"
 
 COMMAND="start"
-MODE="${FLAWLESS_MODE:-auto}"
-PORT="${FLAWLESS_PORT:-8080}"
+MODE="${OPSFORGE_MODE:-auto}"
+PORT="${OPSFORGE_PORT:-8080}"
 PORT_EXPLICIT=0
 CHINA_MIRRORS=0
 REBUILD=0
@@ -22,7 +22,7 @@ OPEN_BROWSER=0
 
 usage() {
   cat <<'EOF'
-Flawless one-click local deployment
+OpsForge one-click local deployment
 
 Usage:
   ./scripts/quickstart.sh [start|stop|status|logs|version|update|doctor] [options]
@@ -49,11 +49,11 @@ EOF
 }
 
 log() {
-  printf '[flawless] %s\n' "$*"
+  printf '[opsforge] %s\n' "$*"
 }
 
 fail() {
-  printf '[flawless] ERROR: %s\n' "$*" >&2
+  printf '[opsforge] ERROR: %s\n' "$*" >&2
   exit 1
 }
 
@@ -145,7 +145,7 @@ native_running() {
 
 docker_running() {
   docker_ready || return 1
-  [ -n "$(compose ps --status running -q flawless 2>/dev/null || true)" ]
+  [ -n "$(compose ps --status running -q opsforge 2>/dev/null || true)" ]
 }
 
 resolve_mode() {
@@ -367,30 +367,30 @@ start_docker() {
   fi
 
   local current_context
-  if [ -n "${FLAWLESS_BUILDX_BUILDER:-}" ]; then
-    export BUILDX_BUILDER="$FLAWLESS_BUILDX_BUILDER"
+  if [ -n "${OPSFORGE_BUILDX_BUILDER:-}" ]; then
+    export BUILDX_BUILDER="$OPSFORGE_BUILDX_BUILDER"
   else
     current_context="$(docker context show)"
     if docker buildx inspect "$current_context" >/dev/null 2>&1; then
       export BUILDX_BUILDER="$current_context"
     fi
   fi
-  export FLAWLESS_PORT="$PORT"
+  export OPSFORGE_PORT="$PORT"
   printf '%s\n' "$PORT" > "$PORT_FILE"
   local llm_url embedding_url
   llm_url="$(env_value LLM_API_BASE)"
   embedding_url="$(env_value EMBEDDING_API_BASE)"
-  export FLAWLESS_DOCKER_LLM_API_BASE="$(dockerize_local_url "${llm_url:-http://localhost:11434/v1}")"
-  export FLAWLESS_DOCKER_EMBEDDING_API_BASE="$(dockerize_local_url "${embedding_url:-http://localhost:11434/v1}")"
+  export OPSFORGE_DOCKER_LLM_API_BASE="$(dockerize_local_url "${llm_url:-http://localhost:11434/v1}")"
+  export OPSFORGE_DOCKER_EMBEDDING_API_BASE="$(dockerize_local_url "${embedding_url:-http://localhost:11434/v1}")"
 
   if [ "$CHINA_MIRRORS" -eq 1 ]; then
-    export FLAWLESS_NODE_IMAGE="docker.m.daocloud.io/library/node:24-slim"
-    export FLAWLESS_PYTHON_IMAGE="docker.m.daocloud.io/library/python:3.13-slim"
-    export FLAWLESS_NGINX_IMAGE="docker.m.daocloud.io/nginxinc/nginx-unprivileged:stable-alpine3.23"
-    export FLAWLESS_NPM_REGISTRY="https://registry.npmmirror.com"
-    export FLAWLESS_PIP_INDEX_URL="https://mirrors.aliyun.com/pypi/simple"
-    export FLAWLESS_PIP_TRUSTED_HOST="mirrors.aliyun.com"
-    export FLAWLESS_DEBIAN_MIRROR="https://mirrors.aliyun.com/debian"
+    export OPSFORGE_NODE_IMAGE="docker.m.daocloud.io/library/node:24-slim"
+    export OPSFORGE_PYTHON_IMAGE="docker.m.daocloud.io/library/python:3.13-slim"
+    export OPSFORGE_NGINX_IMAGE="docker.m.daocloud.io/nginxinc/nginx-unprivileged:stable-alpine3.23"
+    export OPSFORGE_NPM_REGISTRY="https://registry.npmmirror.com"
+    export OPSFORGE_PIP_INDEX_URL="https://mirrors.aliyun.com/pypi/simple"
+    export OPSFORGE_PIP_TRUSTED_HOST="mirrors.aliyun.com"
+    export OPSFORGE_DEBIAN_MIRROR="https://mirrors.aliyun.com/debian"
   fi
 
   log "building and starting the Docker stack"
@@ -428,7 +428,7 @@ logs_docker() {
 
 show_version() {
   local current latest remote branch status dirty
-  printf 'Flawless deployer: %s\n' "$DEPLOYER_VERSION"
+  printf 'OpsForge deployer: %s\n' "$DEPLOYER_VERSION"
   if ! command -v git >/dev/null 2>&1 || [ ! -d "$ROOT_DIR/.git" ]; then
     printf 'Repository: not a Git checkout\nLatest status: unavailable\n'
     return 0
@@ -496,7 +496,7 @@ doctor_check() {
 
 run_doctor() {
   local native_ok=1 docker_ok=1 python_version node_version npm_version compose_version
-  printf 'Flawless deployment doctor\n'
+  printf 'OpsForge deployment doctor\n'
   printf 'Repository: %s\n' "$ROOT_DIR"
   printf 'Platform: %s\n' "$(uname -sm 2>/dev/null || printf unknown)"
   show_version
@@ -635,7 +635,7 @@ fi
 [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ] || fail "--port must be between 1 and 65535"
 case "$PORT" in
   8100|8101|8102|8103|8105|8200|8300)
-    fail "--port $PORT is reserved by an internal Flawless service"
+    fail "--port $PORT is reserved by an internal OpsForge service"
     ;;
 esac
 

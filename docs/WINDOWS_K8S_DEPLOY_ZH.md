@@ -5,7 +5,7 @@
 ## 1. 发布包内包含什么
 
 - 完整项目源码和前端源码
-- `charts/flawless/`：正式 Kubernetes Helm Chart
+- `charts/opsforge/`：正式 Kubernetes Helm Chart
 - `scripts/windows/Sync-K8sAgentImages.ps1`：拉取国内公开镜像，或转存到企业私库
 - `scripts/windows/Deploy-K8sAgent.ps1`：创建 Secret、部署核心服务、启用节点执行边界并验证 rollout
 - `manifests/node-executor.yaml`：允许经过人工审批的节点主机执行
@@ -38,8 +38,8 @@ kubectl get storageclass
 
 | 顺序 | 组件 | 国内公开镜像 | 私库建议目标 |
 |---|---|---|---|
-| 1 | Web、API、MCP、全部 Agent、CMDB | `ghcr.dockerproxy.net/your-org/cisre:5.6.0` | `registry.example.com/k8s-agent:5.6.0` |
-| 2 | 审批后的节点命令执行器 | `ghcr.dockerproxy.net/your-org/cisre-node-exec:1.36` | `registry.example.com/k8s-agent-node-exec:1.36` |
+| 1 | Web、API、MCP、全部 Agent、CMDB | `ghcr.dockerproxy.net/your-org/opsforge:5.6.0` | `registry.example.com/k8s-agent:5.6.0` |
+| 2 | 审批后的节点命令执行器 | `ghcr.dockerproxy.net/your-org/opsforge-node-exec:1.36` | `registry.example.com/k8s-agent-node-exec:1.36` |
 
 两个镜像都是公开、多架构镜像，包含 `linux/amd64` 和 `linux/arm64`。普通 `docker pull` 会自动选择当前机器架构。
 
@@ -138,16 +138,16 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 ### 必选
 
-1. Helm 核心资源：`charts/flawless/`
+1. Helm 核心资源：`charts/opsforge/`
 2. 节点执行边界：`manifests/node-executor.yaml`
 
 对应命令：
 
 ```powershell
-helm upgrade --install k8s-agent .\charts\flawless `
+helm upgrade --install k8s-agent .\charts\opsforge `
   --namespace k8s-agent `
   --create-namespace `
-  -f .\charts\flawless\values-public-cn.yaml `
+  -f .\charts\opsforge\values-public-cn.yaml `
   --set serviceAccount.name=k8s-agent-sa `
   --set-string persistence.storageClass=nfs-rwx `
   --set-string config.LLM_API_BASE=https://api.deepseek.com/v1 `
@@ -176,7 +176,7 @@ kubectl apply -f .\generated-private-manifests\30-observability-stack.yaml
 随后让核心服务连接它：
 
 ```powershell
-helm upgrade k8s-agent .\charts\flawless `
+helm upgrade k8s-agent .\charts\opsforge `
   --namespace k8s-agent `
   --reuse-values `
   --set-string config.PROMETHEUS_URL=http://k8s-agent-prometheus:9090 `
@@ -227,10 +227,10 @@ kubectl apply -f .\manifests\ebpf-beyla.yaml
 
 ```powershell
 kubectl -n k8s-agent get pods -o wide
-kubectl -n k8s-agent rollout status deployment/k8s-agent-flawless-api --timeout=5m
-kubectl -n k8s-agent rollout status deployment/k8s-agent-flawless-agents --timeout=10m
+kubectl -n k8s-agent rollout status deployment/k8s-agent-opsforge-api --timeout=5m
+kubectl -n k8s-agent rollout status deployment/k8s-agent-opsforge-agents --timeout=10m
 kubectl auth can-i patch deployments --all-namespaces --as=system:serviceaccount:k8s-agent:k8s-agent-sa
-kubectl auth can-i create pods -n flawless-node-exec --as=system:serviceaccount:k8s-agent:k8s-agent-sa
+kubectl auth can-i create pods -n opsforge-node-exec --as=system:serviceaccount:k8s-agent:k8s-agent-sa
 ```
 
 默认访问地址：

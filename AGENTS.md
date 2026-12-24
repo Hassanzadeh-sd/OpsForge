@@ -1,4 +1,4 @@
-# CISRE repository instructions
+# OpsForge repository instructions
 
 These rules apply to human contributors and AI coding agents working in this repository.
 
@@ -27,6 +27,7 @@ These rules apply to human contributors and AI coding agents working in this rep
 - Kubernetes typed execution: `mcp_servers/`
 - UI pages/components: `frontend/modern/src/`
 - Kubernetes packaging: `manifests/`, `charts/`, `deploy/`
+- Domain plugins (agents, skills, action catalogs, providers): `plugins/<domain>/`; see `plugins/host-linux/` as the reference implementation
 - Cross-module behavior tests: `tests/`
 
 Do not add new provider branches to `backend/app/application.py`. Treat it as the legacy composition root and move new behavior behind a service or feature router.

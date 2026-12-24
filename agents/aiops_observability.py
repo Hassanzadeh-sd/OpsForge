@@ -1,4 +1,4 @@
-"""Unified Langfuse observability helpers for Flawless AIOps.
+"""Unified Langfuse observability helpers for OpsForge AIOps.
 
 The rest of the platform should treat Langfuse as an optional telemetry sink:
 when the SDK or credentials are unavailable, every helper degrades to a no-op
@@ -138,7 +138,7 @@ def langfuse_status() -> dict[str, Any]:
     }
 
 
-def new_trace_id(prefix: str = "flawless") -> str:
+def new_trace_id(prefix: str = "opsforge") -> str:
     return f"{prefix}-{uuid.uuid4().hex}"
 
 
@@ -338,7 +338,7 @@ def quality_score_from_diagnosis(diagnosis: dict[str, Any], context: dict[str, A
 
 
 def trace_hierarchy_schema() -> dict[str, Any]:
-    """Stable UI/PPT contract for how Flawless maps Agent calls into Langfuse."""
+    """Stable UI/PPT contract for how OpsForge maps Agent calls into Langfuse."""
     return {
         "user": "operator / automation / alertmanager",
         "session": "one incident, inspection, remediation run, or model evaluation",

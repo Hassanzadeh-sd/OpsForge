@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT_DIR}"
 
 TAG="${TAG:-$(date +%Y%m%d%H%M)}"
-IMAGE="${IMAGE:-flawless:${TAG}}"
+IMAGE="${IMAGE:-opsforge:${TAG}}"
 WEB_IMAGE="${WEB_IMAGE:-}"
 BUILD_WEB_IMAGE="${BUILD_WEB_IMAGE:-false}"
 NODE_IMAGE="${NODE_IMAGE:-docker.m.daocloud.io/library/node:24-slim}"
@@ -95,7 +95,7 @@ files = [
     root / "manifests" / "frontend.yaml",
     root / "manifests" / "observability-stack.yaml",
 ]
-pattern = re.compile(r"(?:(?:[A-Za-z0-9._-]+(?::[0-9]+)?/)+)?(?:flawless|flawless):[A-Za-z0-9._-]+")
+pattern = re.compile(r"(?:(?:[A-Za-z0-9._-]+(?::[0-9]+)?/)+)?(?:opsforge|opsforge):[A-Za-z0-9._-]+")
 for path in files:
     text = path.read_text()
     updated = pattern.sub(image, text)

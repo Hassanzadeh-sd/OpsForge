@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the Flawless progressive-delivery executor against a real cluster.
+"""Exercise the OpsForge progressive-delivery executor against a real cluster.
 
 Prerequisites:
   * Argo Rollouts is installed.
@@ -23,8 +23,8 @@ import time
 from pathlib import Path
 
 
-NAMESPACE = "flawless-codepath-e2e"
-CLUSTER_ID = "flawless-codepath-e2e"
+NAMESPACE = "opsforge-codepath-e2e"
+CLUSTER_ID = "opsforge-codepath-e2e"
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
@@ -33,7 +33,7 @@ if str(REPOSITORY_ROOT) not in sys.path:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--kubeconfig", required=True)
-    parser.add_argument("--gate-image", default="flawless-local:latest")
+    parser.add_argument("--gate-image", default="opsforge-local:latest")
     parser.add_argument("--workload-image", default="rancher/mirrored-pause:3.6")
     parser.add_argument("--keep", action="store_true")
     return parser.parse_args()
@@ -133,7 +133,7 @@ def workload(name: str, image: str) -> dict:
             "template": {
                 "metadata": {
                     "labels": {"app": name},
-                    "annotations": {"e2e.flawless.io/version": "stable"},
+                    "annotations": {"e2e.opsforge.io/version": "stable"},
                 },
                 "spec": {
                     "containers": [{
@@ -183,7 +183,7 @@ def start_change(name: str, release_id: str, version: str) -> dict:
             "spec": {
                 "template": {
                     "metadata": {
-                        "annotations": {"e2e.flawless.io/version": version},
+                        "annotations": {"e2e.opsforge.io/version": version},
                     },
                 },
             },
@@ -235,7 +235,7 @@ async def wait_progressive(probe, expected: set[str], timeout: int = 180) -> dic
 
 async def main() -> None:
     args = parse_args()
-    temp_dir = tempfile.mkdtemp(prefix="flawless-codepath-e2e-")
+    temp_dir = tempfile.mkdtemp(prefix="opsforge-codepath-e2e-")
     configure_runtime(temp_dir)
 
     from backend.app import application
@@ -298,7 +298,7 @@ async def main() -> None:
             "namespace": NAMESPACE,
             "workload_type": "Deployment",
             "workload_name": "orders",
-            "rollout_name": "orders-flawless",
+            "rollout_name": "orders-opsforge",
             "human_approved": True,
         }
         promote_plan = plan(promote_change)
@@ -360,7 +360,7 @@ async def main() -> None:
         restored_version = (
             (((live_payments.get("spec") or {}).get("template") or {}).get("metadata") or {})
             .get("annotations", {})
-            .get("e2e.flawless.io/version")
+            .get("e2e.opsforge.io/version")
         )
         if restored_version != "stable":
             raise AssertionError(f"source Deployment template not restored: {restored_version}")

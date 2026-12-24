@@ -1,4 +1,4 @@
-"""CISRE 控制面的兼容运行时与应用装配模块。
+"""OpsForge 控制面的兼容运行时与应用装配模块。
 
 历史接口实现暂时保留在这里，以保证生产行为和测试契约不因目录迁移而改变。
 HTTP 路由、请求模型和新增业务必须分别放入 ``api/features``、``schemas`` 和
@@ -80,7 +80,7 @@ from cmdb.local_cmdb import _collect_cluster_topology
 from backend.app.services.ops_execution import StageTimeoutError, run_with_heartbeat
 from backend.app.services.ops_harness import checkpoint_event, new_ops_harness, record_attempt
 from backend.app.services.harness_plugins import (
-    CISRE_HARNESS_RUNTIME,
+    OpsForge_HARNESS_RUNTIME,
     HarnessPolicyDenied,
     LocalServiceProvider,
     compact_planner_context,
@@ -88,6 +88,7 @@ from backend.app.services.harness_plugins import (
     harness_capabilities_payload,
 )
 from backend.app.adapters import adapter_contract_payload
+from backend.app.adapters.virtual_machine.linux_host import register_host_adapters_from_env
 from backend.app.adapters.domains import operations_domain_catalog
 from backend.app.services.log_evidence import triage_kubernetes_logs
 from backend.app.services.ops_skill_registry import OpsSkillRegistry, approved_script_catalog, skill_option_catalog
@@ -163,7 +164,7 @@ def _csv_env(name: str, default: str = "") -> list[str]:
 
 
 app = FastAPI(
-    title="CISRE Control Plane API",
+    title="OpsForge Control Plane API",
     version="2.0",
     docs_url=None if _env_bool("DISABLE_OPENAPI_DOCS", "true") else "/docs",
     redoc_url=None if _env_bool("DISABLE_OPENAPI_DOCS", "true") else "/redoc",
@@ -212,9 +213,9 @@ HTTP_LIMITS = httpx.Limits(
     max_keepalive_connections=int(os.getenv("HTTP_MAX_KEEPALIVE_CONNECTIONS", "64")),
 )
 STORE_LIMIT = int(os.getenv("IN_MEMORY_STORE_LIMIT", "1000"))
-KNOWLEDGE_STORE_PATH = Path(os.getenv("KNOWLEDGE_STORE_PATH", "/tmp/flawless-knowledge-base.json"))
-OPS_SKILL_ROOT = Path(os.getenv("OPS_SKILL_ROOT", "/tmp/flawless/ops-skills"))
-OPS_SKILL_STORE_PATH = Path(os.getenv("OPS_SKILL_STORE_PATH", "/tmp/flawless-ops-skills.json"))
+KNOWLEDGE_STORE_PATH = Path(os.getenv("KNOWLEDGE_STORE_PATH", "/tmp/opsforge-knowledge-base.json"))
+OPS_SKILL_ROOT = Path(os.getenv("OPS_SKILL_ROOT", "/tmp/opsforge/ops-skills"))
+OPS_SKILL_STORE_PATH = Path(os.getenv("OPS_SKILL_STORE_PATH", "/tmp/opsforge-ops-skills.json"))
 KNOWLEDGE_RUNTIME_WRITE_ENABLED = _env_bool("KNOWLEDGE_RUNTIME_WRITE_ENABLED", "true")
 KNOWLEDGE_EMBEDDING_ENABLED = _env_bool("KNOWLEDGE_EMBEDDING_ENABLED", "true")
 KNOWLEDGE_CHUNK_CHARS = max(300, int(os.getenv("KNOWLEDGE_CHUNK_CHARS", "900")))
@@ -222,7 +223,7 @@ KNOWLEDGE_CHUNK_OVERLAP = max(0, int(os.getenv("KNOWLEDGE_CHUNK_OVERLAP", "120")
 KNOWLEDGE_LOCK = threading.RLock()
 PLATFORM_LAST_SELF_HEAL_AT = 0.0
 APP_BUILD_VERSION = os.getenv("APP_BUILD_VERSION", "5.6.0")
-APP_CODE_SIGNATURE = "cisre-durable-harness-v2-target-binding-closure-v2"
+APP_CODE_SIGNATURE = "opsforge-durable-harness-v2-target-binding-closure-v2"
 BUILTIN_SKILL_POLICY_REVISION = "3.0.0"
 MAX_REQUEST_BODY_BYTES = int(os.getenv("MAX_REQUEST_BODY_BYTES", str(2 * 1024 * 1024)))
 KNOWLEDGE_MAX_UPLOAD_BYTES = int(os.getenv("KNOWLEDGE_MAX_UPLOAD_BYTES", str(20 * 1024 * 1024)))
@@ -251,8 +252,14 @@ async def startup_build_banner():
             limits=HTTP_LIMITS,
             headers={"Accept": "application/json"},
         )
+    try:
+        registered_hosts = register_host_adapters_from_env()
+        if registered_hosts:
+            print(f"OpsForge host adapters registered: {', '.join(registered_hosts)}", flush=True)
+    except ValueError as exc:
+        print(f"OpsForge host adapter registration skipped: {exc}", flush=True)
     print(
-        f"CISRE_BACKEND_BUILD version={APP_BUILD_VERSION} "
+        f"OpsForge_BACKEND_BUILD version={APP_BUILD_VERSION} "
         f"signature={APP_CODE_SIGNATURE} skill_policy={BUILTIN_SKILL_POLICY_REVISION}",
         flush=True,
     )
@@ -519,7 +526,7 @@ async def request_bulkhead_middleware(request: Request, call_next):
             return _security_headers(JSONResponse(
                 status_code=401,
                 content={"status": "unauthorized", "error": "console authentication required"},
-                headers={"WWW-Authenticate": 'Basic realm="CISRE"'},
+                headers={"WWW-Authenticate": 'Basic realm="OpsForge"'},
             ))
         if _admin_write_route(request) and not _request_is_admin(request):
             mode_enabled = _env_bool("CONSOLE_ADMIN_MODE", "false")
@@ -534,7 +541,7 @@ async def request_bulkhead_middleware(request: Request, call_next):
                     ),
                     "admin_mode": mode_enabled,
                 },
-                headers={"WWW-Authenticate": 'Basic realm="CISRE Admin"'} if mode_enabled else {},
+                headers={"WWW-Authenticate": 'Basic realm="OpsForge Admin"'} if mode_enabled else {},
             ))
         if not _rate_limit_allowed(request):
             return _security_headers(JSONResponse(
@@ -573,7 +580,7 @@ SERVICES = {
     "observability": os.getenv("OBSERVABILITY_URL", "http://localhost:8100"),
     "healing": os.getenv("HEALING_AGENT_URL", "http://localhost:8101/a2a/tasks"),
     "incident": os.getenv("INCIDENT_AGENT_URL", "http://localhost:8102/a2a/tasks"),
-    "postmortem": os.getenv("POSTMORTEM_AGENT_URL", "http://flawless.k8s-agent.svc.cluster.local:8103/a2a/tasks"),
+    "postmortem": os.getenv("POSTMORTEM_AGENT_URL", "http://opsforge.k8s-agent.svc.cluster.local:8103/a2a/tasks"),
     "adapter": os.getenv("ADAPTER_URL", "http://localhost:8200"),
     "mcp": os.getenv("MCP_SERVER_URL", "http://localhost:8105/mcp"),
     "cmdb": os.getenv("CMDB_URL", ""),
@@ -1459,7 +1466,7 @@ async def _route_chat_intent(req: ChatRequest) -> dict:
         return _fallback_chat_intent(req, "llm_intent_router_disabled")
 
     scope = _chat_scope(req)
-    prompt = f"""你是 CISRE（Cloud Infrastructure Site Reliability Engine）的意图路由器。请判断用户输入应该进入哪条链路：
+    prompt = f"""你是 OpsForge（Cloud Infrastructure Site Reliability Engine）的意图路由器。请判断用户输入应该进入哪条链路：
 
 1. sre：任何可能和运维、SRE、DevOps、云、Kubernetes、Rancher、容器、应用稳定性、故障排查、发布变更、容量、性能、网络、存储、安全、日志、监控、告警、拓扑影响、中间件、数据库、云资源有关的问题。
 2. general：明确和运维无关的普通聊天、写作、翻译、生活、创意类问题。
@@ -1481,13 +1488,13 @@ async def _route_chat_intent(req: ChatRequest) -> dict:
 """
     started_at = datetime.now(timezone.utc)
     trace = start_trace(
-        "flawless.chat.intent_router",
+        "opsforge.chat.intent_router",
         trace_id=new_trace_id("intent"),
-        user_id="flawless-ui",
+        user_id="opsforge-ui",
         session_id=f"chat-intent:{req.cluster_id or req.cluster}:{req.namespace}",
         input={"message": text, "scope": scope},
         metadata={"cluster": req.cluster, "cluster_id": req.cluster_id, "namespace": req.namespace, "model_profile_id": req.model_profile_id},
-        tags=["flawless", "intent-router", "llm"],
+        tags=["opsforge", "intent-router", "llm"],
     )
     generation = start_generation(
         trace,
@@ -1495,7 +1502,7 @@ async def _route_chat_intent(req: ChatRequest) -> dict:
         model=req.model_profile_id or os.getenv("LLM_MODEL", ""),
         input={"message": text, "scope": scope},
         metadata={"purpose": "route chat to SRE or general"},
-        prompt_name="flawless.chat.intent_router.v1",
+        prompt_name="opsforge.chat.intent_router.v1",
     )
     try:
         def _call_llm() -> tuple[str, dict]:
@@ -1553,13 +1560,13 @@ def _is_general_question(req: ChatRequest) -> bool:
 async def _general_chat_response(req: ChatRequest, intent: dict | None = None) -> dict:
     user_text = _chat_user_text(req)
     trace = start_trace(
-        "flawless.chat.general_answer",
+        "opsforge.chat.general_answer",
         trace_id=new_trace_id("general"),
-        user_id="flawless-ui",
+        user_id="opsforge-ui",
         session_id=f"chat-general:{req.cluster_id or req.cluster}:{req.namespace}",
         input={"message": user_text, "intent": intent or {}},
         metadata={"cluster": req.cluster, "cluster_id": req.cluster_id, "namespace": req.namespace, "model_profile_id": req.model_profile_id},
-        tags=["flawless", "general-chat", "llm"],
+        tags=["opsforge", "general-chat", "llm"],
     )
     generation = start_generation(
         trace,
@@ -1567,9 +1574,9 @@ async def _general_chat_response(req: ChatRequest, intent: dict | None = None) -
         model=req.model_profile_id or os.getenv("LLM_MODEL", ""),
         input={"message": user_text},
         metadata={"intent_router": intent or {}},
-        prompt_name="flawless.chat.general.v1",
+        prompt_name="opsforge.chat.general.v1",
     )
-    prompt = f"""你是 CISRE SRE Copilot。用户的问题不一定和 Kubernetes 运维有关。
+    prompt = f"""你是 OpsForge SRE Copilot。用户的问题不一定和 Kubernetes 运维有关。
 如果问题和 K8S/SRE 无关，请直接用自然、清晰、专业的方式回答，不要强行生成故障诊断、修复流程或 Kubernetes 操作。
 如果问题需要澄清，可以简短说明。
 
@@ -2613,7 +2620,7 @@ async def ask_knowledge(req: KnowledgeAskRequest):
     if not question:
         raise HTTPException(status_code=400, detail="question is required")
     docs, retrieval_source = await _retrieve_knowledge(question, req.domain, use_vector=req.use_vector)
-    prompt = f"""你是 CISRE 的产品使用与运维知识库助手。请基于检索片段回答用户问题。
+    prompt = f"""你是 OpsForge 的产品使用与运维知识库助手。请基于检索片段回答用户问题。
 要求：
 - 中文，简洁，直接告诉用户怎么做。
 - 如果用户问原理，才解释原理；否则只给操作步骤。
@@ -2740,7 +2747,7 @@ async def platform_self_heal_run(request: Request):
                 "type": "restart",
                 "namespace": action.get("namespace", "k8s-agent"),
                 "workload_type": action.get("workload_type", "Deployment"),
-                "workload_name": action.get("workload_name", "flawless"),
+                "workload_name": action.get("workload_name", "opsforge"),
                 "reason": action.get("reason", "平台自修复滚动重启"),
                 "patch": {"spec": {"template": {"metadata": {"annotations": {"kubectl.kubernetes.io/restartedAt": "<now>"}}}}},
             })
@@ -2749,7 +2756,7 @@ async def platform_self_heal_run(request: Request):
                 "type": "patch_workload" if action_type in {"patch_workload", "patch"} else "scale_out",
                 "namespace": action.get("namespace", "k8s-agent"),
                 "workload_type": action.get("workload_type", "Deployment"),
-                "workload_name": action.get("workload_name", "flawless"),
+                "workload_name": action.get("workload_name", "opsforge"),
                 "replicas": action.get("replicas"),
                 "reason": action.get("reason", "平台自修复受控变更"),
                 "patch": action.get("patch") or ({"spec": {"replicas": int(action.get("replicas") or 2)}} if action_type == "scale_out" else {}),
@@ -2763,7 +2770,7 @@ async def platform_self_heal_run(request: Request):
         "cluster_id": "local",
         "source": "mcp",
         "namespace": changes[0].get("namespace", "k8s-agent"),
-        "target": f"{changes[0].get('workload_type', 'Deployment')}/{changes[0].get('workload_name', 'flawless')}",
+        "target": f"{changes[0].get('workload_type', 'Deployment')}/{changes[0].get('workload_name', 'opsforge')}",
         "steps": [
             {"title": "检查平台 Agent 健康", "description": "读取 /api/health 与服务探针结果，确认故障服务。", "status": "pending"},
             {"title": "变更风险门禁", "description": "评估本次平台自修复是否会影响控制面可用性。", "status": "pending"},
@@ -5284,7 +5291,7 @@ def _beyla_loki_payload_lines(payload: dict) -> tuple[list[str], int, list[dict]
 
 def _beyla_collector_inventory(req: ExternalTrafficFlowRequest, inventory_payload: dict) -> list[dict]:
     requested_cluster = str(req.cluster_id or req.cluster or "all")
-    namespace = os.getenv("BEYLA_LOKI_NAMESPACE", "flawless-ebpf").strip() or "flawless-ebpf"
+    namespace = os.getenv("BEYLA_LOKI_NAMESPACE", "opsforge-ebpf").strip() or "opsforge-ebpf"
     collectors: list[dict] = []
     for cluster_inventory in inventory_payload.get("inventory") or []:
         cluster_meta = cluster_inventory.get("cluster") or {}
@@ -5503,7 +5510,7 @@ async def _beyla_node_coverage(req: ExternalTrafficFlowRequest, stream_labels: l
                 expected.add((cluster_name, node_name))
         for pod in cluster_inventory.get("pods") or []:
             labels = pod.get("labels") or {}
-            if str(pod.get("namespace") or "") != os.getenv("BEYLA_LOKI_NAMESPACE", "flawless-ebpf"):
+            if str(pod.get("namespace") or "") != os.getenv("BEYLA_LOKI_NAMESPACE", "opsforge-ebpf"):
                 continue
             collector_identity = " ".join([
                 str(pod.get("workload_name") or ""),
@@ -5613,8 +5620,8 @@ async def _fetch_beyla_loki_flows(req: ExternalTrafficFlowRequest) -> tuple[list
             "hint": "LOKI_URL 未配置。若使用 manifests/ebpf-beyla.yaml，请同时部署 grafana-observability.yaml，让 Alloy 收集 Beyla flow 日志到 Loki。",
         }]
 
-    namespace = os.getenv("BEYLA_LOKI_NAMESPACE", "flawless-ebpf").strip() or "flawless-ebpf"
-    pod_selector = os.getenv("BEYLA_LOKI_POD_SELECTOR", "flawless-beyla.*").strip() or "flawless-beyla.*"
+    namespace = os.getenv("BEYLA_LOKI_NAMESPACE", "opsforge-ebpf").strip() or "opsforge-ebpf"
+    pod_selector = os.getenv("BEYLA_LOKI_POD_SELECTOR", "opsforge-beyla.*").strip() or "opsforge-beyla.*"
     configured_query = os.getenv("BEYLA_LOKI_QUERY", "").strip()
     query = configured_query or f'{{namespace="{namespace}",pod=~"{pod_selector}"}} |= "network_flow"'
     query_candidates = list(dict.fromkeys([
@@ -7521,7 +7528,7 @@ def _ops_namespace_guard(plan: dict) -> dict:
                 "把目标 namespace 加入 ConfigMap k8s-agent-config 的 "
                 "ALLOWED_NAMESPACES（逗号分隔），或在明确接受全局纳管边界时设为 all。"
             ),
-            "重启 CISRE Agents/MCP 与 k8s-agent-api，使新的白名单同时生效。",
+            "重启 OpsForge Agents/MCP 与 k8s-agent-api，使新的白名单同时生效。",
             "重新运行同一运维任务；原人工审批不会跨配置变更复用。",
         ],
     }
@@ -9548,7 +9555,7 @@ async def _execute_change(change: dict, plan: dict) -> dict:
             "result": {
                 "error": str(exc),
                 "requires_human_confirmation": True,
-                "harness_policy": "CISREPluginHarness/v1",
+                "harness_policy": "OpsForgePluginHarness/v1",
             },
         }
 
@@ -12716,7 +12723,7 @@ def _permission_recovery_followup(
                 "container_name": container_name,
                 "patch": {"spec": {"template": {"spec": {
                     "initContainers": [{
-                        "name": "flawless-volume-permission-init",
+                        "name": "opsforge-volume-permission-init",
                         "image": init_image,
                         "command": ["/bin/sh", "-ec"],
                         "args": [f"mkdir -p -- '{bounded_path}' && chown -R {uid}:{gid} -- '{bounded_path}' && chmod -R ug+rwX -- '{bounded_path}'"],
@@ -17429,20 +17436,20 @@ async def _route_inspection_findings_with_skills(payload: dict, model_profile_id
             })
 
         router_trace = start_trace(
-            "flawless.inspection.skill_router",
+            "opsforge.inspection.skill_router",
             trace_id=new_trace_id("skill-router"),
             user_id="inspection-engine",
             session_id=f"inspection-skills:{payload.get('timestamp') or datetime.now(timezone.utc).isoformat()}",
             input={"findings": finding_catalog, "skill_count": len(skill_catalog)},
             metadata={"model_profile_id": model_profile_id, "finding_count": len(finding_catalog)},
-            tags=["flawless", "inspection", "skill-router"],
+            tags=["opsforge", "inspection", "skill-router"],
         )
         router_generation = start_generation(
             router_trace,
             "inspection_skill_routing",
             model=model_profile_id or os.getenv("LLM_MODEL", ""),
             input={"finding_count": len(finding_catalog), "skill_count": len(skill_catalog)},
-            prompt_name="flawless.inspection.skill_router.v2",
+            prompt_name="opsforge.inspection.skill_router.v2",
         )
 
         def call_router() -> tuple[dict, dict]:
@@ -17621,7 +17628,7 @@ async def export_ops_records(request: Request):
         iter([content]),
         media_type="application/json",
         headers={
-            "Content-Disposition": "attachment; filename=flawless-ops-records.json",
+            "Content-Disposition": "attachment; filename=opsforge-ops-records.json",
             "X-Content-Type-Options": "nosniff",
         },
     )
@@ -17977,7 +17984,7 @@ async def ops_capabilities():
     skills = OPS_SKILL_REGISTRY.list()
     return {
         "status": "ok",
-        "planner": "CISREDurableHarness/v3 + CISREPluginHarness/v1 + DeepSeekRootCauseSkillRouter/v1 + UnifiedExecutableOpsSkillRuntime/v1 + ApprovalGate + ReadAfterWriteVerifier + RecoveryVerifier",
+        "planner": "OpsForgeDurableHarness/v3 + OpsForgePluginHarness/v1 + DeepSeekRootCauseSkillRouter/v1 + UnifiedExecutableOpsSkillRuntime/v1 + ApprovalGate + ReadAfterWriteVerifier + RecoveryVerifier",
         "harness": harness_capabilities_payload(),
         "executable_skill_handlers": public_runtime_catalog(),
         "actions": action_catalog_payload(),
@@ -20168,9 +20175,9 @@ async def _send_collaboration_notification(channel: str, message: str) -> None:
     elif channel == "webhook":
         url = os.getenv("OUTBOUND_WEBHOOK_URL", "").strip()
         payload = {
-            "event": "flawless.integration.test",
+            "event": "opsforge.integration.test",
             "message": message,
-            "source": "flawless-console",
+            "source": "opsforge-console",
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
     else:
@@ -20519,7 +20526,7 @@ def _bind_builtin_harness_services() -> None:
 
     bindings = (
         (
-            "cisre.context-compaction",
+            "opsforge.context-compaction",
             "context.compactor",
             {"compact": lambda payload: compact_planner_context(
                 plan=payload.get("plan") or {},
@@ -20530,9 +20537,9 @@ def _bind_builtin_harness_services() -> None:
                 max_chars=payload.get("max_chars"),
             )},
         ),
-        ("cisre.deepseek-planner", "planner.deepseek-compatible", {"plan": planner}),
+        ("opsforge.deepseek-planner", "planner.deepseek-compatible", {"plan": planner}),
         (
-            "cisre.skill-router",
+            "opsforge.skill-router",
             "skill.router",
             {"materialize": lambda payload: _materialize_executable_skill(
                 payload.get("plan") or {},
@@ -20540,11 +20547,11 @@ def _bind_builtin_harness_services() -> None:
                 str(payload.get("skill_id") or ""),
             )},
         ),
-        ("cisre.kubernetes-executor", "tool.executor.kubernetes", {"execute": execute}),
-        ("cisre.read-after-write", "verifier.mutation", {"verify": mutation_readback}),
-        ("cisre.recovery-verifier", "verifier.recovery", {"verify": recovery_verify}),
+        ("opsforge.kubernetes-executor", "tool.executor.kubernetes", {"execute": execute}),
+        ("opsforge.read-after-write", "verifier.mutation", {"verify": mutation_readback}),
+        ("opsforge.recovery-verifier", "verifier.recovery", {"verify": recovery_verify}),
         (
-            "cisre.goal-round-driver",
+            "opsforge.goal-round-driver",
             "goal.driver",
             {"record": lambda payload: record_attempt(
                 payload.get("harness") or {},
@@ -20552,21 +20559,21 @@ def _bind_builtin_harness_services() -> None:
                 payload.get("result") or {},
             )},
         ),
-        ("cisre.owner-scoped-jobs", "jobs.owner-scoped", {"enqueue": enqueue_owned_job}),
-        ("cisre.agent-loop", "agent.loop", {"run": run_agent_loop}),
+        ("opsforge.owner-scoped-jobs", "jobs.owner-scoped", {"enqueue": enqueue_owned_job}),
+        ("opsforge.agent-loop", "agent.loop", {"run": run_agent_loop}),
         (
-            "cisre.agent-orchestrator",
+            "opsforge.agent-orchestrator",
             "agent.orchestration",
             {"delegate": orchestrate_diagnostics},
         ),
         (
-            "cisre.agent.kubernetes",
+            "opsforge.agent.kubernetes",
             "agent.domain.kubernetes",
             {"run": run_agent_loop},
         ),
     )
     for plugin_id, service, operations in bindings:
-        CISRE_HARNESS_RUNTIME.bind_service(
+        OpsForge_HARNESS_RUNTIME.bind_service(
             plugin_id,
             service,
             LocalServiceProvider(plugin_id=plugin_id, operations=operations),
@@ -20628,7 +20635,7 @@ if __name__ == "__main__":
     port = int(os.getenv("FRONTEND_PORT", "8080"))
     print(f"""
 ╔══════════════════════════════════════════════════╗
-║     CISRE Control Plane API                  ║
+║     OpsForge Control Plane API                  ║
 ║     访问: http://localhost:{port}                    ║
 ╚══════════════════════════════════════════════════╝
 """)

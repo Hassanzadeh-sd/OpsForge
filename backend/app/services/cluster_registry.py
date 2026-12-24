@@ -34,13 +34,13 @@ def _now() -> str:
 
 class ClusterRegistry:
     def __init__(self, path: str | Path | None = None) -> None:
-        self.path = Path(path or os.getenv("CLUSTER_REGISTRY_PATH", "/var/lib/flawless/clusters.db"))
+        self.path = Path(path or os.getenv("CLUSTER_REGISTRY_PATH", "/var/lib/opsforge/clusters.db"))
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self._connect().close()
         except (OSError, sqlite3.Error) as exc:
             primary_path = self.path
-            fallback_path = Path(os.getenv("CLUSTER_REGISTRY_FALLBACK_PATH", "/tmp/flawless-clusters.db"))
+            fallback_path = Path(os.getenv("CLUSTER_REGISTRY_FALLBACK_PATH", "/tmp/opsforge-clusters.db"))
             if fallback_path == primary_path:
                 raise
             self.path = fallback_path
@@ -1012,11 +1012,11 @@ class ClusterRegistry:
     @staticmethod
     def exec_node_with_configuration(configuration: client.Configuration, *, node_name: str, command: str, timeout_seconds: int, image: str = "busybox:1.36") -> dict[str, Any]:
         core = client.CoreV1Api(client.ApiClient(configuration))
-        pod_name = f"flawless-node-exec-{uuid.uuid4().hex[:8]}"
+        pod_name = f"opsforge-node-exec-{uuid.uuid4().hex[:8]}"
         namespace = os.getenv("NODE_EXEC_NAMESPACE", "k8s-agent")
         image_pull_secret = os.getenv("DEFAULT_IMAGE_PULL_SECRET", "").strip()
         body = client.V1Pod(
-            metadata=client.V1ObjectMeta(name=pod_name, labels={"app.kubernetes.io/managed-by": "flawless", "flawless.io/purpose": "node-exec"}),
+            metadata=client.V1ObjectMeta(name=pod_name, labels={"app.kubernetes.io/managed-by": "opsforge", "opsforge.io/purpose": "node-exec"}),
             spec=client.V1PodSpec(
                 node_name=node_name,
                 restart_policy="Never",

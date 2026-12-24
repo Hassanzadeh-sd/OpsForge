@@ -1,4 +1,4 @@
-apiVersion: cisre.io/v1alpha1
+apiVersion: opsforge.io/v1alpha1
 kind: HarnessPlugin
 metadata:
   name: team.network-observer
@@ -21,7 +21,7 @@ spec:
   permissions: [service:provide, inventory:read, evidence:read, events:publish]
   runtime:
     type: remote
-    endpoint: http://network-provider.cisre.svc.cluster.local:9000/invoke
+    endpoint: http://network-provider.opsforge.svc.cluster.local:9000/invoke
     operations:
       - {id: discover, read_only: true}
       - {id: collect_evidence, read_only: true}

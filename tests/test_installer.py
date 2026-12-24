@@ -26,9 +26,9 @@ class InstallerTests(unittest.TestCase):
                 "-C",
                 str(repository),
                 "-c",
-                "user.name=Flawless Test",
+                "user.name=OpsForge Test",
                 "-c",
-                "user.email=flawless-test@example.invalid",
+                "user.email=opsforge-test@example.invalid",
                 "commit",
                 "-am",
                 message,
@@ -58,9 +58,9 @@ class InstallerTests(unittest.TestCase):
 
             environment = {
                 **os.environ,
-                "FLAWLESS_REPOSITORY_URL": str(source.resolve()),
-                "FLAWLESS_INSTALL_DIR": str(install.resolve()),
-                "FLAWLESS_BRANCH": "main",
+                "OPSFORGE_REPOSITORY_URL": str(source.resolve()),
+                "OPSFORGE_INSTALL_DIR": str(install.resolve()),
+                "OPSFORGE_BRANCH": "main",
             }
             first_install = subprocess.run(
                 [str(INSTALLER), "--no-start"],

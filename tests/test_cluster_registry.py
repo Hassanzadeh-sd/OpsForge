@@ -135,7 +135,7 @@ class ClusterRegistryTests(unittest.TestCase):
                     "cluster-a",
                     api_version="argoproj.io/v1alpha1",
                     kind="Rollout",
-                    name="api-flawless",
+                    name="api-opsforge",
                     namespace="default",
                     patch={"status": {"promoteFull": True}},
                 )
@@ -293,7 +293,7 @@ class ClusterRegistryTests(unittest.TestCase):
                 node_name="worker-1",
                 command="true",
                 timeout_seconds=30,
-                image="registry.example.com/platform/flawless-node-exec:1.36",
+                image="registry.example.com/platform/opsforge-node-exec:1.36",
             )
 
         pod = core.create_namespaced_pod.call_args.args[1]

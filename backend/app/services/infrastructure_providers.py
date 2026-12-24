@@ -146,7 +146,7 @@ def _json_env(name: str, default: str = "[]") -> Any:
 
 
 def _runtime_inventory_path() -> Path:
-    return Path(os.getenv("INFRASTRUCTURE_INVENTORY_STORE_PATH", "/var/lib/flawless/infrastructure-resources.json"))
+    return Path(os.getenv("INFRASTRUCTURE_INVENTORY_STORE_PATH", "/var/lib/opsforge/infrastructure-resources.json"))
 
 
 def _runtime_inventory() -> list[dict[str, Any]]:
@@ -409,14 +409,14 @@ async def discover_adapter_resources(
     allowed_types = {str(item["id"]) for item in RESOURCE_TYPE_CATALOG}
     requested_types = [item for item in resource_types if item in allowed_types]
     auth_env = str(adapter.get("auth_env") or "")
-    headers = {"Content-Type": "application/json", "X-CISRE-Adapter": adapter_id}
+    headers = {"Content-Type": "application/json", "X-OpsForge-Adapter": adapter_id}
     if auth_env:
         credential = os.getenv(auth_env, "")
         if not credential:
             raise ValueError(f"adapter credential environment {auth_env!r} is not configured")
         headers["Authorization"] = f"Bearer {credential}"
     request_body = {
-        "contract_version": "cisre.infrastructure.discovery/v1",
+        "contract_version": "opsforge.infrastructure.discovery/v1",
         "adapter_id": adapter_id,
         "account_ref": account_ref,
         "resource_types": requested_types or list(adapter.get("resource_types") or []),

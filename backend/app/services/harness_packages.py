@@ -2,7 +2,7 @@
 
 External extensions are declarative service providers.  They are discovered
 from a mounted directory and composed through ordered Bundle/Profile/Patch
-layers, so adding or swapping a provider never requires editing CISRE core.
+layers, so adding or swapping a provider never requires editing OpsForge core.
 Untrusted packages cannot execute Python inside the API process and can never
 become Kubernetes mutation authorities.
 """
@@ -27,14 +27,14 @@ from packaging.version import InvalidVersion, Version
 
 from backend.app.services.harness_events import HARNESS_EVENT_STORE, redact_event_value
 from backend.app.services.harness_plugins import (
-    CISRE_HARNESS_RUNTIME,
+    OpsForge_HARNESS_RUNTIME,
     HarnessPluginRuntime,
     PluginContext,
     PluginManifest,
 )
 
 
-PACKAGE_API_VERSION = "cisre.io/v1alpha1"
+PACKAGE_API_VERSION = "opsforge.io/v1alpha1"
 PACKAGE_KIND = "HarnessPlugin"
 BUNDLE_KIND = "HarnessBundle"
 PROFILE_KIND = "HarnessProfile"
@@ -591,7 +591,7 @@ class HarnessPackageManager:
             status="completed" if not self.last_error else "warning",
             message=f"Profile {selected} reconciled",
             data={"profile": selected, "packages": len(self.packages), "error": self.last_error},
-            plugin_id="cisre.plugin-loader",
+            plugin_id="opsforge.plugin-loader",
         )
         return self.diagnostics()
 
@@ -613,7 +613,7 @@ class HarnessPackageManager:
             raise HarnessPackageError("plugin manifest must be an object")
         if _contains_sensitive_value(raw):
             raise HarnessPackageError("plugin manifest must not contain credentials or plaintext secrets")
-        with tempfile.TemporaryDirectory(prefix="cisre-plugin-validate-") as directory:
+        with tempfile.TemporaryDirectory(prefix="opsforge-plugin-validate-") as directory:
             path = Path(directory) / "plugin.yaml"
             path.write_text(source.strip() + "\n", encoding="utf-8")
             package = self._parse_package(path)
@@ -745,7 +745,7 @@ class HarnessPackageManager:
 
 def _default_root() -> Path:
     configured = os.getenv("HARNESS_PLUGIN_ROOT", "").strip()
-    return Path(configured) if configured else Path("/var/lib/cisre/harness")
+    return Path(configured) if configured else Path("/var/lib/opsforge/harness")
 
 
-HARNESS_PACKAGE_MANAGER = HarnessPackageManager(CISRE_HARNESS_RUNTIME, _default_root())
+HARNESS_PACKAGE_MANAGER = HarnessPackageManager(OpsForge_HARNESS_RUNTIME, _default_root())

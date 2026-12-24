@@ -1,10 +1,10 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "flawless.fullname" . }}-agents
-  namespace: {{ include "flawless.namespace" . }}
+  name: {{ include "opsforge.fullname" . }}-agents
+  namespace: {{ include "opsforge.namespace" . }}
   labels:
-    {{- include "flawless.labels" . | nindent 4 }}
+    {{- include "opsforge.labels" . | nindent 4 }}
     app.kubernetes.io/component: agents
 spec:
   replicas: {{ .Values.agents.replicas }}
@@ -13,22 +13,22 @@ spec:
     rollingUpdate: {maxUnavailable: 1, maxSurge: 1}
   selector:
     matchLabels:
-      app.kubernetes.io/name: {{ include "flawless.name" . }}
+      app.kubernetes.io/name: {{ include "opsforge.name" . }}
       app.kubernetes.io/instance: {{ .Release.Name }}
       app.kubernetes.io/component: agents
   template:
     metadata:
       labels:
-        {{- include "flawless.labels" . | nindent 8 }}
+        {{- include "opsforge.labels" . | nindent 8 }}
         app.kubernetes.io/component: agents
     spec:
-      serviceAccountName: {{ include "flawless.serviceAccountName" . }}
+      serviceAccountName: {{ include "opsforge.serviceAccountName" . }}
       automountServiceAccountToken: true
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- include "flawless.volumePermissionInitContainers" . | nindent 6 }}
+      {{- include "opsforge.volumePermissionInitContainers" . | nindent 6 }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -47,17 +47,17 @@ spec:
         }}
         {{- range $agent := $agents }}
         - name: {{ $agent.name }}
-          image: {{ include "flawless.image" $ | quote }}
+          image: {{ include "opsforge.image" $ | quote }}
           imagePullPolicy: {{ $.Values.image.pullPolicy }}
           command: ["python", "-m", "uvicorn", {{ $agent.module | quote }}, "--host", "0.0.0.0", "--port", {{ $agent.port | quote }}]
           ports:
             - {name: {{ $agent.name | trunc 15 | trimSuffix "-" }}, containerPort: {{ $agent.port }}}
           envFrom:
-            {{- include "flawless.envFrom" $ | nindent 12 }}
+            {{- include "opsforge.envFrom" $ | nindent 12 }}
           securityContext:
-            {{- include "flawless.containerSecurity" $ | nindent 12 }}
+            {{- include "opsforge.containerSecurity" $ | nindent 12 }}
           volumeMounts:
-            {{- include "flawless.volumeMounts" $ | nindent 12 }}
+            {{- include "opsforge.volumeMounts" $ | nindent 12 }}
           resources:
             {{- toYaml $.Values.agents.resources | nindent 12 }}
           {{- if eq $agent.name "postmortem-agent" }}
@@ -76,7 +76,7 @@ spec:
       volumes:
         - name: runtime-store
           {{- if .Values.persistence.enabled }}
-          persistentVolumeClaim: {claimName: {{ include "flawless.runtimeClaim" . }}}
+          persistentVolumeClaim: {claimName: {{ include "opsforge.runtimeClaim" . }}}
           {{- else }}
           emptyDir: {}
           {{- end }}

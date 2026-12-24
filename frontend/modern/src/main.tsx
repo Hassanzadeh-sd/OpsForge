@@ -176,12 +176,12 @@ function App() {
   const [platformTab, setPlatformTab] = useState<PlatformTab>("overview");
   const [platformOpen, setPlatformOpen] = useState(true);
   const [visited, setVisited] = useState<Set<PageKey>>(() => new Set<PageKey>(["chat"]));
-  const [theme, setTheme] = useState<Theme>(() => ((localStorage.getItem("cisre-theme") || localStorage.getItem("flawless-theme")) as Theme) || "light");
+  const [theme, setTheme] = useState<Theme>(() => ((localStorage.getItem("opsforge-theme") || localStorage.getItem("cisre-theme") || localStorage.getItem("flawless-theme")) as Theme) || "light");
   const [health, refreshHealth] = useAsync<any>(() => apiGet("/api/health"), []);
   const [build] = useAsync<any>(() => apiGet("/api/build"), []);
   const [session, refreshSession] = useAsync<any>(() => apiGet(`/api/session?ts=${Date.now()}`), []);
   const [registry, refreshRegistry] = useAsync<any>(() => apiGet("/api/model-registry"), []);
-  const [activeModelId, setActiveModelId] = useState(() => localStorage.getItem("cisre-active-model") || localStorage.getItem("flawless-active-model") || "");
+  const [activeModelId, setActiveModelId] = useState(() => localStorage.getItem("opsforge-active-model") || localStorage.getItem("cisre-active-model") || localStorage.getItem("flawless-active-model") || "");
   const [operationsDomain, setOperationsDomain] = useState<OperationsDomainId>("");
   const [adminDialog, setAdminDialog] = useState(false);
   const [adminUser, setAdminUser] = useState("admin");
@@ -191,7 +191,7 @@ function App() {
 
   useEffect(() => {
     document.body.dataset.theme = theme;
-    localStorage.setItem("cisre-theme", theme);
+    localStorage.setItem("opsforge-theme", theme);
   }, [theme]);
 
   useEffect(() => {
@@ -213,7 +213,7 @@ function App() {
 
   async function activateModel(profileId: string) {
     setActiveModelId(profileId);
-    localStorage.setItem("cisre-active-model", profileId);
+    localStorage.setItem("opsforge-active-model", profileId);
     try {
       await apiPost("/api/model-registry/active", { profile_id: profileId });
       refreshRegistry();
@@ -258,7 +258,7 @@ function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark" aria-label="CISRE logo">
+          <div className="brand-mark" aria-label="OpsForge logo">
             <svg viewBox="0 0 48 48" role="img" aria-hidden="true">
               <path d="M34.7 10.2A17 17 0 1 0 35.9 36" />
               <path d="M31.8 16.3a9.4 9.4 0 1 0 .8 14.7" />
@@ -267,7 +267,7 @@ function App() {
             </svg>
           </div>
           <div>
-            <strong>CISRE</strong>
+            <strong>OpsForge</strong>
             <span>{build.data?.version || "Infrastructure Reliability"}</span>
           </div>
         </div>
@@ -331,16 +331,16 @@ function App() {
           </div>
           <button className="ghost tiny" onClick={refreshHealth}><RefreshCcw size={13} />刷新状态</button>
         </div>
-        <div className="author-watermark" title="CISRE control plane">
+        <div className="author-watermark" title="OpsForge control plane">
           <span>Operate with</span>
-          <strong>CISRE</strong>
+          <strong>OpsForge</strong>
         </div>
       </aside>
 
       <main className="main">
         <header className="topbar">
           <div className="topbar-title">
-            <span>CISRE · CONTROL PLANE</span>
+            <span>OpsForge · CONTROL PLANE</span>
             <h1>{page === "platform" ? platformItems.find((x) => x.key === platformTab)?.label : navItems.find((x) => x.key === page)?.label}</h1>
           </div>
           <div className="top-actions">
@@ -831,7 +831,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
     <article className={cx("message", message.role, message.status === "streaming" && "streaming")}>
       <div className="avatar">{message.role === "assistant" ? <Bot size={16} /> : "我"}</div>
       <div className="bubble">
-        <div className="message-meta">{message.role === "assistant" ? "CISRE" : "你"} {message.status === "streaming" && <span>正在生成</span>}{message.status === "stopped" && <span>已中断</span>}</div>
+        <div className="message-meta">{message.role === "assistant" ? "OpsForge" : "你"} {message.status === "streaming" && <span>正在生成</span>}{message.status === "stopped" && <span>已中断</span>}</div>
         {message.target && <div className="message-target"><CircleDot size={11} /><span>{message.target.cluster} / {message.target.namespace}</span><b>{message.target.workload_name ? `${message.target.workload_type}/${message.target.workload_name}` : `Pod/${message.target.pod_name}`}</b></div>}
         {message.role === "assistant" && activities.length > 0 && (
           <details className="agent-activity" open={message.status === "streaming"}>
@@ -1752,7 +1752,7 @@ function TopologyPage() {
   const [module, setModule] = useState<"relation" | "flow">("relation");
   const [workloadFilter, setWorkloadFilter] = useState("");
   const [view, setView] = useState<"2d" | "3d">(() => (
-    (localStorage.getItem("cisre-topology-view") || localStorage.getItem("flawless-topology-view")) as "2d" | "3d"
+    (localStorage.getItem("opsforge-topology-view") || localStorage.getItem("cisre-topology-view") || localStorage.getItem("flawless-topology-view")) as "2d" | "3d"
   ) || "3d");
   const [viewNotice, setViewNotice] = useState("");
   const [selectedId, setSelectedId] = useState("");
@@ -1830,7 +1830,7 @@ function TopologyPage() {
   const selected = visibleGraph.nodes.find((n) => n.id === selectedId) || visibleGraph.nodes[0];
 
   useEffect(() => {
-    localStorage.setItem("cisre-topology-view", view);
+    localStorage.setItem("opsforge-topology-view", view);
     requestAnimationFrame(() => canvasApiRef.current?.reset());
   }, [view]);
 
@@ -2811,7 +2811,7 @@ function EffectivenessPage() {
         <Metric title="恢复 Pod" value={summary.pods_recovered || 0} tone="good" />
       </div>
       <Panel className="span-all">
-        <PanelTitle icon={CheckCircle2} title="CISRE 已解决的问题" subtitle="这里只展示恢复验证已通过的运维结果" action={<button className="ghost" onClick={refresh}><RefreshCcw size={15} />刷新</button>} />
+        <PanelTitle icon={CheckCircle2} title="OpsForge 已解决的问题" subtitle="这里只展示恢复验证已通过的运维结果" action={<button className="ghost" onClick={refresh}><RefreshCcw size={15} />刷新</button>} />
         {state.loading && <div className="quiet-empty">正在读取已验证的恢复记录...</div>}
         {state.error && <div className="error-box">{state.error}</div>}
         <div className="resolved-problem-list">
@@ -2831,7 +2831,7 @@ function EffectivenessPage() {
         </div>
       </Panel>
       {selectedRecord && <Panel className="span-all">
-        <PanelTitle icon={FileUp} title={issueTitle(selectedRecord)} subtitle="CISRE 解决细节" action={<button className="ghost tiny" onClick={() => setSelectedRecord(null)}>关闭</button>} />
+        <PanelTitle icon={FileUp} title={issueTitle(selectedRecord)} subtitle="OpsForge 解决细节" action={<button className="ghost tiny" onClick={() => setSelectedRecord(null)}>关闭</button>} />
         <div className="effectiveness-detail">
           <div><span>目标</span><strong>{selectedRecord.target || selectedRecord.model_id || "-"}</strong></div>
           <div><span>范围</span><strong>{selectedRecord.cluster || "-"} / {selectedRecord.namespace || "-"}</strong></div>

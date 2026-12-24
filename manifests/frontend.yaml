@@ -2,8 +2,8 @@
 # Control Plane API + Web Service — SRE 智能运维控制台
 #
 # 前置: 只构建一个后端一体化镜像，镜像内已经包含 frontend/dist
-#   docker build --target backend-runtime -t <repo>/cisre:<tag> .
-#   docker push <repo>/cisre:<tag>
+#   docker build --target backend-runtime -t <repo>/opsforge:<tag> .
+#   docker push <repo>/opsforge:<tag>
 #
 # 部署:
 #   kubectl apply -f manifests/rbac.yaml
@@ -18,10 +18,10 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: flawless-runtime-store
+  name: opsforge-runtime-store
   namespace: k8s-agent
   labels:
-    app: flawless-runtime-store
+    app: opsforge-runtime-store
     component: runtime-store
 spec:
   storageClassName: standard
@@ -61,7 +61,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: api
-          image: ghcr.dockerproxy.net/your-org/cisre:5.6.0
+          image: ghcr.dockerproxy.net/your-org/opsforge:5.6.0
           imagePullPolicy: Always
           command:
             - python
@@ -84,23 +84,23 @@ spec:
                 optional: true
             - secretRef:
                 # 仅包含 CONSOLE_BASIC_AUTH_USERNAME/PASSWORD；由组织 Secret 管理系统创建。
-                name: flawless-console-auth
+                name: opsforge-console-auth
                 optional: true
           env:
             - name: FRONTEND_PORT
               value: "8080"
-            - name: FLAWLESS_CUSTOM_ALGORITHM_PATH
-              value: /var/lib/flawless-custom/aiops_algorithms_custom.py
+            - name: OPSFORGE_CUSTOM_ALGORITHM_PATH
+              value: /var/lib/opsforge-custom/aiops_algorithms_custom.py
             - name: MODEL_PROFILES_STORE
-              value: /var/lib/flawless/model-profiles.json
+              value: /var/lib/opsforge/model-profiles.json
             - name: KNOWLEDGE_STORE_PATH
-              value: /var/lib/flawless/knowledge-base.json
+              value: /var/lib/opsforge/knowledge-base.json
             - name: OPS_SKILL_ROOT
-              value: /var/lib/flawless/ops-skills
+              value: /var/lib/opsforge/ops-skills
             - name: OPS_SKILL_STORE_PATH
-              value: /var/lib/flawless/ops-skills.json
+              value: /var/lib/opsforge/ops-skills.json
             - name: HARNESS_PLUGIN_ROOT
-              value: /var/lib/flawless/harness
+              value: /var/lib/opsforge/harness
             - name: HARNESS_PROFILE
               value: production
             - name: HARNESS_PROFILE_RUNTIME_WRITE_ENABLED
@@ -108,15 +108,15 @@ spec:
             - name: HARNESS_PACKAGE_RUNTIME_WRITE_ENABLED
               value: "false"
             - name: HARNESS_EVENT_STORE_PATH
-              value: /var/lib/flawless/harness-events.jsonl
+              value: /var/lib/opsforge/harness-events.jsonl
             - name: HARNESS_EVENT_STORE_FALLBACK_PATH
-              value: /tmp/cisre/harness-events.jsonl
+              value: /tmp/opsforge/harness-events.jsonl
             - name: RELIABILITY_STORE_PATH
-              value: /var/lib/flawless/reliability-state.json
+              value: /var/lib/opsforge/reliability-state.json
             - name: RELIABILITY_STORE_FALLBACK_PATH
-              value: /tmp/flawless/reliability-state.json
+              value: /tmp/opsforge/reliability-state.json
             - name: RELIABILITY_STORE_EMERGENCY_PATH
-              value: /dev/shm/flawless/reliability-state.json
+              value: /dev/shm/opsforge/reliability-state.json
             - name: LANGFUSE_PUBLIC_KEY
               valueFrom:
                 secretKeyRef:
@@ -167,19 +167,19 @@ spec:
             failureThreshold: 6
           volumeMounts:
             - name: runtime-store
-              mountPath: /var/lib/flawless
+              mountPath: /var/lib/opsforge
             - name: private-algorithms
-              mountPath: /var/lib/flawless-custom
+              mountPath: /var/lib/opsforge-custom
               readOnly: true
             - name: runtime-tmp
               mountPath: /tmp
       volumes:
         - name: runtime-store
           persistentVolumeClaim:
-            claimName: flawless-runtime-store
+            claimName: opsforge-runtime-store
         - name: private-algorithms
           secret:
-            secretName: flawless-custom-algorithms
+            secretName: opsforge-custom-algorithms
             optional: true
         - name: runtime-tmp
           emptyDir:

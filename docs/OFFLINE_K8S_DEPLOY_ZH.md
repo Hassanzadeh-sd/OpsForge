@@ -7,8 +7,8 @@
 ## 1. ZIP 内容
 
 ```text
-charts/flawless/                                  核心 Helm Chart
-charts/flawless/values-production.example.yaml   生产配置
+charts/opsforge/                                  核心 Helm Chart
+charts/opsforge/values-production.example.yaml   生产配置
 manifests/node-executor.yaml                   节点执行权限边界
 scripts/linux/Push-LocalImages.sh              校验并推送本地镜像
 scripts/linux/Deploy-K8sAgent.sh                核心部署和验证
@@ -28,8 +28,8 @@ docs/OFFLINE_K8S_DEPLOY_ZH.md                   本说明
 
 | 顺序 | 本地及私库镜像标签 |
 |---:|---|
-| 1 | `registry.example.com/platform/cisre:5.6.0` |
-| 2 | `registry.example.com/platform/cisre-node-exec:1.36` |
+| 1 | `registry.example.com/platform/opsforge:5.6.0` |
+| 2 | `registry.example.com/platform/opsforge-node-exec:1.36` |
 | 3 | `registry.example.com/google_containers/prometheus:v2.45.0` |
 | 4 | `registry.example.com/kube-state-metrics/kube-state-metrics:v2.10.1` |
 | 5 | `registry.example.com/grafana/loki:3.7.3` |
@@ -62,7 +62,7 @@ docker images --format '{{.Repository}}:{{.Tag}}' | \
 
 ```bash
 docker image inspect \
-  registry.example.com/platform/cisre:5.6.0 \
+  registry.example.com/platform/opsforge:5.6.0 \
   --format '{{.Os}}/{{.Architecture}}'
 ```
 
@@ -117,7 +117,7 @@ curl -k -I --connect-timeout 8 https://rancher.example.com/
 先从脱敏模板创建只属于当前环境的 Helm values。该文件只保存在离线管理机，禁止提交到 Git；其中只写内部端点、模型名、命名空间、StorageClass 等非凭据配置，不要写 Token、密码、OAuth Client Secret 或 kubeconfig：
 
 ```bash
-cp charts/flawless/values-production.example.yaml private-values.yaml
+cp charts/opsforge/values-production.example.yaml private-values.yaml
 chmod 600 private-values.yaml
 vi private-values.yaml
 ```
@@ -156,7 +156,7 @@ vi private-values.yaml
 3. 读取内部模型网关 OAuth Client ID，并隐藏读取 Client Secret。
 4. 创建/更新 Kubernetes Secret，ConfigMap 中不保存 Token。
 5. 通过 Helm 部署 API 和 Agents。
-6. 应用 `manifests/node-executor.yaml`；使用私库认证时，把 dockerconfig Secret 安全同步到独立的 `flawless-node-exec` 命名空间。
+6. 应用 `manifests/node-executor.yaml`；使用私库认证时，把 dockerconfig Secret 安全同步到独立的 `opsforge-node-exec` 命名空间。
 7. 等待工作负载 Ready，并在 API Pod 内只读验证 Rancher `/v3/clusters`。
 
 如果目标集群已有正确的 OAuth Secret，仅更新 Rancher Token：

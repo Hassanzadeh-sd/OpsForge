@@ -1,9 +1,9 @@
-apiVersion: cisre.io/v1alpha1
+apiVersion: opsforge.io/v1alpha1
 kind: HarnessPlugin
 metadata:
   name: example.database-risk-provider
   version: 1.0.0
-  description: 示例数据库只读风险 Provider；无需修改 CISRE 核心代码。
+  description: 示例数据库只读风险 Provider；无需修改 OpsForge 核心代码。
 spec:
   scope: global
   priority: 20

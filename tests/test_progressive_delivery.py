@@ -84,7 +84,7 @@ class ProgressivePolicyTests(unittest.TestCase):
         template = build_analysis_template(
             release,
             policy,
-            "http://flawless.prod.svc.cluster.local:8080",
+            "http://opsforge.prod.svc.cluster.local:8080",
         )
         rollout = build_rollout(release, live_deployment(), policy)
         metric = template["spec"]["metrics"][0]
@@ -105,7 +105,7 @@ class ProgressivePolicyTests(unittest.TestCase):
     def test_final_pause_is_canary_validation_not_full_success(self):
         state = progressive_status(
             {
-                "metadata": {"name": "orders-flawless", "namespace": "prod"},
+                "metadata": {"name": "orders-opsforge", "namespace": "prod"},
                 "spec": {"replicas": 20},
                 "status": {
                     "phase": "Paused",
@@ -127,7 +127,7 @@ class ProgressivePolicyTests(unittest.TestCase):
     def test_inconclusive_analysis_stops_before_canary_ceiling(self):
         state = progressive_status(
             {
-                "metadata": {"name": "orders-flawless", "namespace": "prod"},
+                "metadata": {"name": "orders-opsforge", "namespace": "prod"},
                 "spec": {"replicas": 20},
                 "status": {
                     "phase": "Paused",
@@ -147,7 +147,7 @@ class ProgressivePolicyTests(unittest.TestCase):
     def test_failed_analysis_is_closed_only_after_stable_capacity_recovers(self):
         state = progressive_status(
             {
-                "metadata": {"name": "orders-flawless", "namespace": "prod"},
+                "metadata": {"name": "orders-opsforge", "namespace": "prod"},
                 "spec": {"replicas": 10},
                 "status": {
                     "phase": "Degraded",

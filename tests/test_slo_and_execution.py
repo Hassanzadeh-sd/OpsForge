@@ -576,7 +576,7 @@ class ErrorBudgetTests(unittest.TestCase):
             old = os.environ.get("RELIABILITY_STORE_FALLBACK_PATH")
             os.environ["RELIABILITY_STORE_FALLBACK_PATH"] = str(fallback)
             try:
-                store = ReliabilityStore("/proc/flawless/reliability.json")
+                store = ReliabilityStore("/proc/opsforge/reliability.json")
                 release = store.add_release({"service": "checkout", "status": "awaiting_approval"})
                 self.assertEqual(store.path, fallback)
                 self.assertEqual(ReliabilityStore(str(fallback)).release(release["id"])["service"], "checkout")
@@ -591,10 +591,10 @@ class ErrorBudgetTests(unittest.TestCase):
             emergency = Path(directory) / "emergency" / "reliability.json"
             old_fallback = os.environ.get("RELIABILITY_STORE_FALLBACK_PATH")
             old_emergency = os.environ.get("RELIABILITY_STORE_EMERGENCY_PATH")
-            os.environ["RELIABILITY_STORE_FALLBACK_PATH"] = "/proc/flawless-fallback/reliability.json"
+            os.environ["RELIABILITY_STORE_FALLBACK_PATH"] = "/proc/opsforge-fallback/reliability.json"
             os.environ["RELIABILITY_STORE_EMERGENCY_PATH"] = str(emergency)
             try:
-                store = ReliabilityStore("/proc/flawless-primary/reliability.json")
+                store = ReliabilityStore("/proc/opsforge-primary/reliability.json")
                 store.add_release({"service": "checkout", "status": "awaiting_approval"})
                 self.assertEqual(store.path, emergency)
                 self.assertFalse(store.storage_status()["durable"])

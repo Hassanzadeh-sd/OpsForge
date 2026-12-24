@@ -16,10 +16,10 @@ from backend.app.domain.slo import default_objective, evaluate_error_budget
 
 class ReliabilityStore:
     def __init__(self, path: str | None = None):
-        self.primary_path = Path(path or os.getenv("RELIABILITY_STORE_PATH", "/var/lib/flawless/reliability-state.json"))
+        self.primary_path = Path(path or os.getenv("RELIABILITY_STORE_PATH", "/var/lib/opsforge/reliability-state.json"))
         self.path = self.primary_path
-        self.fallback_path = Path(os.getenv("RELIABILITY_STORE_FALLBACK_PATH", "/tmp/flawless/reliability-state.json"))
-        self.emergency_path = Path(os.getenv("RELIABILITY_STORE_EMERGENCY_PATH", "/dev/shm/flawless/reliability-state.json"))
+        self.fallback_path = Path(os.getenv("RELIABILITY_STORE_FALLBACK_PATH", "/tmp/opsforge/reliability-state.json"))
+        self.emergency_path = Path(os.getenv("RELIABILITY_STORE_EMERGENCY_PATH", "/dev/shm/opsforge/reliability-state.json"))
         self.loaded_from: Path | None = None
         self._lock = threading.RLock()
         self._data: dict[str, Any] = {"objectives": {}, "releases": []}

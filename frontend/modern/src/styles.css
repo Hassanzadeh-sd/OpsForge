@@ -2517,7 +2517,7 @@ textarea {
 .channel-test.danger { color: #ff8ca2; }
 @media (max-width: 980px) { .cluster-connect-grid { grid-template-columns: 1fr; } }
 
-/* CISRE domain-agent composition and DeepSeek-style session trace studio. */
+/* OpsForge domain-agent composition and DeepSeek-style session trace studio. */
 .harness-agent-catalog {
   grid-column: 1 / -1;
   display: grid;

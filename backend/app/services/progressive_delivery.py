@@ -26,7 +26,7 @@ def kubernetes_name(value: Any, *, suffix: str = "", limit: int = 63) -> str:
 
 
 def rollout_name(workload_name: str) -> str:
-    return kubernetes_name(workload_name, suffix="flawless")
+    return kubernetes_name(workload_name, suffix="opsforge")
 
 
 def analysis_template_name(release_id: str) -> str:
@@ -136,13 +136,13 @@ def build_analysis_template(
             "name": name,
             "namespace": namespace,
             "labels": {
-                "app.kubernetes.io/managed-by": "flawless",
-                "flawless.io/release-id": release_id,
+                "app.kubernetes.io/managed-by": "opsforge",
+                "opsforge.io/release-id": release_id,
             },
         },
         "spec": {
             "metrics": [{
-                "name": "flawless-sre-release-gate",
+                "name": "opsforge-sre-release-gate",
                 "interval": f"{int(policy['analysis_interval_seconds'])}s",
                 "count": int(policy["analysis_count"]),
                 # Argo limits are tolerated counts, not trigger counts.  Zero
@@ -201,9 +201,9 @@ def build_rollout(
             "name": rollout_name(workload_name),
             "namespace": namespace,
             "labels": {
-                "app.kubernetes.io/managed-by": "flawless",
-                "flawless.io/release-id": str(release.get("id") or ""),
-                "flawless.io/source-workload": workload_name,
+                "app.kubernetes.io/managed-by": "opsforge",
+                "opsforge.io/release-id": str(release.get("id") or ""),
+                "opsforge.io/source-workload": workload_name,
             },
         },
         "spec": {

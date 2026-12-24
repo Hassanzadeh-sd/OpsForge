@@ -20,13 +20,13 @@ if str(REPO_ROOT) not in sys.path:
 
 KUBECONFIG_PATH = Path(os.environ["E2E_KUBECONFIG"]).resolve()
 RUN_ID = str(os.getpid())
-NAMESPACE = f"flawless-pv-e2e-{RUN_ID}"
+NAMESPACE = f"opsforge-pv-e2e-{RUN_ID}"
 WORKLOAD = "pvc-check"
 PVC_NAME = "pvc-check-data"
-STORAGE_CLASS = f"flawless-static-{RUN_ID}"
-IMAGE = os.getenv("E2E_WORKLOAD_IMAGE", "flawless-local:latest")
-LOCAL_PATH = f"/tmp/flawless-pv-e2e/{RUN_ID}"
-STATE_DIR = Path(tempfile.mkdtemp(prefix="flawless-pv-e2e-state-"))
+STORAGE_CLASS = f"opsforge-static-{RUN_ID}"
+IMAGE = os.getenv("E2E_WORKLOAD_IMAGE", "opsforge-local:latest")
+LOCAL_PATH = f"/tmp/opsforge-pv-e2e/{RUN_ID}"
+STATE_DIR = Path(tempfile.mkdtemp(prefix="opsforge-pv-e2e-state-"))
 
 api_client = config.new_client_from_config(config_file=str(KUBECONFIG_PATH))
 core = client.CoreV1Api(api_client)

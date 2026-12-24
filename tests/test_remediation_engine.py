@@ -682,7 +682,7 @@ class RemediationEngineTests(unittest.TestCase):
         old_node = os.environ.get("AUTO_OPS_STATIC_PV_LOCAL_NODE")
         old_sc = os.environ.get("AUTO_OPS_STATIC_PV_STORAGE_CLASS")
         os.environ["AUTO_OPS_ALLOW_LOCAL_STATIC_PV"] = "true"
-        os.environ["AUTO_OPS_STATIC_PV_LOCAL_BASE_PATH"] = "/tmp/flawless-static-pv"
+        os.environ["AUTO_OPS_STATIC_PV_LOCAL_BASE_PATH"] = "/tmp/opsforge-static-pv"
         os.environ["AUTO_OPS_STATIC_PV_LOCAL_NODE"] = "worker-a"
         os.environ["AUTO_OPS_STATIC_PV_STORAGE_CLASS"] = "manual-static"
         try:
@@ -702,7 +702,7 @@ class RemediationEngineTests(unittest.TestCase):
             )
             self.assertEqual(plan["changes"][0]["type"], "create_pv")
             manifest = plan["changes"][0]["manifest"]
-            self.assertEqual(manifest["spec"]["local"]["path"], "/tmp/flawless-static-pv/prod/data-vol")
+            self.assertEqual(manifest["spec"]["local"]["path"], "/tmp/opsforge-static-pv/prod/data-vol")
             self.assertEqual(
                 manifest["spec"]["nodeAffinity"]["required"]["nodeSelectorTerms"][0]["matchExpressions"][0]["values"],
                 ["worker-a"],

@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve CISRE.
+Thanks for helping improve OpsForge.
 
 Before changing architecture or adding a provider, read
 [`docs/TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md`](docs/TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md)
@@ -26,10 +26,30 @@ cd ../..
 Run:
 
 ```bash
+make verify
+```
+
+which is the same set CI runs:
+
+```bash
 python -m compileall -q backend agents mcp_servers cmdb cloud a2a openwebui
 python -m pytest tests
 cd frontend/modern && npm run build
 ```
+
+## Adding a New Domain Integration
+
+New domains (monitoring, storage, virtualization, networking) should follow the
+[host-linux plugin](plugins/host-linux/README.md) as the reference implementation:
+
+1. Ship the integration as a plugin under `plugins/<domain>/` with a `HarnessPlugin` manifest,
+   a typed `DomainActionCatalog`, skills in standard Agent Skills format and contract tests.
+2. If the control plane talks to it in-process, implement a read-only adapter against
+   `backend/app/adapters/contracts.py` and register it at startup.
+3. Read-only first: discovery, evidence and verification exist before any action is catalogued.
+4. Skills reference only actions from the plugin's action catalog; a test enforces the mapping.
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) for what is planned next.
 
 ## Design Rules
 

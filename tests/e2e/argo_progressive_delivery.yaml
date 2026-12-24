@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: flawless-rollout-e2e
+  name: opsforge-rollout-e2e
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: analysis-gate
-  namespace: flawless-rollout-e2e
+  namespace: opsforge-rollout-e2e
 spec:
   replicas: 1
   selector:
@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: gate
-          image: flawless-local:latest
+          image: opsforge-local:latest
           imagePullPolicy: Never
           command: ["python", "-c"]
           args:
@@ -48,7 +48,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: analysis-gate
-  namespace: flawless-rollout-e2e
+  namespace: opsforge-rollout-e2e
 spec:
   selector:
     app: analysis-gate
@@ -60,7 +60,7 @@ apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
 metadata:
   name: sre-pass
-  namespace: flawless-rollout-e2e
+  namespace: opsforge-rollout-e2e
 spec:
   metrics:
     - name: sre-pass
@@ -71,14 +71,14 @@ spec:
       failureCondition: result.abort == true
       provider:
         web:
-          url: http://analysis-gate.flawless-rollout-e2e.svc.cluster.local:8080/safe
+          url: http://analysis-gate.opsforge-rollout-e2e.svc.cluster.local:8080/safe
           jsonPath: "{$.data}"
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
 metadata:
   name: sre-abort
-  namespace: flawless-rollout-e2e
+  namespace: opsforge-rollout-e2e
 spec:
   metrics:
     - name: sre-abort
@@ -89,14 +89,14 @@ spec:
       failureCondition: result.abort == true
       provider:
         web:
-          url: http://analysis-gate.flawless-rollout-e2e.svc.cluster.local:8080/abort
+          url: http://analysis-gate.opsforge-rollout-e2e.svc.cluster.local:8080/abort
           jsonPath: "{$.data}"
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: orders
-  namespace: flawless-rollout-e2e
+  namespace: opsforge-rollout-e2e
 spec:
   replicas: 10
   selector:
@@ -107,7 +107,7 @@ spec:
       labels:
         app: orders
       annotations:
-        e2e.flawless.io/version: stable
+        e2e.opsforge.io/version: stable
     spec:
       containers:
         - name: app
@@ -117,8 +117,8 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
 metadata:
-  name: orders-flawless
-  namespace: flawless-rollout-e2e
+  name: orders-opsforge
+  namespace: opsforge-rollout-e2e
 spec:
   replicas: 10
   selector:
@@ -144,7 +144,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: payments
-  namespace: flawless-rollout-e2e
+  namespace: opsforge-rollout-e2e
 spec:
   replicas: 10
   selector:
@@ -155,7 +155,7 @@ spec:
       labels:
         app: payments
       annotations:
-        e2e.flawless.io/version: stable
+        e2e.opsforge.io/version: stable
     spec:
       containers:
         - name: app
@@ -165,8 +165,8 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
 metadata:
-  name: payments-flawless
-  namespace: flawless-rollout-e2e
+  name: payments-opsforge
+  namespace: opsforge-rollout-e2e
 spec:
   replicas: 10
   selector:

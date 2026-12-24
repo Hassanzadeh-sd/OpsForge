@@ -3,7 +3,7 @@
 !.env.example
 .local/
 .venv/
-.flawless/
+.opsforge/
 .cache/
 private/
 secrets/

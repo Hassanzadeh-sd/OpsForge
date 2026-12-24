@@ -2,12 +2,12 @@
 set -euo pipefail
 
 namespace="k8s-agent"
-node_exec_namespace="flawless-node-exec"
+node_exec_namespace="opsforge-node-exec"
 release_name="k8s-agent"
 storage_class="rwx-storage-class"
 image_mode="public-cn"
 private_registry="registry.example.com"
-image_namespace="flawless"
+image_namespace="opsforge"
 image_pull_secret=""
 values_file=""
 reuse_oauth_credentials="false"
@@ -28,7 +28,7 @@ Options:
   --values FILE                    Private production Helm values (no credentials)
   --image-mode public-cn|private   Image source (default: public-cn)
   --registry HOST[:PORT]           Private registry (default: registry.example.com)
-  --image-namespace PATH           Repository namespace after registry (default: flawless)
+  --image-namespace PATH           Repository namespace after registry (default: opsforge)
   --image-pull-secret NAME         Existing registry Secret used by Pods
   --reuse-oauth-credentials        Reuse OAUTH_CLIENT_ID/SECRET from k8s-agent-oauth
   --adopt-existing-resources       Back up and let Helm adopt an existing ConfigMap/ServiceAccount
@@ -149,7 +149,7 @@ for command_name in kubectl curl openssl base64; do
 done
 
 if [[ -z "$values_file" ]]; then
-  values_file="$repository_root/charts/flawless/values-production.example.yaml"
+  values_file="$repository_root/charts/opsforge/values-production.example.yaml"
 fi
 if [[ ! -f "$values_file" ]]; then
   echo "Helm values file not found: $values_file" >&2
@@ -269,9 +269,9 @@ else
 fi
 unset existing_client_id existing_client_secret
 
-if ! kubectl -n "$namespace" get secret flawless-cluster-credentials >/dev/null 2>&1; then
+if ! kubectl -n "$namespace" get secret opsforge-cluster-credentials >/dev/null 2>&1; then
   openssl rand -base64 32 | tr '+/' '-_' | tr -d '\n' >"$secret_dir/fernet-key"
-  kubectl -n "$namespace" create secret generic flawless-cluster-credentials \
+  kubectl -n "$namespace" create secret generic opsforge-cluster-credentials \
     --from-file=fernet-key="$secret_dir/fernet-key" \
     --dry-run=client -o yaml | kubectl apply -f -
 else
@@ -279,7 +279,7 @@ else
 fi
 
 helm_args=(
-  upgrade --install "$release_name" "$repository_root/charts/flawless"
+  upgrade --install "$release_name" "$repository_root/charts/opsforge"
   --namespace "$namespace"
   --create-namespace
   --values "$values_file"
@@ -289,9 +289,9 @@ helm_args=(
 
 if [[ "$image_mode" == "private" ]]; then
   helm_args+=(
-    --set-string "image.repository=$private_registry/$image_namespace/flawless"
+    --set-string "image.repository=$private_registry/$image_namespace/opsforge"
     --set-string "image.tag=5.6.0"
-    --set-string "config.NODE_EXEC_IMAGE=$private_registry/$image_namespace/cisre-node-exec:1.36"
+    --set-string "config.NODE_EXEC_IMAGE=$private_registry/$image_namespace/opsforge-node-exec:1.36"
   )
 fi
 if [[ -n "$image_pull_secret" ]]; then

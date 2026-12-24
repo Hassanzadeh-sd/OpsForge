@@ -5,18 +5,18 @@
 # Apply order:
 #   kubectl apply -f manifests/grafana-observability.yaml
 #   kubectl apply -f manifests/ebpf-beyla.yaml
-#   kubectl rollout restart deployment/flawless -n k8s-agent
+#   kubectl rollout restart deployment/opsforge -n k8s-agent
 #
 # Why a separate namespace:
 #   Real eBPF network observation needs host-level visibility. Keeping it in
-#   flawless-ebpf avoids giving privileged permissions to the application pods.
+#   opsforge-ebpf avoids giving privileged permissions to the application pods.
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: flawless-ebpf
+  name: opsforge-ebpf
   labels:
-    app.kubernetes.io/name: flawless-ebpf
+    app.kubernetes.io/name: opsforge-ebpf
     pod-security.kubernetes.io/enforce: privileged
     pod-security.kubernetes.io/audit: privileged
     pod-security.kubernetes.io/warn: privileged
@@ -24,15 +24,15 @@ metadata:
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: flawless-beyla
-  namespace: flawless-ebpf
+  name: opsforge-beyla
+  namespace: opsforge-ebpf
   labels:
-    app.kubernetes.io/name: flawless-beyla
+    app.kubernetes.io/name: opsforge-beyla
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: flawless-beyla-read
+  name: opsforge-beyla-read
 rules:
   - apiGroups: ["apps"]
     resources: ["replicasets", "deployments", "statefulsets", "daemonsets"]
@@ -44,21 +44,21 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: flawless-beyla-read
+  name: opsforge-beyla-read
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: flawless-beyla-read
+  name: opsforge-beyla-read
 subjects:
   - kind: ServiceAccount
-    name: flawless-beyla
-    namespace: flawless-ebpf
+    name: opsforge-beyla
+    namespace: opsforge-ebpf
 ---
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: flawless-beyla-config
-  namespace: flawless-ebpf
+  name: opsforge-beyla-config
+  namespace: opsforge-ebpf
 data:
   beyla-config.yml: |
     attributes:
@@ -107,11 +107,11 @@ data:
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
-  name: flawless-beyla
-  namespace: flawless-ebpf
+  name: opsforge-beyla
+  namespace: opsforge-ebpf
   labels:
-    app.kubernetes.io/name: flawless-beyla
-    app: flawless-beyla
+    app.kubernetes.io/name: opsforge-beyla
+    app: opsforge-beyla
 spec:
   updateStrategy:
     type: RollingUpdate
@@ -120,14 +120,14 @@ spec:
   minReadySeconds: 5
   selector:
     matchLabels:
-      app: flawless-beyla
+      app: opsforge-beyla
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: flawless-beyla
-        app: flawless-beyla
+        app.kubernetes.io/name: opsforge-beyla
+        app: opsforge-beyla
     spec:
-      serviceAccountName: flawless-beyla
+      serviceAccountName: opsforge-beyla
       nodeSelector:
         kubernetes.io/os: linux
       hostNetwork: true
@@ -164,4 +164,4 @@ spec:
       volumes:
         - name: beyla-config
           configMap:
-            name: flawless-beyla-config
+            name: opsforge-beyla-config

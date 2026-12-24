@@ -1,14 +1,14 @@
-# CISRE 插件团队接入手册
+# OpsForge 插件团队接入手册
 
-本文给数据库、VM/主机、存储、中间件、云平台和网络团队使用。目标不是让各团队修改 CISRE 核心，而是独立交付一个 Provider 插件、一组 Skills 和一个受控执行适配器。
+本文给数据库、VM/主机、存储、中间件、云平台和网络团队使用。目标不是让各团队修改 OpsForge 核心，而是独立交付一个 Provider 插件、一组 Skills 和一个受控执行适配器。
 
 ## 1. 与官方 DeepSeek Harness 的对应关系
 
-CISRE 采用官方 DeepSeek Harness 的关键组合原则：Everything is a Plugin、Service Definition / Provider / Consumer 能力 seam、`provides` / `requires` 依赖注入、事件驱动、可逆生命周期、Profile / Bundle / Patch、热重载和仅追加会话事实流。
+OpsForge 采用官方 DeepSeek Harness 的关键组合原则：Everything is a Plugin、Service Definition / Provider / Consumer 能力 seam、`provides` / `requires` 依赖注入、事件驱动、可逆生命周期、Profile / Bundle / Patch、热重载和仅追加会话事实流。
 
 生产 SRE 场景额外收紧了两条边界：
 
-- 官方动态包使用 JavaScript VM，但官方也明确说明 VM 不是安全边界；CISRE 不把外置代码动态导入 API 进程，只接受声明式插件或隔离的远程只读 Provider。
+- 官方动态包使用 JavaScript VM，但官方也明确说明 VM 不是安全边界；OpsForge 不把外置代码动态导入 API 进程，只接受声明式插件或隔离的远程只读 Provider。
 - 插件没有 Kubernetes、数据库或主机的直接写权限。真实变更必须经过 typed action、策略、逐项人工审批、受控执行器、同目标回读和恢复验证。
 
 因此，团队开发体验保持“加插件、不改核心”，而生产执行权不会随插件一起扩散。
@@ -33,7 +33,7 @@ team-<domain>-sre-plugin/
 
 每项能力都按三个角色设计：
 
-| 角色 | 团队负责 | CISRE 负责 |
+| 角色 | 团队负责 | OpsForge 负责 |
 |---|---|---|
 | Service Definition | 稳定数据合同和 SemVer | 依赖解析与兼容门禁 |
 | Provider | 厂商 API、指标和领域知识 | 生命周期、作用域、超时、审计 |
@@ -44,7 +44,7 @@ team-<domain>-sre-plugin/
 在“平台能力 → 插件中心 → 导入插件”选择数据库、VM 或存储模板。最小 manifest：
 
 ```yaml
-apiVersion: cisre.io/v1alpha1
+apiVersion: opsforge.io/v1alpha1
 kind: HarnessPlugin
 metadata:
   name: team.database-provider
@@ -94,9 +94,9 @@ runtime:
 
 机器可读合同可从 `GET /api/infrastructure/contracts` 获取。团队必须实现：
 
-- `discover`：返回 `cisre.infrastructure.resource/v1`；稳定资源 ID、领域、厂商、环境、位置和非敏感 facts。
-- `collect_evidence`：返回 `cisre.infrastructure.evidence/v1`；采集时间、健康状态、signals、metrics、events、dependencies 和 collection_errors。
-- `verify`：返回 `cisre.infrastructure.verification/v1`；逐项 checks、`status` 和 `recovered`。只有 `status=completed` 才允许 `recovered=true`。
+- `discover`：返回 `opsforge.infrastructure.resource/v1`；稳定资源 ID、领域、厂商、环境、位置和非敏感 facts。
+- `collect_evidence`：返回 `opsforge.infrastructure.evidence/v1`；采集时间、健康状态、signals、metrics、events、dependencies 和 collection_errors。
+- `verify`：返回 `opsforge.infrastructure.verification/v1`；逐项 checks、`status` 和 `recovered`。只有 `status=completed` 才允许 `recovered=true`。
 
 凭据只从 Kubernetes Secret、工作负载身份或企业凭据服务解析。请求、事件、manifest、日志和回执都不能包含密码、token、私钥或 API key。
 
@@ -110,7 +110,7 @@ runtime:
 - 类型化动作：`db_kill_session`、`db_apply_parameter_profile`、`db_failover`、`db_expand_storage` 等审批动作 ID；
 - 验证：连接率回落、阻塞链消失、复制延迟回归、空间高水位解除、业务探针恢复且稳定窗口通过。
 
-动作参数只能引用审批后的 profile、session ID 或资源 ID，不能传任意 SQL。数据库组的执行服务接收 `INFRASTRUCTURE_ACTION_WEBHOOK_URL` 发来的已审批合同，返回 `audit_id`、脱敏 evidence 和 rollback_hint；CISRE 随后再次调用数据库 Provider 验证。
+动作参数只能引用审批后的 profile、session ID 或资源 ID，不能传任意 SQL。数据库组的执行服务接收 `INFRASTRUCTURE_ACTION_WEBHOOK_URL` 发来的已审批合同，返回 `audit_id`、脱敏 evidence 和 rollback_hint；OpsForge 随后再次调用数据库 Provider 验证。
 
 ## 6. VM/主机组怎么做
 

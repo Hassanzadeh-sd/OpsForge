@@ -1,6 +1,6 @@
 # Argo Rollouts（国内镜像）
 
-Flawless 的真实灰度发布依赖 Argo Rollouts CRD 与控制器。版本固定为
+OpsForge 的真实灰度发布依赖 Argo Rollouts CRD 与控制器。版本固定为
 `v1.9.1`，控制器镜像使用 DaoCloud 的 Quay 代理，并锁定镜像摘要：
 
 ```text
@@ -49,7 +49,7 @@ ARGO_ROLLOUTS_IMAGE=registry.example.com/platform/argo-rollouts:v1.9.1 \
   deploy/argo-rollouts/install-domestic.sh
 ```
 
-安装后还需要把 `manifests/rbac.yaml` 中的受控权限绑定到 Flawless
+安装后还需要把 `manifests/rbac.yaml` 中的受控权限绑定到 OpsForge
 ServiceAccount，并确保业务 namespace 位于 `ALLOWED_NAMESPACES`。
 `GRAY_RELEASE_ANALYSIS_URL` 必须是目标集群内 AnalysisRun 能访问的
-Flawless API Service 地址。
+OpsForge API Service 地址。

@@ -9,13 +9,13 @@ from typing import Any
 
 
 def _load_private_module():
-    if os.getenv("FLAWLESS_DISABLE_CUSTOM_ALGORITHMS", "").lower() in {"1", "true", "yes", "on"}:
+    if os.getenv("OPSFORGE_DISABLE_CUSTOM_ALGORITHMS", "").lower() in {"1", "true", "yes", "on"}:
         return None
     candidates = [
-        os.getenv("FLAWLESS_CUSTOM_ALGORITHM_PATH", ""),
+        os.getenv("OPSFORGE_CUSTOM_ALGORITHM_PATH", ""),
         str(Path(__file__).resolve().parents[1] / ".local" / "custom_algorithms" / "aiops_algorithms_custom.py"),
-        "/var/lib/flawless-custom/aiops_algorithms_custom.py",
-        "/var/lib/flawless/private/aiops_algorithms_custom.py",
+        "/var/lib/opsforge-custom/aiops_algorithms_custom.py",
+        "/var/lib/opsforge/private/aiops_algorithms_custom.py",
     ]
     for raw in candidates:
         if not raw:
@@ -23,7 +23,7 @@ def _load_private_module():
         path = Path(raw).expanduser()
         if not path.exists() or not path.is_file():
             continue
-        spec = importlib.util.spec_from_file_location("_flawless_custom_aiops_algorithms", path)
+        spec = importlib.util.spec_from_file_location("_opsforge_custom_aiops_algorithms", path)
         if spec and spec.loader:
             module = importlib.util.module_from_spec(spec)
             sys.modules[spec.name] = module

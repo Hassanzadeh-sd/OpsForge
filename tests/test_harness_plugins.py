@@ -161,7 +161,7 @@ class HarnessPluginRuntimeTests(unittest.TestCase):
         ))
         self.assertEqual(
             [item["guard"] for item in receipt["guard_receipts"]],
-            ["cisre.approval-gate", "cisre.execution-target-guard"],
+            ["opsforge.approval-gate", "opsforge.execution-target-guard"],
         )
 
     def test_context_compaction_keeps_direct_error_and_bounds_history(self):
@@ -181,7 +181,7 @@ class HarnessPluginRuntimeTests(unittest.TestCase):
         self.assertIn("unable to open database file", encoded)
         self.assertLessEqual(len(context["prior_attempts"]), 2)
         self.assertLessEqual(len(json.dumps(context, ensure_ascii=False)), 8000)
-        self.assertEqual(context["_compaction"]["engine"], "CISREImportanceCompactor/v1")
+        self.assertEqual(context["_compaction"]["engine"], "OpsForgeImportanceCompactor/v1")
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
-"""Composable Harness primitives for the CISRE operations control plane.
+"""Composable Harness primitives for the OpsForge operations control plane.
 
 The design intentionally follows the public contracts of DeepSeek Harness:
 plugins provide scoped services, subscribe to typed events and own reversible
-effects.  CISRE keeps this implementation in-process because its Kubernetes
+effects.  OpsForge keeps this implementation in-process because its Kubernetes
 executor, approval ledger and recovery verifier are already production assets;
 the upstream runtime is still an optional planner backend, never a mutation
 authority.
@@ -60,7 +60,7 @@ class PluginManifest:
     events: tuple[str, ...] = ()
     scope: str = "global"
     priority: int = 0
-    source: str = "cisre"
+    source: str = "opsforge"
     permissions: tuple[str, ...] = ()
     runtime_type: str = "builtin"
     category: str = "shared"
@@ -183,7 +183,7 @@ class HarnessPluginRuntime:
 
     MODES = {"observe", "serial", "parallel", "waterfall"}
 
-    def __init__(self, *, runtime_id: str = "CISREPluginHarness/v1") -> None:
+    def __init__(self, *, runtime_id: str = "OpsForgePluginHarness/v1") -> None:
         self.runtime_id = runtime_id
         self._sequence = 0
         self._plugins: dict[str, _Registration] = {}
@@ -538,34 +538,34 @@ def _target_guard_setup(manifest: PluginManifest) -> Callable[[PluginContext], N
 
 BUILTIN_PLUGIN_MANIFESTS = (
     PluginManifest(
-        id="cisre.session-events",
+        id="opsforge.session-events",
         description="Append-only typed operation events and deterministic replay metadata.",
         provides=("session.events",),
         events=("session/event",),
     ),
     PluginManifest(
-        id="cisre.context-compaction",
+        id="opsforge.context-compaction",
         description="Importance-aware bounded context for long incident chains.",
         provides=("context.compactor",),
         requires=("session.events",),
         events=("context/compact",),
     ),
     PluginManifest(
-        id="cisre.deepseek-planner",
+        id="opsforge.deepseek-planner",
         description="DeepSeek/OpenAI-compatible structured root-cause planner.",
         provides=("planner.deepseek-compatible",),
         requires=("context.compactor",),
         events=("llm/request", "llm/response"),
     ),
     PluginManifest(
-        id="cisre.skill-router",
+        id="opsforge.skill-router",
         description="Evidence-ranked primary Skill selection with dependency-gated chaining.",
         provides=("skill.router",),
         requires=("planner.deepseek-compatible",),
         events=("skills/discover", "skills/selected"),
     ),
     PluginManifest(
-        id="cisre.approval-gate",
+        id="opsforge.approval-gate",
         description="Fail-closed per-change human approval policy.",
         provides=("policy.approval",),
         requires=("skill.router",),
@@ -573,7 +573,7 @@ BUILTIN_PLUGIN_MANIFESTS = (
         priority=1000,
     ),
     PluginManifest(
-        id="cisre.execution-target-guard",
+        id="opsforge.execution-target-guard",
         description="Monotonic action/target and execution boundary guard.",
         provides=("policy.execution-target",),
         requires=("policy.approval",),
@@ -581,7 +581,7 @@ BUILTIN_PLUGIN_MANIFESTS = (
         priority=900,
     ),
     PluginManifest(
-        id="cisre.kubernetes-executor",
+        id="opsforge.kubernetes-executor",
         description="Rancher or encrypted-kubeconfig Kubernetes mutation provider.",
         provides=("tool.executor.kubernetes",),
         requires=("policy.execution-target",),
@@ -591,7 +591,7 @@ BUILTIN_PLUGIN_MANIFESTS = (
         agents=("kubernetes",),
     ),
     PluginManifest(
-        id="cisre.read-after-write",
+        id="opsforge.read-after-write",
         description="Same-transport exact patch postcondition verifier.",
         provides=("verifier.mutation",),
         requires=("tool.executor.kubernetes",),
@@ -601,7 +601,7 @@ BUILTIN_PLUGIN_MANIFESTS = (
         agents=("kubernetes",),
     ),
     PluginManifest(
-        id="cisre.recovery-verifier",
+        id="opsforge.recovery-verifier",
         description="Fresh Pod rollout, Ready, restart and error stability verifier.",
         provides=("verifier.recovery",),
         requires=("verifier.mutation",),
@@ -611,49 +611,49 @@ BUILTIN_PLUGIN_MANIFESTS = (
         agents=("kubernetes",),
     ),
     PluginManifest(
-        id="cisre.goal-round-driver",
+        id="opsforge.goal-round-driver",
         description="Durable diagnose-change-verify continuation until recovery or intervention.",
         provides=("goal.driver",),
         requires=("verifier.recovery",),
         events=("goal/round", "goal/settled"),
     ),
     PluginManifest(
-        id="cisre.owner-scoped-jobs",
+        id="opsforge.owner-scoped-jobs",
         description="Owned background jobs with wait, cancellation and output bounds.",
         provides=("jobs.owner-scoped",),
         requires=("goal.driver",),
         events=("job/start", "job/end"),
     ),
     PluginManifest(
-        id="cisre.telemetry",
+        id="opsforge.telemetry",
         description="Langfuse/OpenTelemetry-compatible traces without secret payloads.",
         provides=("telemetry.ops",),
         requires=("session.events",),
         events=("session/event", "tools/result", "recovery/complete"),
     ),
     PluginManifest(
-        id="cisre.agent-trace",
+        id="opsforge.agent-trace",
         description="Secret-safe context, model decision, Skill, plugin, tool, approval and verification trace projection.",
         provides=("telemetry.agent-trace", "telemetry.llm-trace"),
         requires=("session.events", "telemetry.ops"),
         events=("session/event", "llm/response", "tools/result", "recovery/complete"),
     ),
     PluginManifest(
-        id="cisre.agent-loop",
+        id="opsforge.agent-loop",
         description="Bounded evidence-plan-act-verify loop with deterministic completion and stuck-trajectory switching.",
         provides=("agent.loop",),
         requires=("context.compactor", "planner.deepseek-compatible", "skill.router", "goal.driver"),
         events=("agent/round-start", "agent/decision", "agent/round-end"),
     ),
     PluginManifest(
-        id="cisre.agent-orchestrator",
+        id="opsforge.agent-orchestrator",
         description="Owner-scoped sequential or parallel specialist delegation with cancellation and output bounds.",
         provides=("agent.orchestration",),
         requires=("agent.loop", "jobs.owner-scoped"),
         events=("agent/delegate", "agent/join", "agent/cancel"),
     ),
     PluginManifest(
-        id="cisre.agent.kubernetes",
+        id="opsforge.agent.kubernetes",
         description="Kubernetes domain Agent composed from shared SRE capabilities and Kubernetes-only providers.",
         provides=("agent.domain.kubernetes",),
         requires=("agent.loop", "agent.orchestration", "tool.executor.kubernetes", "verifier.recovery"),
@@ -663,7 +663,7 @@ BUILTIN_PLUGIN_MANIFESTS = (
         agents=("kubernetes",),
     ),
     PluginManifest(
-        id="cisre.agent.database",
+        id="opsforge.agent.database",
         description="Database domain Agent activated when inventory, evidence and verification providers are installed.",
         provides=("agent.domain.database",),
         requires=("agent.loop", "agent.orchestration", "inventory.database", "evidence.database", "verification.database"),
@@ -673,7 +673,7 @@ BUILTIN_PLUGIN_MANIFESTS = (
         agents=("database",),
     ),
     PluginManifest(
-        id="cisre.agent.virtual-machine",
+        id="opsforge.agent.virtual-machine",
         description="VM and host domain Agent activated by virtual-machine provider contracts.",
         provides=("agent.domain.virtual-machine",),
         requires=("agent.loop", "agent.orchestration", "inventory.virtual-machine", "evidence.virtual-machine", "verification.virtual-machine"),
@@ -683,7 +683,7 @@ BUILTIN_PLUGIN_MANIFESTS = (
         agents=("virtual-machine",),
     ),
     PluginManifest(
-        id="cisre.agent.storage",
+        id="opsforge.agent.storage",
         description="Storage domain Agent activated by storage inventory, evidence and verification providers.",
         provides=("agent.domain.storage",),
         requires=("agent.loop", "agent.orchestration", "inventory.storage", "evidence.storage", "verification.storage"),
@@ -693,7 +693,7 @@ BUILTIN_PLUGIN_MANIFESTS = (
         agents=("storage",),
     ),
     PluginManifest(
-        id="cisre.agent.middleware",
+        id="opsforge.agent.middleware",
         description="Middleware domain Agent activated by middleware provider contracts.",
         provides=("agent.domain.middleware",),
         requires=("agent.loop", "agent.orchestration", "inventory.middleware", "evidence.middleware", "verification.middleware"),
@@ -703,7 +703,7 @@ BUILTIN_PLUGIN_MANIFESTS = (
         agents=("middleware",),
     ),
     PluginManifest(
-        id="cisre.agent.cloud",
+        id="opsforge.agent.cloud",
         description="Cloud resource domain Agent activated by cloud inventory, evidence and verification providers.",
         provides=("agent.domain.cloud",),
         requires=("agent.loop", "agent.orchestration", "inventory.cloud", "evidence.cloud", "verification.cloud"),
@@ -713,7 +713,7 @@ BUILTIN_PLUGIN_MANIFESTS = (
         agents=("cloud",),
     ),
     PluginManifest(
-        id="cisre.agent.network",
+        id="opsforge.agent.network",
         description="Network domain Agent activated by network inventory, evidence and verification providers.",
         provides=("agent.domain.network",),
         requires=("agent.loop", "agent.orchestration", "inventory.network", "evidence.network", "verification.network"),
@@ -725,12 +725,12 @@ BUILTIN_PLUGIN_MANIFESTS = (
 )
 
 
-def build_cisre_harness_runtime() -> HarnessPluginRuntime:
+def build_opsforge_harness_runtime() -> HarnessPluginRuntime:
     runtime = HarnessPluginRuntime()
     for manifest in BUILTIN_PLUGIN_MANIFESTS:
-        if manifest.id == "cisre.approval-gate":
+        if manifest.id == "opsforge.approval-gate":
             setup = _approval_setup(manifest)
-        elif manifest.id == "cisre.execution-target-guard":
+        elif manifest.id == "opsforge.execution-target-guard":
             setup = _target_guard_setup(manifest)
         else:
             setup = _descriptor_setup(manifest)
@@ -738,7 +738,7 @@ def build_cisre_harness_runtime() -> HarnessPluginRuntime:
     return runtime
 
 
-CISRE_HARNESS_RUNTIME = build_cisre_harness_runtime()
+OpsForge_HARNESS_RUNTIME = build_opsforge_harness_runtime()
 
 
 async def guard_execution_request(
@@ -768,7 +768,7 @@ async def guard_execution_request(
         "approved": approved,
         "guard_receipts": [],
     }
-    return await CISRE_HARNESS_RUNTIME.dispatch(
+    return await OpsForge_HARNESS_RUNTIME.dispatch(
         "tools/pre-execute",
         payload,
         scopes=scopes,
@@ -930,7 +930,7 @@ def compact_planner_context(
         })
         encoded = json.dumps(compacted, ensure_ascii=False, sort_keys=True, default=str)
     compacted["_compaction"] = {
-        "engine": "CISREImportanceCompactor/v1",
+        "engine": "OpsForgeImportanceCompactor/v1",
         "budget_chars": budget,
         "output_chars": min(len(encoded), budget),
         "source_digest": hashlib.sha256(
@@ -999,7 +999,7 @@ def official_deepseek_harness_status() -> dict[str, Any]:
 
 
 def harness_capabilities_payload() -> dict[str, Any]:
-    payload = CISRE_HARNESS_RUNTIME.diagnostics()
+    payload = OpsForge_HARNESS_RUNTIME.diagnostics()
     # Lazy imports avoid a bootstrap cycle: the package manager mounts into
     # this runtime, while the event store is an independent durable service.
     from backend.app.services.harness_events import HARNESS_EVENT_STORE

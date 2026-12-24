@@ -1,4 +1,4 @@
-# Flawless 项目技术材料
+# OpsForge 项目技术材料
 
 版本：5.3.0
 
@@ -6,7 +6,7 @@
 
 ## 1. 项目定位
 
-Flawless 是面向 Kubernetes、Rancher 和扩展基础设施的 AI 原生 SRE 控制面。它不是只输出建议的聊天机器人，而是把以下环节连接成可审计、可审批、可验证的运维闭环：
+OpsForge 是面向 Kubernetes、Rancher 和扩展基础设施的 AI 原生 SRE 控制面。它不是只输出建议的聊天机器人，而是把以下环节连接成可审计、可审批、可验证的运维闭环：
 
 ```text
 发现问题 → 采集证据 → 根因诊断 → 动态匹配 Skill
@@ -222,7 +222,7 @@ root_cause_diagnosing
 1. 现有 BFS 依赖图算法计算故障域、可达节点、关键依赖和 blast radius。
 2. 发布风险算法根据错误预算、近期异常、依赖影响面和变更通道选择首批比例、增长步长、最大比例和观察窗口。
 3. 副本离散化算法计算一个 Pod 对应的真实最小权重；若超过批准上限则阻断，不隐式扩大爆炸半径。
-4. Argo 在每个 `setWeight` 后运行一次 AnalysisRun，实时回调 Flawless 查询 SLO 状态和 Prometheus 错误率/P99。
+4. Argo 在每个 `setWeight` 后运行一次 AnalysisRun，实时回调 OpsForge 查询 SLO 状态和 Prometheus 错误率/P99。
 5. 指标缺失是 inconclusive，硬性阈值违规是 failed；二者都不能继续扩大。
 6. 达到算法上限后无限暂停，必须由操作员二次批准 `promoteFull`。
 7. 失败时先恢复 stableRS，再从该 ReplicaSet 恢复源 Deployment template；运行态和声明态同时恢复才关闭回滚链。
@@ -245,16 +245,16 @@ root_cause_diagnosing
 
 | 数据 | 默认生产路径 | 用途 |
 |---|---|---|
-| 集群注册表 | `/var/lib/flawless/clusters.db` | 加密 kubeconfig、连接状态 |
-| 运维任务 | `/var/lib/flawless/ops-jobs.json` | 事故链、事件、计划、审批状态 |
-| Skills | `/var/lib/flawless/ops-skills/` | 标准 Skill 包与引用资料 |
+| 集群注册表 | `/var/lib/opsforge/clusters.db` | 加密 kubeconfig、连接状态 |
+| 运维任务 | `/var/lib/opsforge/ops-jobs.json` | 事故链、事件、计划、审批状态 |
+| Skills | `/var/lib/opsforge/ops-skills/` | 标准 Skill 包与引用资料 |
 | Skill 指标 | Skill 根目录下 `_usage.json` | 生命周期计数、事故解决率 |
-| 运维成效 | `/var/lib/flawless/effectiveness-state.json` | 模型/Skill/方案恢复效果 |
-| 可靠性状态 | `/var/lib/flawless/reliability-state.json` | SLO、错误预算、发布治理 |
-| 模型配置 | `/var/lib/flawless/model-profiles.json` | 多模型 Profile 和路由 |
-| 知识库 | `/var/lib/flawless/knowledge-base.json` | 上传材料与运维知识 |
+| 运维成效 | `/var/lib/opsforge/effectiveness-state.json` | 模型/Skill/方案恢复效果 |
+| 可靠性状态 | `/var/lib/opsforge/reliability-state.json` | SLO、错误预算、发布治理 |
+| 模型配置 | `/var/lib/opsforge/model-profiles.json` | 多模型 Profile 和路由 |
+| 知识库 | `/var/lib/opsforge/knowledge-base.json` | 上传材料与运维知识 |
 
-生产部署需要把 `/var/lib/flawless` 挂载到可写 PVC。集群凭据、模型密钥、Rancher Token 和加密密钥应使用 Kubernetes Secret，不应写入 ConfigMap 或代码仓库。
+生产部署需要把 `/var/lib/opsforge` 挂载到可写 PVC。集群凭据、模型密钥、Rancher Token 和加密密钥应使用 Kubernetes Secret，不应写入 ConfigMap 或代码仓库。
 
 ## 7. 工程实现
 
@@ -281,7 +281,7 @@ mcp_servers/             Kubernetes MCP Server
 cmdb/                    本地 CMDB 与拓扑服务
 cloud/                   基础设施适配器接口
 frontend/modern/         React 运维控制台
-charts/flawless/         生产 Helm Chart
+charts/opsforge/         生产 Helm Chart
 manifests/               原生 Kubernetes 部署清单
 scripts/                 构建、镜像同步、Linux/Windows 部署工具
 tests/                   单元、状态机和真实 Kubernetes E2E

@@ -155,7 +155,7 @@ def build_self_heal_decision(health_payload: dict[str, Any], last_action_at: flo
     cooldown_seconds = int(os.getenv("PLATFORM_SELF_HEAL_COOLDOWN_SECONDS", "300"))
     cooldown_active = bool(last_action_at and (time.time() - last_action_at) < cooldown_seconds)
     namespace = os.getenv("PLATFORM_NAMESPACE", os.getenv("POD_NAMESPACE", "k8s-agent"))
-    workload = os.getenv("PLATFORM_WORKLOAD_NAME", "flawless")
+    workload = os.getenv("PLATFORM_WORKLOAD_NAME", "opsforge")
     actions: list[dict[str, Any]] = []
 
     for item in down:
