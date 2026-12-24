@@ -1,0 +1,98 @@
+schema: opsforge.io/ops-skill/v1
+identity:
+  id: zfs-degraded
+  display_name: ZFS Degraded Pool
+  summary: Investigate a degraded or faulted ZFS pool with device, SMART and kernel
+    log evidence before any change.
+  version: 1.0.0
+  owner: opsforge
+  category: host
+matching:
+  symptoms:
+  - zpool degraded
+  - zpool status shows errors
+  - DEGRADED or FAULTED pool state
+  - checksum errors increasing
+  - device missing from vdev
+  - resilver stuck
+  applies_to:
+  - linux_host
+  - zfs_pool
+workflow:
+  evidence_required:
+  - zfs
+  - smart
+  - dmesg_disk_errors
+  - vdev_topology
+  evidence_any_of:
+  - - zfs
+  - - dmesg_disk_errors
+  diagnostic_steps:
+  - Read zpool status and zpool list from the host agent and identify the failing
+    vdev or device.
+  - Read SMART health for every device in the pool and record which devices fail or
+    show errors.
+  - Read kernel disk errors (journal and dmesg channel) for the same time window.
+  - 'Classify the fault: a single dead device with redundancy intact, multiple failures,
+    or a transient cabling or controller issue.'
+  - 'Decide the minimal action: replace the device, clear transient errors after SMART
+    passes, or offline a flapping device.'
+  - Confirm pool redundancy and the resilver plan with a human before any typed action
+    runs.
+  - After the change, verify pool ONLINE state and stable checksums with fresh evidence.
+  allowed_actions:
+  - host_replace_device
+  - host_clear_zpool_errors
+  - host_offline_device
+  success_criteria:
+  - zpool_state_online
+  - checksum_errors_stable
+  - resilver_complete
+  runtime_handler: ''
+  execution_model: host_action_mapping
+  continuation_capable: false
+  execution_ready: true
+  skill_type: recovery
+  selection_role: primary
+  dimensions: []
+  progressive_evidence:
+  - stage: pool
+    evidence:
+    - zfs
+    stop_when: every pool reports ONLINE
+  - stage: devices
+    evidence:
+    - smart
+    - dmesg_disk_errors
+    stop_when: the failing device is identified
+  - stage: plan
+    evidence:
+    - vdev_topology
+    optional: true
+    stop_when: redundancy impact is understood
+  routing_only: false
+  handoff_required: false
+  workflow_phases: []
+  evidence_failure_policy: ''
+  completion_contract: Never claim recovery from an exit code; recovery is proven
+    when zpool status re-read by the agent shows ONLINE pools and stable checksum
+    counters.
+guardrails:
+  risk: high
+  rollback: Device replacement follows the physical runbook and cannot be rolled back
+    by the platform; capture zpool status before every change.
+  human_confirmation: true
+  arbitrary_shell: false
+  script_policy:
+    enabled: false
+lifecycle:
+  enabled: true
+  state: published
+  builtin: false
+  created_at: null
+  updated_at: null
+  updated_by: null
+portability:
+  format: agentskills.io/v1
+  host_action_mapping_required: true
+  bundled_scripts_trusted: false

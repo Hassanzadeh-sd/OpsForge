@@ -1,0 +1,81 @@
+apiVersion: opsforge.io/v1alpha1
+kind: DomainActionCatalog
+metadata:
+  name: opsforge.host-actions
+  version: 1.0.0
+spec:
+  domain: virtual_machine
+  executorRef: host-approved-executor
+  actions:
+    - id: host_vacuum_journal
+      risk: medium
+      requiresHumanApproval: true
+      requiredEvidence: [journal, disk]
+      rollback: journal vacuum is irreversible for deleted entries; confirm retention window first
+      verify: [disk_usage_below_threshold, journal_clean]
+    - id: host_truncate_approved_log
+      risk: medium
+      requiresHumanApproval: true
+      requiredEvidence: [disk, largest_files]
+      rollback: truncated log content cannot be recovered; confirm the file is not needed for audit
+      verify: [disk_usage_below_threshold]
+    - id: host_expand_volume
+      risk: high
+      requiresHumanApproval: true
+      requiredEvidence: [disk, recent_changes]
+      rollback: storage expansion is usually irreversible; confirm snapshot and growth plan first
+      verify: [disk_usage_below_threshold, business_probe_ok]
+    - id: host_restart_service
+      risk: medium
+      requiresHumanApproval: true
+      requiredEvidence: [systemd, journal]
+      rollback: restart the service with its previous unit state and confirm startup logs
+      verify: [service_healthy, business_probe_ok]
+    - id: host_throttle_process
+      risk: medium
+      requiresHumanApproval: true
+      requiredEvidence: [cpu, top_processes]
+      rollback: restore scheduling limits; confirm the workload tolerates throttling
+      verify: [cpu_below_threshold, business_probe_ok]
+    - id: host_increase_memory_limit
+      risk: high
+      requiresHumanApproval: true
+      requiredEvidence: [memory, oom_logs]
+      rollback: revert the limit; confirm host memory headroom before granting more
+      verify: [memory_stable, service_healthy]
+    - id: host_replace_device
+      risk: high
+      requiresHumanApproval: true
+      requiredEvidence: [smart, zfs, dmesg_disk_errors]
+      rollback: device replacement follows the physical runbook; failed replacement must keep the old device slot intact
+      verify: [zpool_state_online, checksum_errors_stable, resilver_complete]
+    - id: host_clear_zpool_errors
+      risk: medium
+      requiresHumanApproval: true
+      requiredEvidence: [zfs, smart]
+      rollback: clear only resets the error counter; capture zpool status before clearing
+      verify: [checksum_errors_stable, zpool_state_online]
+    - id: host_offline_device
+      risk: high
+      requiresHumanApproval: true
+      requiredEvidence: [zfs, smart, dmesg_disk_errors]
+      rollback: bring the device back online; confirm pool redundancy before offlining
+      verify: [zpool_state_online]
+    - id: host_rerun_backup
+      risk: medium
+      requiresHumanApproval: true
+      requiredEvidence: [backup, backup_logs]
+      rollback: reruns append to the backup log; confirm no conflicting job is still running
+      verify: [backup_job_success]
+    - id: host_expand_backup_storage
+      risk: high
+      requiresHumanApproval: true
+      requiredEvidence: [backup, disk]
+      rollback: storage expansion is usually irreversible; confirm capacity plan first
+      verify: [backup_job_success, disk_usage_below_threshold]
+    - id: host_fix_permissions
+      risk: medium
+      requiresHumanApproval: true
+      requiredEvidence: [backup_logs, security_baseline]
+      rollback: restore the recorded ownership and mode before the change
+      verify: [backup_job_success, business_probe_ok]

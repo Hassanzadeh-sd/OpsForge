@@ -1,0 +1,84 @@
+schema: opsforge.io/ops-skill/v1
+identity:
+  id: oom-killed
+  display_name: OOM Killed Process
+  summary: Investigate an out-of-memory kill on a Linux host, attribute memory to
+    consumers and prepare a safe fix.
+  version: 1.0.0
+  owner: opsforge
+  category: host
+matching:
+  symptoms:
+  - OOM killer invoked
+  - out of memory
+  - Killed process in journal
+  - memory pressure alerts
+  - swap exhausted
+  - service dies silently
+  applies_to:
+  - linux_host
+  - virtual_machine
+workflow:
+  evidence_required:
+  - memory
+  - journal
+  - top_processes
+  - service_status
+  evidence_any_of:
+  - - memory
+  - - journal
+  diagnostic_steps:
+  - 'Confirm the OOM kill from the journal window: victim process, cgroup and requested
+    memory.'
+  - Read current memory and swap usage and check whether pressure is sustained or
+    a spike.
+  - Attribute memory to consumers with the top processes snapshot and compare against
+    the service baseline.
+  - Check whether the unit has a memory limit that the workload outgrew, or whether
+    total host memory is short.
+  - 'Decide the minimal action: restart the affected service, raise its memory limit
+    within host headroom, or tune swap.'
+  - Confirm host headroom with a human before granting more memory; never trade an
+    OOM for a host-wide freeze.
+  - After the change, verify memory stability and absence of new OOM events over a
+    stability window.
+  allowed_actions:
+  - host_restart_service
+  - host_increase_memory_limit
+  success_criteria:
+  - memory_stable
+  - service_healthy
+  - no_oom_recurrence
+  runtime_handler: ''
+  execution_model: host_action_mapping
+  continuation_capable: false
+  execution_ready: true
+  skill_type: recovery
+  selection_role: primary
+  dimensions: []
+  progressive_evidence: []
+  routing_only: false
+  handoff_required: false
+  workflow_phases: []
+  evidence_failure_policy: ''
+  completion_contract: Recovery requires fresh memory evidence, a healthy service
+    state and no new OOM journal entries in the stability window.
+guardrails:
+  risk: high
+  rollback: Revert the memory limit to its recorded value; restart restores the previous
+    unit state.
+  human_confirmation: true
+  arbitrary_shell: false
+  script_policy:
+    enabled: false
+lifecycle:
+  enabled: true
+  state: published
+  builtin: false
+  created_at: null
+  updated_at: null
+  updated_by: null
+portability:
+  format: agentskills.io/v1
+  host_action_mapping_required: true
+  bundled_scripts_trusted: false

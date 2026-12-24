@@ -1,0 +1,7 @@
+interface:
+  display_name: Backup Failure
+  short_description: 'Investigate failed or stale backups on a Linux host and restore '
+  default_prompt: Use $backup-failure to diagnose this incident from evidence and
+    propose a safe, verifiable remediation plan.
+policy:
+  allow_implicit_invocation: true

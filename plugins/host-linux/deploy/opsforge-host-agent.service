@@ -1,0 +1,37 @@
+[Unit]
+Description=OpsForge read-only Linux host agent
+Documentation=https://github.com/Hassanzadeh-sd/OpsForge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Create a dedicated user; the agent only reads, so it needs no privileges.
+User=opsforge-agent
+DynamicUser=yes
+EnvironmentFile=-/etc/opsforge/host-agent.env
+Environment=HOST_AGENT_TOKEN=change-me
+# Set HOST_AGENT_LABELS_JSON='{"env":"prod","role":"db"}' in the env file to
+# enrich discovery, and HOST_AGENT_BACKUP_JOBS_JSON to declare backup jobs the
+# agent should watch.
+ExecStart=/usr/bin/env python3 -m uvicorn host_agent:create_app --factory --host 127.0.0.1 --port 9117
+# Terminate the process if it does not become ready; no retries in place, use systemd Restart.
+TimeoutStartSec=30
+Restart=on-failure
+RestartSec=5
+# Read-only hardening: the agent only needs to read /proc, /sys and run the
+# whitelisted read-only commands.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

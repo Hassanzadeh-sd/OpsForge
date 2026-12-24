@@ -1,0 +1,8 @@
+interface:
+  display_name: High CPU Load
+  short_description: Investigate sustained high CPU or load average on a Linux host
+    a
+  default_prompt: Use $high-cpu to diagnose this incident from evidence and propose
+    a safe, verifiable remediation plan.
+policy:
+  allow_implicit_invocation: true

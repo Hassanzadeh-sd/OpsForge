@@ -1,0 +1,8 @@
+interface:
+  display_name: Disk Full Recovery
+  short_description: Investigate a full filesystem or inode exhaustion on a Linux
+    hos
+  default_prompt: Use $disk-full to diagnose this incident from evidence and propose
+    a safe, verifiable remediation plan.
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,36 @@
+apiVersion: opsforge.io/v1alpha1
+kind: HarnessPlugin
+metadata:
+  name: opsforge.host-linux
+  version: 1.0.0
+  description: Read-only Linux host evidence provider with ZFS, SMART, systemd and journal coverage.
+spec:
+  category: domain
+  domains: [virtual_machine]
+  agents: [virtual_machine]
+  scope: global
+  provides:
+    - {name: inventory.host, version: 1.0.0}
+    - {name: evidence.host, version: 1.0.0}
+    - {name: verification.host, version: 1.0.0}
+  requires:
+    - {name: session.events, constraint: ">=1.0,<2"}
+  events:
+    - {name: inventory/discovered, mode: observe}
+    - {name: evidence/collected, mode: observe}
+    - {name: recovery/verified, mode: observe}
+  permissions: [service:provide, inventory:read, evidence:read, events:publish]
+  runtime:
+    type: remote
+    endpoint: http://host-agent.internal:9117
+    operations:
+      - {id: discover, path: /discover, read_only: true}
+      - {id: collect_evidence, path: /evidence, read_only: true}
+      - {id: verify, path: /verify, read_only: true}
+    auth:
+      type: bearer
+      token_env: HOST_AGENT_TOKEN
+  security:
+    read_only: true
+    mutation_boundary: "mutations only through OpsJob approval chain and the external action webhook"
+    collector_boundary: "fixed argv whitelist, regex-validated parameters, no shell"

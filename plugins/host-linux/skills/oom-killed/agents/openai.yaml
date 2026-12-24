@@ -1,0 +1,8 @@
+interface:
+  display_name: OOM Killed Process
+  short_description: Investigate an out-of-memory kill on a Linux host, attribute
+    mem
+  default_prompt: Use $oom-killed to diagnose this incident from evidence and propose
+    a safe, verifiable remediation plan.
+policy:
+  allow_implicit_invocation: true

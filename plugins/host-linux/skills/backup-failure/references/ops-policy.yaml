@@ -1,0 +1,85 @@
+schema: opsforge.io/ops-skill/v1
+identity:
+  id: backup-failure
+  display_name: Backup Failure
+  summary: Investigate failed or stale backups on a Linux host and restore a verified
+    backup path without hiding data loss.
+  version: 1.0.0
+  owner: opsforge
+  category: host
+matching:
+  symptoms:
+  - backup job failed
+  - PBS backup error
+  - snapshot failed
+  - backup job missed its window
+  - restore test failed
+  - backup target full
+  applies_to:
+  - linux_host
+  - backup_job
+workflow:
+  evidence_required:
+  - backup
+  - disk
+  - journal
+  - backup_logs
+  evidence_any_of:
+  - - backup
+  - - backup_logs
+  diagnostic_steps:
+  - 'Read backup job status from the host agent: timer lines, declared jobs and failed
+    jobs.'
+  - Read the backup log evidence for the failing job and capture the first real error,
+    not the summary line.
+  - Check backup target capacity and mount health; a full or offline target is the
+    most common cause.
+  - Check the journal window for permission, network or lock errors at the backup
+    time.
+  - 'Decide the minimal action: rerun the job, fix permissions, or expand backup storage;
+    never disable the job to make the alert disappear.'
+  - Confirm with a human, run one typed action, then rerun or wait for the next scheduled
+    run.
+  - Close the incident only after a successful run or a successful restore test with
+    fresh evidence.
+  allowed_actions:
+  - host_rerun_backup
+  - host_fix_permissions
+  - host_expand_backup_storage
+  success_criteria:
+  - backup_job_success
+  - restore_test_passed
+  - retention_compliant
+  runtime_handler: ''
+  execution_model: host_action_mapping
+  continuation_capable: false
+  execution_ready: true
+  skill_type: recovery
+  selection_role: primary
+  dimensions: []
+  progressive_evidence: []
+  routing_only: false
+  handoff_required: false
+  workflow_phases: []
+  evidence_failure_policy: ''
+  completion_contract: Do not report recovery until a fresh backup run or restore
+    test passes; the age of the last good backup is part of the report.
+guardrails:
+  risk: medium
+  rollback: Reruns append to the backup log; permission changes restore the recorded
+    ownership and mode.
+  human_confirmation: true
+  arbitrary_shell: false
+  script_policy:
+    enabled: false
+lifecycle:
+  enabled: true
+  state: published
+  builtin: false
+  created_at: null
+  updated_at: null
+  updated_by: null
+portability:
+  format: agentskills.io/v1
+  host_action_mapping_required: true
+  bundled_scripts_trusted: false

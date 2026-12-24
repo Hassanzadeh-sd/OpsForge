@@ -1,0 +1,81 @@
+schema: opsforge.io/ops-skill/v1
+identity:
+  id: high-cpu
+  display_name: High CPU Load
+  summary: Investigate sustained high CPU or load average on a Linux host and attribute
+    it to concrete processes.
+  version: 1.0.0
+  owner: opsforge
+  category: host
+matching:
+  symptoms:
+  - CPU 100%
+  - load average high
+  - runaway process
+  - server slow
+  - steal time elevated
+  - system time spike
+  applies_to:
+  - linux_host
+  - virtual_machine
+workflow:
+  evidence_required:
+  - cpu
+  - top_processes
+  - journal
+  - recent_changes
+  evidence_any_of:
+  - - cpu
+  - - top_processes
+  diagnostic_steps:
+  - Read load average, instantaneous CPU percent and CPU count from the host agent.
+  - Attribute load to user, system, iowait or steal time to separate workload pressure
+    from host or neighbor noise.
+  - Read the top processes snapshot and match it against known baseline consumers.
+  - Check the journal window for recurring restarts, OOM events or error storms that
+    drive the load.
+  - Correlate with recent changes such as deployments, cron bursts or backup windows.
+  - 'Propose one minimal typed action: throttle or restart the offending service,
+    or scale resources; reboot is never the first proposal.'
+  - After the change, verify load and latency with fresh evidence over a stability
+    window.
+  allowed_actions:
+  - host_restart_service
+  - host_throttle_process
+  success_criteria:
+  - cpu_below_threshold
+  - load_normal
+  - service_healthy
+  runtime_handler: ''
+  execution_model: host_action_mapping
+  continuation_capable: false
+  execution_ready: true
+  skill_type: recovery
+  selection_role: primary
+  dimensions: []
+  progressive_evidence: []
+  routing_only: false
+  handoff_required: false
+  workflow_phases: []
+  evidence_failure_policy: ''
+  completion_contract: Report recovery only after the agent re-reads load and CPU
+    and the stability window holds.
+guardrails:
+  risk: medium
+  rollback: Restart restores the previous unit state; throttling is reverted by clearing
+    the scheduling limit.
+  human_confirmation: true
+  arbitrary_shell: false
+  script_policy:
+    enabled: false
+lifecycle:
+  enabled: true
+  state: published
+  builtin: false
+  created_at: null
+  updated_at: null
+  updated_by: null
+portability:
+  format: agentskills.io/v1
+  host_action_mapping_required: true
+  bundled_scripts_trusted: false

@@ -1,0 +1,8 @@
+interface:
+  display_name: ZFS Degraded Pool
+  short_description: Investigate a degraded or faulted ZFS pool with device, SMART
+    an
+  default_prompt: Use $zfs-degraded to diagnose this incident from evidence and propose
+    a safe, verifiable remediation plan.
+policy:
+  allow_implicit_invocation: true

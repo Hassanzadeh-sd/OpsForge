@@ -1,0 +1,97 @@
+schema: opsforge.io/ops-skill/v1
+identity:
+  id: disk-full
+  display_name: Disk Full Recovery
+  summary: Investigate a full filesystem or inode exhaustion on a Linux host and prepare
+    a safe recovery plan.
+  version: 1.0.0
+  owner: opsforge
+  category: host
+matching:
+  symptoms:
+  - No space left on device
+  - ENOSPC
+  - disk usage above threshold
+  - inode exhaustion
+  - writes failing on a mount
+  - df shows 100%
+  applies_to:
+  - linux_host
+  - virtual_machine
+workflow:
+  evidence_required:
+  - disk
+  - journal
+  - largest_files
+  - recent_changes
+  evidence_any_of:
+  - - disk
+  - - largest_files
+  diagnostic_steps:
+  - Read filesystem usage and inode usage per mount from the host agent disk evidence.
+  - Identify the busiest mount and confirm whether space or inodes are exhausted.
+  - Locate the largest directories and recently grown files; include deleted-but-open
+    files held by running processes.
+  - Check journal and log growth, core dumps, package caches and backup leftovers
+    as likely causes.
+  - 'Correlate with recent changes: new deployments, log rotation failures, backup
+    jobs or database growth.'
+  - Map the chosen fix to one typed action from the host action catalog and preview
+    its blast radius.
+  - Wait for human approval, then verify with fresh disk evidence, not with the exit
+    code.
+  allowed_actions:
+  - host_vacuum_journal
+  - host_truncate_approved_log
+  - host_expand_volume
+  success_criteria:
+  - disk_usage_below_threshold
+  - inode_usage_normal
+  - write_probe_ok
+  runtime_handler: ''
+  execution_model: host_action_mapping
+  continuation_capable: false
+  execution_ready: true
+  skill_type: recovery
+  selection_role: primary
+  dimensions: []
+  progressive_evidence:
+  - stage: capacity
+    evidence:
+    - disk
+    stop_when: no mount exceeds the configured threshold
+  - stage: growth
+    evidence:
+    - largest_files
+    - journal
+    stop_when: the growing consumer is identified
+  - stage: plan
+    evidence:
+    - recent_changes
+    optional: true
+    stop_when: the change that caused growth is known
+  routing_only: false
+  handoff_required: false
+  workflow_phases: []
+  evidence_failure_policy: ''
+  completion_contract: Report recovery only after the host agent re-reads disk usage
+    and the busiest mount is below the threshold.
+guardrails:
+  risk: high
+  rollback: Journal vacuum and log truncation cannot be undone; volume growth is irreversible.
+    Confirm retention and snapshot needs before approval.
+  human_confirmation: true
+  arbitrary_shell: false
+  script_policy:
+    enabled: false
+lifecycle:
+  enabled: true
+  state: published
+  builtin: false
+  created_at: null
+  updated_at: null
+  updated_by: null
+portability:
+  format: agentskills.io/v1
+  host_action_mapping_required: true
+  bundled_scripts_trusted: false
