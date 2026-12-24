@@ -90,6 +90,19 @@ service: active
 health: {"status":"ok","agent_version":"1.0.0"}
 ```
 
+### Running the console itself on the server
+
+The ops-forge test box also runs the full console as a second service
+(`opsforge-console`, `scripts/run_local_stack.py` under `/opt/opsforge/app`
+with the built console in `frontend/dist`). Two practical notes from that
+deployment: give the box swap before installing the Python lock (the imports
+need headroom on a small VPS), and do not assume port 8080 is reachable. On
+ops-forge, port 8080 was blocked somewhere in the network path while 80, 443
+and 9117 were fine, so the console runs on port 80 and the UI is simply at
+`http://<server>/` with basic auth (`admin`, password in
+`/opt/opsforge/console.env`). Anything beyond a test box needs TLS in front;
+basic auth over plain HTTP sends the password unencrypted.
+
 Auth fails closed out of the box: `POST /discover` returns `401` without a
 token and `200` with it. Only `/health` is open, as a liveness probe.
 
