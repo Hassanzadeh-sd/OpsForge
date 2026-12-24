@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import opsforgeLogo from "./assets/opsforge-logo.png";
 import {
   Activity,
   BookOpen,
@@ -259,12 +260,7 @@ function App() {
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark" aria-label="OpsForge logo">
-            <svg viewBox="0 0 48 48" role="img" aria-hidden="true">
-              <path d="M34.7 10.2A17 17 0 1 0 35.9 36" />
-              <path d="M31.8 16.3a9.4 9.4 0 1 0 .8 14.7" />
-              <path d="M35.4 9.6v8.2l7.1 4.1-7.1 4.1v8.3" />
-              <circle cx="24" cy="24" r="2.7" />
-            </svg>
+            <img src={opsforgeLogo} alt="" />
           </div>
           <div>
             <strong>OpsForge</strong>

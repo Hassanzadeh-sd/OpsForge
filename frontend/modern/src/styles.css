@@ -2596,14 +2596,19 @@ textarea {
    Kubernetes console polish (Lens-style panels, KPI tiles, status signs)
    ============================================================ */
 
-/* Brand mark: Kubernetes blue instead of the legacy orange */
+/* Brand mark: the OpsForge logo tile (its own artwork fills the chip) */
 .brand-mark {
-  background:
-    radial-gradient(circle at 72% 20%, rgba(255, 255, 255, .34), transparent 26%),
-    linear-gradient(145deg, #4d8dff, #326ce5 50%, #1c4390 51%, #0e2354);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .34), 0 10px 24px rgba(28, 67, 144, .35);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow: 0 6px 18px rgba(28, 67, 144, .30);
 }
-.brand-mark svg path { stroke-width: 3.3; }
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
+}
 
 /* Panels: crisp cards with a Kubernetes-blue header chip */
 .panel {
