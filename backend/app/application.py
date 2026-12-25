@@ -13,6 +13,7 @@ import asyncio
 import base64
 import copy
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -321,6 +322,8 @@ def _authorized_console(request: Request) -> bool:
     trusted_header = os.getenv("CONSOLE_TRUSTED_IDENTITY_HEADER", "x-auth-request-user").strip().lower()
     if not _env_bool("CONSOLE_AUTH_REQUIRED", "false"):
         return True
+    if _session_token_user(request):
+        return True
     if trusted_header and request.headers.get(trusted_header, "").strip():
         return True
     return _authorized_basic(request)
@@ -331,6 +334,9 @@ def _request_is_admin(request: Request) -> bool:
     if not _env_bool("CONSOLE_ADMIN_MODE", "false"):
         return False
     admin_users = set(_csv_env("CONSOLE_ADMIN_USERS", "admin"))
+    token_user = _session_token_user(request)
+    if token_user:
+        return token_user in admin_users
     credentials = _basic_auth_credentials()
     if credentials is not None and _authorized_basic(request):
         return credentials[0] in admin_users
@@ -360,6 +366,66 @@ def _admin_write_route(request: Request) -> bool:
     if request.method == "DELETE" and path.startswith("/api/ops/records/"):
         return True
     return False
+
+
+def _session_secret() -> str:
+    configured = os.getenv("CONSOLE_SESSION_SECRET", "").strip()
+    if configured:
+        return configured
+    # Deterministic fallback: stable across restarts while the console
+    # password stays the same, without ever storing the password itself.
+    seed = os.getenv("CONSOLE_BASIC_AUTH_USERNAME", "") + ":" + os.getenv("CONSOLE_BASIC_AUTH_PASSWORD", "")
+    return "console-session:" + hashlib.sha256(seed.encode("utf-8")).hexdigest()
+
+
+def _session_ttl_seconds() -> int:
+    return max(1, int(os.getenv("CONSOLE_SESSION_HOURS", "12"))) * 3600
+
+
+def _issue_session_token(username: str) -> str:
+    expires = int(time.time()) + _session_ttl_seconds()
+    payload = f"{username}.{expires}"
+    signature = hmac.new(_session_secret().encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{payload}.{signature}"
+
+
+def _session_token_user(request: Request) -> str | None:
+    header = request.headers.get("Authorization", "")
+    if not header.startswith("Bearer "):
+        return None
+    parts = header.removeprefix("Bearer ").strip().split(".")
+    if len(parts) != 3:
+        return None
+    username, expires, signature = parts
+    if not username or not expires.isdigit():
+        return None
+    payload = f"{username}.{expires}"
+    expected = hmac.new(_session_secret().encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    if not secrets.compare_digest(signature, expected):
+        return None
+    if int(expires) < time.time():
+        return None
+    return username
+
+
+async def console_login(request: Request):
+    body = await request.json()
+    username = str(body.get("username") or "").strip()
+    password = str(body.get("password") or "")
+    expected_user = os.getenv("CONSOLE_BASIC_AUTH_USERNAME", "").strip()
+    expected_password = os.getenv("CONSOLE_BASIC_AUTH_PASSWORD", "").strip()
+    if not expected_user or not expected_password:
+        raise HTTPException(status_code=503, detail="Console credentials are not configured on this deployment")
+    if not (secrets.compare_digest(username, expected_user) and secrets.compare_digest(password, expected_password)):
+        raise HTTPException(status_code=401, detail="Wrong username or password")
+    admin_users = set(_csv_env("CONSOLE_ADMIN_USERS", "admin"))
+    return {
+        "status": "ok",
+        "token": _issue_session_token(username),
+        "username": username,
+        "role": "admin" if username in admin_users else "viewer",
+        "expires_in_hours": _session_ttl_seconds() // 3600,
+    }
 
 
 async def console_session(request: Request):
@@ -523,13 +589,16 @@ async def request_bulkhead_middleware(request: Request, call_next):
                 content={"status": "rejected", "error": "request body too large"},
             ))
         request_path = request.url.path
-        public_shell = request.method in {"GET", "HEAD"} and (
-            request_path == "/"
-            or request_path.startswith("/assets/")
-            or request_path.startswith("/favicon")
-            or request_path == "/login"
-            or request_path == "/opsforge-logo.png"
-        )
+        public_shell = (
+            request.method in {"GET", "HEAD"}
+            and (
+                request_path == "/"
+                or request_path.startswith("/assets/")
+                or request_path.startswith("/favicon")
+                or request_path == "/login"
+                or request_path == "/opsforge-logo.png"
+            )
+        ) or (request_path == "/api/login" and request.method == "POST")
         if request_path != "/health" and not public_shell and not _authorized_console(request):
             return _security_headers(JSONResponse(
                 status_code=401,

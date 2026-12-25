@@ -7,6 +7,7 @@ def build_router(runtime):
     return build_feature_router(runtime, [
         ("GET", "/api/build", "build_info"),
         ("GET", "/api/session", "console_session"),
+        ("POST", "/api/login", "console_login"),
         ("GET", "/", "index"),
         ("GET", "/legacy", "legacy_index"),
         ("GET", "/favicon.svg", "favicon"),
