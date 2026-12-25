@@ -14,7 +14,7 @@ scripts/linux/Push-LocalImages.sh              校验并推送本地镜像
 scripts/linux/Deploy-K8sAgent.sh                核心部署和验证
 scripts/linux/Prepare-PrivateManifests.sh       生成私库版可观测 YAML
 tools/linux-amd64/helm                         包内 Helm 3（仅交付 ZIP 包含）
-docs/OFFLINE_K8S_DEPLOY_ZH.md                   本说明
+docs/OFFLINE_K8S_DEPLOY.md                   本说明
 ```
 
 ## 2. 前置条件

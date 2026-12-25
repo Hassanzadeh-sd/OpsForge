@@ -1,6 +1,6 @@
 # OpsForge Harness 插件开发与运行手册
 
-官方 DeepSeek Harness 的插件、Service seam、事件、Profile/Bundle/Patch 和动态扩展设计已映射到本运行时；跨团队的数据库/VM/存储接入清单见 [PLUGIN_TEAM_ONBOARDING_ZH.md](./PLUGIN_TEAM_ONBOARDING_ZH.md)。
+官方 DeepSeek Harness 的插件、Service seam、事件、Profile/Bundle/Patch 和动态扩展设计已映射到本运行时；跨团队的数据库/VM/存储接入清单见 [PLUGIN_TEAM_ONBOARDING.md](./PLUGIN_TEAM_ONBOARDING.md)。
 
 ## 1. 目标与边界
 

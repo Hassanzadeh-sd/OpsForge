@@ -145,7 +145,7 @@ OpsForge 没有把通用 Coding Agent 的 Shell 自治直接搬进生产集群�
 ## 全栈资源扩展合同
 
 完整的代码目录、团队边界、风险域入口、Adapter 示例、API 请求响应和 AI/Vibe Coding 约束见
-[OpsForge 代码架构、团队协作与扩展接入指南](TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md)。
+[OpsForge 代码架构、团队协作与扩展接入指南](TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE.md)。
 
 三组稳定接口将云厂商和产品细节隔离在 Adapter 之外：
 

@@ -151,7 +151,7 @@ OpsForge 与通用 DSH 的关键差异是**风险边界更严**：通用 harness
 
 ## 附：配套汇报材料
 
-- 完整架构：`docs/ARCHITECTURE_ZH.md`
-- Harness 适配设计：`docs/DEEPSEEK_HARNESS_INTEGRATION_ZH.md`
-- 技术/测试证据：`docs/PROJECT_TECHNICAL_MATERIALS_ZH.md`
+- 完整架构：`docs/TECHNICAL_ARCHITECTURE.md`
+- Harness 适配设计：`docs/DEEPSEEK_HARNESS_INTEGRATION.md`
+- 技术/测试证据：`docs/PROJECT_TECHNICAL_MATERIALS.md`
 - PPT：`docs/ENTERPRISE_OPS_PLATFORM.pptx`（由本提案生成）

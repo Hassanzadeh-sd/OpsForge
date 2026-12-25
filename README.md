@@ -132,10 +132,10 @@ New domain work should land as a plugin, not as a new branch in the core. The ru
 - [Linux host plugin (EN)](plugins/host-linux/README.md)
 - [Changelog (EN)](CHANGELOG.md)
 - [Code of conduct (EN)](CODE_OF_CONDUCT.md)
-- [User and deployment handbook (ZH)](docs/USER_DEPLOYMENT_GUIDE_ZH.md)
-- [Architecture and extension guide (ZH)](docs/TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md)
-- [Harness plugin development (ZH)](docs/HARNESS_PLUGIN_DEVELOPMENT_ZH.md)
-- [Plugin-first refactor roadmap (ZH)](docs/PLUGIN_FIRST_REFACTOR_ROADMAP_ZH.md)
+- [User and deployment handbook (ZH)](docs/USER_DEPLOYMENT_GUIDE.md)
+- [Architecture and extension guide (ZH)](docs/TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE.md)
+- [Harness plugin development (ZH)](docs/HARNESS_PLUGIN_DEVELOPMENT.md)
+- [Plugin-first refactor roadmap (ZH)](docs/PLUGIN_FIRST_REFACTOR_ROADMAP.md)
 - [中文说明](README.zh-CN.md)
 
 ## Contributing

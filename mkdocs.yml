@@ -38,17 +38,23 @@ nav:
   - Guides:
       - Linux host agent manual: HOST_LINUX_MANUAL.md
       - SRE execution harness and eBPF coverage: sre-harness-and-ebpf.md
+      - User and deployment guide: USER_DEPLOYMENT_GUIDE.md
+      - Offline Kubernetes deployment: OFFLINE_K8S_DEPLOY.md
+      - Windows deployment: WINDOWS_K8S_DEPLOY.md
+      - Linux import and Rancher migration: LINUX_RANCHER_MIGRATION.md
+      - Argo Rollouts canary releases: ARGO_ROLLOUTS_SRE.md
   - Project:
+      - Technical architecture: TECHNICAL_ARCHITECTURE.md
       - Architecture and structure roadmap: ARCHITECTURE.md
       - Roadmap: ROADMAP.md
-  - 中文文档:
-      - 用户与部署手册: USER_DEPLOYMENT_GUIDE_ZH.md
-      - 代码架构与扩展指南: TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md
-      - Harness 插件开发手册: HARNESS_PLUGIN_DEVELOPMENT_ZH.md
-      - Plugin-first 重构路线: PLUGIN_FIRST_REFACTOR_ROADMAP_ZH.md
-      - 离线 K8s 部署: OFFLINE_K8S_DEPLOY_ZH.md
-      - Linux Rancher 迁移: LINUX_RANCHER_MIGRATION_ZH.md
-      - Windows 部署: WINDOWS_K8S_DEPLOY_ZH.md
+      - Harness plugin development: HARNESS_PLUGIN_DEVELOPMENT.md
+      - Plugin team onboarding: PLUGIN_TEAM_ONBOARDING.md
+      - Plugin-first refactor roadmap: PLUGIN_FIRST_REFACTOR_ROADMAP.md
+      - DeepSeek harness integration: DEEPSEEK_HARNESS_INTEGRATION.md
+      - DeepSeek harness parity matrix: DEEPSEEK_HARNESS_PARITY_MATRIX.md
+      - Unified ops platform proposal: UNIFIED_OPS_PLATFORM_PROPOSAL.md
+      - Enterprise review speaker notes: ENTERPRISE_REVIEW_SPEAKER_NOTES.md
+      - Project technical materials: PROJECT_TECHNICAL_MATERIALS.md
 
 markdown_extensions:
   - attr_list

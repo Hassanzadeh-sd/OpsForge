@@ -2,7 +2,7 @@
 
 本文是 OpsForge 的团队开发基线。目标是让 Kubernetes、数据库、VM、存储、中间件、云平台和网络团队能够并行开发，也让 AI/Vibe Coding 工具在不知道全部历史的情况下，通过稳定合同完成局部修改而不破坏生产闭环。
 
-当前属于 Plugin-first 过渡架构：插件运行时和团队合同已具备，历史兼容组合根仍在逐步缩小。目标架构、可信内核边界和迁移阶段见 [`PLUGIN_FIRST_REFACTOR_ROADMAP_ZH.md`](./PLUGIN_FIRST_REFACTOR_ROADMAP_ZH.md)。
+当前属于 Plugin-first 过渡架构：插件运行时和团队合同已具备，历史兼容组合根仍在逐步缩小。目标架构、可信内核边界和迁移阶段见 [`PLUGIN_FIRST_REFACTOR_ROADMAP.md`](./PLUGIN_FIRST_REFACTOR_ROADMAP.md)。
 
 ## 1. 当前能力边界
 
@@ -371,7 +371,7 @@ OpsForge 调用 Adapter 的请求：
 
 ```text
 在 OpsForge 仓库为 <产品> 增加只读 <domain> Adapter。
-先阅读 AGENTS.md、TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md 和对应 Adapter README。
+先阅读 AGENTS.md、TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE.md 和对应 Adapter README。
 只修改 backend/app/adapters/<domain>/、对应 tests 和 docs；不得修改审批、执行和完成语义。
 实现 discover/collect_evidence/verify，凭据只能用 Secret 引用。
 添加成功、超时、脱敏、返回类型和恢复失败测试，最后运行完整 pytest。

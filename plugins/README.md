@@ -12,8 +12,8 @@
 
 复制 [`templates/domain-provider`](templates/domain-provider/) 开始开发。完整规则见：
 
-- [`docs/HARNESS_PLUGIN_DEVELOPMENT_ZH.md`](../docs/HARNESS_PLUGIN_DEVELOPMENT_ZH.md)
-- [`docs/PLUGIN_TEAM_ONBOARDING_ZH.md`](../docs/PLUGIN_TEAM_ONBOARDING_ZH.md)
-- [`docs/PLUGIN_FIRST_REFACTOR_ROADMAP_ZH.md`](../docs/PLUGIN_FIRST_REFACTOR_ROADMAP_ZH.md)
+- [`docs/HARNESS_PLUGIN_DEVELOPMENT.md`](../docs/HARNESS_PLUGIN_DEVELOPMENT.md)
+- [`docs/PLUGIN_TEAM_ONBOARDING.md`](../docs/PLUGIN_TEAM_ONBOARDING.md)
+- [`docs/PLUGIN_FIRST_REFACTOR_ROADMAP.md`](../docs/PLUGIN_FIRST_REFACTOR_ROADMAP.md)
 
 一个合格插件至少包含 Manifest、Provider 合同、Skills、类型化动作、合同测试和维护说明。生产凭据只能通过 Secret、工作负载身份或凭据服务注入。

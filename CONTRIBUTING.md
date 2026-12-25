@@ -3,7 +3,7 @@
 Thanks for helping improve OpsForge.
 
 Before changing architecture or adding a provider, read
-[`docs/TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md`](docs/TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md)
+[`docs/TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE.md`](docs/TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE.md)
 and the repository rules in [`AGENTS.md`](AGENTS.md). Database, VM, storage,
 middleware and cloud teams must also follow
 [`backend/app/adapters/README.md`](backend/app/adapters/README.md).

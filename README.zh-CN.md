@@ -54,7 +54,7 @@ OpsForge 吸收了官方 DeepSeek Harness 的组合思想，但保留独立的�
 
 资源域按 Agent 组合：Kubernetes、数据库、VM/主机、存储、中间件、云资源和网络各有一个 Domain Agent。Agent 复用公共 Planner、上下文、审批、Trace、事件和任务插件，再加载本资源域的 Provider、执行器、Verifier 与 Skills。插件 Manifest 必须声明 `category`、`domains` 和 `agents`，便于运行时依赖解析与前端分类。
 
-当前版本是 Plugin-first 过渡架构，不应误解为所有历史代码都已抽离：插件运行时和跨团队合同已经可用，Kubernetes 闭环仍通过兼容服务实现，`backend/app/application.py` 仍在逐步缩小。目标不是重写全部系统，而是让后续领域功能做到“只提交插件和 Skill，核心零改动”。迁移边界和完成判据见 [Plugin-first 重构路线](docs/PLUGIN_FIRST_REFACTOR_ROADMAP_ZH.md)。
+当前版本是 Plugin-first 过渡架构，不应误解为所有历史代码都已抽离：插件运行时和跨团队合同已经可用，Kubernetes 闭环仍通过兼容服务实现，`backend/app/application.py` 仍在逐步缩小。目标不是重写全部系统，而是让后续领域功能做到“只提交插件和 Skill，核心零改动”。迁移边界和完成判据见 [Plugin-first 重构路线](docs/PLUGIN_FIRST_REFACTOR_ROADMAP.md)。
 
 任何真实变更必须经过：
 
@@ -103,14 +103,14 @@ team-<domain>-sre-plugin/
 
 详见：
 
-- [插件开发与运行手册](docs/HARNESS_PLUGIN_DEVELOPMENT_ZH.md)
-- [插件团队接入手册](docs/PLUGIN_TEAM_ONBOARDING_ZH.md)
-- [代码架构、团队协作与扩展指南](docs/TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md)
-- [Harness 适配设计](docs/DEEPSEEK_HARNESS_INTEGRATION_ZH.md)
-- [Harness 能力对照矩阵](docs/DEEPSEEK_HARNESS_PARITY_MATRIX_ZH.md)
-- [Plugin-first 重构路线](docs/PLUGIN_FIRST_REFACTOR_ROADMAP_ZH.md)
+- [插件开发与运行手册](docs/HARNESS_PLUGIN_DEVELOPMENT.md)
+- [插件团队接入手册](docs/PLUGIN_TEAM_ONBOARDING.md)
+- [代码架构、团队协作与扩展指南](docs/TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE.md)
+- [Harness 适配设计](docs/DEEPSEEK_HARNESS_INTEGRATION.md)
+- [Harness 能力对照矩阵](docs/DEEPSEEK_HARNESS_PARITY_MATRIX.md)
+- [Plugin-first 重构路线](docs/PLUGIN_FIRST_REFACTOR_ROADMAP.md)
 - [企业平台评审材料](docs/ENTERPRISE_OPS_PLATFORM.pptx)
-- [企业平台评审逐页讲稿](docs/ENTERPRISE_REVIEW_SPEAKER_NOTES_ZH.md)
+- [企业平台评审逐页讲稿](docs/ENTERPRISE_REVIEW_SPEAKER_NOTES.md)
 
 ## 代码架构
 

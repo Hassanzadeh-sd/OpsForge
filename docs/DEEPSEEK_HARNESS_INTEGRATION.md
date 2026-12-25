@@ -93,7 +93,7 @@ flowchart LR
 - `opsforge.agent.cloud`
 - `opsforge.agent.network`
 
-`GET /api/ops/capabilities` 会返回每个插件的状态、依赖、服务、事件、Profile、权限、可调用 Provider 与上游运行时就绪状态。前端“平台能力 → 插件中心”展示插件/Profile、服务依赖图、团队接入、会话事件、分支恢复与权限审计，并支持校验、导入声明式插件以及下载完整团队插件工程。完整对照见 [DEEPSEEK_HARNESS_PARITY_MATRIX_ZH.md](./DEEPSEEK_HARNESS_PARITY_MATRIX_ZH.md)，外置插件开发见 [HARNESS_PLUGIN_DEVELOPMENT_ZH.md](./HARNESS_PLUGIN_DEVELOPMENT_ZH.md)，数据库/VM/存储团队接入见 [PLUGIN_TEAM_ONBOARDING_ZH.md](./PLUGIN_TEAM_ONBOARDING_ZH.md)。
+`GET /api/ops/capabilities` 会返回每个插件的状态、依赖、服务、事件、Profile、权限、可调用 Provider 与上游运行时就绪状态。前端“平台能力 → 插件中心”展示插件/Profile、服务依赖图、团队接入、会话事件、分支恢复与权限审计，并支持校验、导入声明式插件以及下载完整团队插件工程。完整对照见 [DEEPSEEK_HARNESS_PARITY_MATRIX.md](./DEEPSEEK_HARNESS_PARITY_MATRIX.md)，外置插件开发见 [HARNESS_PLUGIN_DEVELOPMENT.md](./HARNESS_PLUGIN_DEVELOPMENT.md)，数据库/VM/存储团队接入见 [PLUGIN_TEAM_ONBOARDING.md](./PLUGIN_TEAM_ONBOARDING.md)。
 
 ## 安全边界
 

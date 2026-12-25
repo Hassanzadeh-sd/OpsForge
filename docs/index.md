@@ -28,7 +28,7 @@ Open the console on `http://127.0.0.1:8080` and sign in with the credentials you
 - [Linux host agent manual](HOST_LINUX_MANUAL.md) — install the agent, connect it, collect evidence, verify recovery.
 - [Architecture and structure roadmap](ARCHITECTURE.md) — how the codebase is organized and where it is going.
 - [Roadmap](ROADMAP.md) — milestones from Linux/ZFS to monitoring, Proxmox and the Ansible-backed executor.
-- [用户与部署手册 (中文)](USER_DEPLOYMENT_GUIDE_ZH.md) — 用户与部署手册及其余中文文档.
+- [用户与部署手册 (中文)](USER_DEPLOYMENT_GUIDE.md) — 用户与部署手册及其余中文文档.
 
 ## License
 

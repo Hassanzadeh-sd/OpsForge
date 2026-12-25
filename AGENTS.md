@@ -4,9 +4,9 @@ These rules apply to human contributors and AI coding agents working in this rep
 
 ## Read before changing architecture
 
-1. `docs/TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE_ZH.md`
+1. `docs/TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE.md`
 2. `backend/app/adapters/README.md` for database, VM, storage, middleware or cloud work
-3. `docs/DEEPSEEK_HARNESS_INTEGRATION_ZH.md` for planner/harness work
+3. `docs/DEEPSEEK_HARNESS_INTEGRATION.md` for planner/harness work
 
 ## Stable boundaries
 
