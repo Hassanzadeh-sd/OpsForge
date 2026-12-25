@@ -1,9 +1,5 @@
 # OpsForge
 
-<p align="center">
-  <img src="docs/assets/opsforge-logo.png" alt="OpsForge logo" width="140" />
-</p>
-
 ![OpsForge](docs/assets/opsforge-banner.png)
 
 **AI-powered infrastructure operations for Kubernetes, Rancher multi-cluster, Linux hosts and hybrid cloud.**
