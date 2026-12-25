@@ -57,14 +57,17 @@ import {
   ApiState,
   adminAuthHeaders,
   apiGet,
+  apiLogin,
   apiPost,
   asList,
   clearAdminCredentials,
+  hasConsoleCredentials,
   makeId,
   markdownToHtml,
   onUnauthorized,
   preloadApplicationResources,
   setAdminCredentials,
+  setConsoleToken,
 } from "./lib/api";
 import {
   AlgorithmsPage,
@@ -438,7 +441,46 @@ function PlatformPage({
 
 function AboutPage() {
   const [build] = useAsync<any>(() => apiGet("/api/build"), []);
+  const [diagStatus, setDiagStatus] = useState("");
   const version = String(build?.data?.version || "1.0.0.0");
+
+  const exportDiagnostics = async () => {
+    setDiagStatus("Collecting…");
+    const collect = async (label: string, url: string) => {
+      try {
+        return { check: label, source: url, payload: await apiGet(url) };
+      } catch (error: any) {
+        return { check: label, source: url, error: String(error?.message || error) };
+      }
+    };
+    const bundle = {
+      generated_at: new Date().toISOString(),
+      project: "OpsForge",
+      version,
+      build: build?.data || null,
+      checks: await Promise.all([
+        collect("health", "/api/health"),
+        collect("session", "/api/session"),
+        collect("ops capabilities", "/api/ops/capabilities"),
+        collect("infrastructure providers", "/api/infrastructure/providers"),
+        collect("integrations", "/api/integrations"),
+      ]),
+    };
+    const text = JSON.stringify(bundle, null, 2);
+    try {
+      await navigator.clipboard.writeText(text);
+      setDiagStatus("Diagnostics copied to the clipboard");
+    } catch {
+      const blob = new Blob([text], { type: "application/json" });
+      const anchor = document.createElement("a");
+      anchor.href = URL.createObjectURL(blob);
+      anchor.download = `opsforge-diagnostics-${Date.now()}.json`;
+      anchor.click();
+      URL.revokeObjectURL(anchor.href);
+      setDiagStatus("Diagnostics downloaded");
+    }
+  };
+
   return (
     <section className="about-page">
       <div className="about-hero">
@@ -452,6 +494,10 @@ function AboutPage() {
             <span className="about-chip">PolyForm Noncommercial 1.0.0</span>
             <span className="about-chip">Python 3.11 · FastAPI · React</span>
           </div>
+        </div>
+        <div className="about-hero-actions">
+          <button className="ghost tiny" onClick={exportDiagnostics}><Copy size={13} />Copy diagnostics</button>
+          {diagStatus && <small>{diagStatus}</small>}
         </div>
       </div>
       <div className="about-grid">
@@ -3372,26 +3418,33 @@ function Bars({ rows }: { rows: any[] }) {
 }
 
 function LoginGate() {
-  const [status, setStatus] = useState<"checking" | "login" | "ready">("checking");
+  const [status, setStatus] = useState<"checking" | "login" | "ready">(() =>
+    hasConsoleCredentials() ? "checking" : "login"
+  );
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const probe = useCallback(async () => {
-    try {
-      await apiGet(`/api/session?ts=${Date.now()}`);
-      setStatus("ready");
-      preloadApplicationResources();
-    } catch {
-      setStatus("login");
-    }
-  }, []);
-
   useEffect(() => {
-    probe();
-    return onUnauthorized(() => setStatus("login"));
-  }, [probe]);
+    if (status !== "checking") return;
+    let cancelled = false;
+    apiGet(`/api/session?ts=${Date.now()}`)
+      .then(() => {
+        if (!cancelled) {
+          setStatus("ready");
+          preloadApplicationResources();
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setStatus("login");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [status]);
+
+  useEffect(() => onUnauthorized(() => setStatus((current) => (current === "ready" ? "login" : current))), []);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -3401,14 +3454,13 @@ function LoginGate() {
     }
     setBusy(true);
     setError("");
-    setAdminCredentials(username.trim(), password);
     try {
-      await apiGet(`/api/session?ts=${Date.now()}`);
+      const session = await apiLogin(username.trim(), password);
+      setConsoleToken(session.token);
       setStatus("ready");
       preloadApplicationResources();
-    } catch {
-      clearAdminCredentials();
-      setError("Sign in failed: check the username and password.");
+    } catch (error: any) {
+      setError(String(error?.message || "Sign in failed."));
     } finally {
       setBusy(false);
     }

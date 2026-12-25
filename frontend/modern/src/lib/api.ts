@@ -12,10 +12,13 @@ type CacheEntry = {
 const getCache = new Map<string, CacheEntry>();
 const pendingGets = new Map<string, Promise<unknown>>();
 const ADMIN_AUTH_KEY = "opsforge-admin-basic";
+const SESSION_TOKEN_KEY = "opsforge-session-token";
 
 export function adminAuthHeaders(extra: Record<string, string> = {}) {
-  const token = window.sessionStorage.getItem(ADMIN_AUTH_KEY) || "";
-  return token ? { ...extra, Authorization: `Basic ${token}` } : extra;
+  const sessionToken = window.sessionStorage.getItem(SESSION_TOKEN_KEY) || "";
+  if (sessionToken) return { ...extra, Authorization: `Bearer ${sessionToken}` };
+  const basic = window.sessionStorage.getItem(ADMIN_AUTH_KEY) || "";
+  return basic ? { ...extra, Authorization: `Basic ${basic}` } : extra;
 }
 
 export function setAdminCredentials(username: string, password: string) {
@@ -25,13 +28,34 @@ export function setAdminCredentials(username: string, password: string) {
 }
 
 export function clearAdminCredentials() {
+  window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
   window.sessionStorage.removeItem(ADMIN_AUTH_KEY);
   window.sessionStorage.removeItem("opsforge-admin-basic");
   invalidateApiCache();
 }
 
 export function hasConsoleCredentials() {
-  return Boolean(window.sessionStorage.getItem(ADMIN_AUTH_KEY));
+  return Boolean(window.sessionStorage.getItem(SESSION_TOKEN_KEY) || window.sessionStorage.getItem(ADMIN_AUTH_KEY));
+}
+
+export function setConsoleToken(token: string) {
+  window.sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+}
+
+export async function apiLogin(username: string, password: string): Promise<{ token: string; role: string }> {
+  const response = await fetch("/api/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (response.status === 401) notifyUnauthorized();
+    const error = data as { detail?: unknown; error?: string };
+    const detail = formatApiErrorDetail(error.detail);
+    throw new Error(detail || error.error || `${response.status} ${response.statusText}`);
+  }
+  return data;
 }
 
 export function notifyUnauthorized() {
