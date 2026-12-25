@@ -1,70 +1,70 @@
-# OpsForge 项目技术材料
+# OpsForge Project Technical Materials
 
-版本：5.3.0
+Version: 5.3.0
 
-材料用途：技术评审、项目汇报、生产交付、运维培训
+Material uses: technical reviews, project reports, production delivery, and operations training
 
-## 1. 项目定位
+## 1. Project Positioning
 
-OpsForge 是面向 Kubernetes、Rancher 和扩展基础设施的 AI 原生 SRE 控制面。它不是只输出建议的聊天机器人，而是把以下环节连接成可审计、可审批、可验证的运维闭环：
+OpsForge is an AI-native SRE control plane for Kubernetes, Rancher, and extended infrastructure. It is not a chatbot that only outputs suggestions; it connects the following steps into an auditable, approvable, and verifiable operations closed loop:
 
 ```text
-发现问题 → 采集证据 → 根因诊断 → 动态匹配 Skill
-        → 生成变更预览 → 人工逐步审批 → 执行变更
-        → 验证新 Pod/资源状态 → 未恢复则重规划 → 经验沉淀
+Detect issue → collect evidence → root cause diagnosis → dynamically match Skill
+        → generate change preview → step-by-step human approval → execute change
+        → verify new Pod/resource state → replan if not recovered → distill experience
 ```
 
-项目的核心原则是：
+The core principles of the project are:
 
-1. 模型负责理解证据、提出候选根因和规划建议。
-2. 平台负责动作白名单、RBAC、风险门禁、人工审批、执行和回滚。
-3. Kubernetes API 接受变更不等于故障恢复；必须重新读取新 Pod 状态、日志、Events 和业务恢复判据。
-4. 只要没有取得明确恢复证据，故障链就保持打开并继续给出差异化方案。
+1. The model is responsible for understanding evidence, proposing candidate root causes, and planning recommendations.
+2. The platform is responsible for the action allowlist, RBAC, risk gates, human approval, execution, and rollback.
+3. The Kubernetes API accepting a change does not mean fault recovery; the new Pod status, logs, Events, and business recovery criteria must be re-read.
+4. As long as clear recovery evidence has not been obtained, the failure chain stays open and differentiated plans continue to be produced.
 
-## 2. 业务与技术目标
+## 2. Business and Technical Goals
 
-### 2.1 主要能力
+### 2.1 Key Capabilities
 
-- 通过 Rancher Token 纳管多集群。
-- 通过 Web 上传或粘贴 kubeconfig 直接纳管 Kubernetes 集群，并支持删除。
-- SRE Run 和 AI 巡检复用同一套核心诊断、Skill 路由、审批、执行和验证能力。
-- 优先读取 ERROR、FATAL、PANIC、WARNING、previous/current logs，再按需补充 Pod YAML、Events、Workload、PVC/PV、节点、拓扑和 CMDB 证据。
-- 动态匹配一个最高效用主 Skill；只有存在明确跨域依赖和证据门禁时才串行追加辅助 Skill。
-- 支持 Deployment、StatefulSet、DaemonSet、Job、CronJob、独立 Pod，以及 ConfigMap、Secret、PV、PVC、Service、HPA、PDB 等资源变更。
-- 所有有副作用的动作均需要人工逐步确认，Shell、Pod Exec、Node Exec 同样不能绕过审批。
-- 记录每次事故、方案、Skill 匹配/选择/执行/成功/失败、变更回执和恢复证据。
-- 提供 Skill 成功率、解决事故数和调用生命周期统计，避免把“匹配”误算成“执行”。
-- 通过 CMDB、Prometheus、Loki、Tempo、Grafana、eBPF/Beyla 等数据构建拓扑和可观测上下文。
+- Onboards multiple clusters via Rancher tokens.
+- Onboards Kubernetes clusters directly by uploading or pasting a kubeconfig through the web UI, with deletion support.
+- SRE Run and AI Inspection reuse the same core diagnosis, Skill routing, approval, execution, and verification capabilities.
+- Read ERROR, FATAL, PANIC, WARNING, and previous/current logs first, then supplement with Pod YAML, Events, Workload, PVC/PV, node, topology, and CMDB evidence as needed.
+- Dynamically match a single highest-utility primary Skill; auxiliary Skills are appended serially only when explicit cross-domain dependencies and evidence gates exist.
+- Supports Deployment, StatefulSet, DaemonSet, Job, CronJob, standalone Pods, and resource changes for ConfigMap, Secret, PV, PVC, Service, HPA, PDB, and more.
+- All actions with side effects require step-by-step human confirmation; Shell, Pod Exec, and Node Exec likewise cannot bypass approval.
+- Records every incident, plan, Skill match/selection/execution/success/failure, change receipts, and recovery evidence.
+- Provides Skill success rates, resolved incident counts, and invocation lifecycle statistics, avoiding miscounting "matched" as "executed".
+- Builds topology and observability context from CMDB, Prometheus, Loki, Tempo, Grafana, eBPF/Beyla, and other data.
 
-### 2.2 典型故障闭环
+### 2.2 Typical Fault Closed Loop
 
-项目重点验证了以下两类真实 Kubernetes 故障：
+The project focused on verifying the following two types of real Kubernetes faults:
 
-- 运行时写权限故障：不仅识别 `permission denied`，也识别 `unable to open database file`、只读数据库、WAL/PID/临时文件创建失败、目录不可写等语义，并结合实时 securityContext、volumeMount 和 Workload 模板判断。
-- PVC/PV 绑定故障：从 Pod Pending 状态、Events 和 YAML 中定位未绑定 PVC，再沿 Pod → PVC → PV → StorageClass/CSI 证据链生成受审批方案。
+- Runtime write-permission faults: recognizes not only `permission denied` but also `unable to open database file`, read-only databases, WAL/PID/temp file creation failures, unwritable directories, and related semantics, judged together with the live securityContext, volumeMount, and Workload template.
+- PVC/PV binding faults: locate the unbound PVC from Pod Pending status, Events, and YAML, then generate an approval-gated plan along the Pod → PVC → PV → StorageClass/CSI evidence chain.
 
-权限恢复采用渐进策略：
+Permission recovery follows a progressive strategy:
 
-1. 先尝试业务容器非 root 的 UID/GID/fsGroup 对齐方案。
-2. 重新发布并检查新 Pod、日志和原始故障特征。
-3. 如果实时证据证明非 root 方案仍失败，生成新的审批对象。
-4. 最终兜底可完整设置 `runAsUser=0`、`runAsGroup=0`、`fsGroup=0`、`supplementalGroups=[0]`、`runAsNonRoot=false`，同时同步容器级 securityContext。
-5. 只有新 Pod Ready 且原错误消失后，才记录恢复成功。
+1. First try the non-root UID/GID/fsGroup alignment approach for business containers.
+2. Redeploy and check the new Pod, logs, and the original fault signatures.
+3. If live evidence proves the non-root approach still fails, generate a new approval object.
+4. The final fallback may fully set `runAsUser=0`, `runAsGroup=0`, `fsGroup=0`, `supplementalGroups=[0]`, and `runAsNonRoot=false`, while synchronizing the container-level securityContext.
+5. Recovery success is recorded only after the new Pod is Ready and the original error has disappeared.
 
-## 3. 总体技术架构
+## 3. Overall Technical Architecture
 
 ```mermaid
 flowchart TD
-    UI["React 运维控制台<br/>SRE Run / 巡检 / 拓扑 / Skills / 发布治理"]
-    API["FastAPI 控制面<br/>任务状态机 / 审批 / 审计 / 资源 API"]
-    EVIDENCE["证据流水线<br/>Logs / Pod YAML / Events / Workload / PVC-PV / Node"]
-    PLAN["诊断与规划<br/>LangGraph SRE Flow + LLM + EvidenceRunbookEngine"]
-    ROUTER["Contextual Bayesian Skill Router<br/>主 Skill 优先 + 证据契约 + 成效后验"]
-    GATE["安全执行边界<br/>动作目录 / RBAC / 风险门禁 / 人工逐步审批"]
-    EXEC["执行适配器<br/>Kubernetes / Rancher / MCP / Pod Exec / Node Exec"]
-    VERIFY["恢复验证与重规划<br/>Rollout / 新 Pod / Logs / Events / 成功判据"]
-    RECORD["持久化记录<br/>事故链 / Skill 指标 / 成效 / 模型 / 知识库"]
-    OBS["外部系统<br/>Prometheus / Loki / Tempo / Grafana / CMDB / eBPF"]
+    UI["React operations console<br/>SRE Run / Inspection / Topology / Skills / Release Governance"]
+    API["FastAPI control plane<br/>task state machine / approval / audit / resource API"]
+    EVIDENCE["Evidence pipeline<br/>Logs / Pod YAML / Events / Workload / PVC-PV / Node"]
+    PLAN["Diagnosis and planning<br/>LangGraph SRE Flow + LLM + EvidenceRunbookEngine"]
+    ROUTER["Contextual Bayesian Skill Router<br/>primary Skill first + evidence contract + effectiveness posterior"]
+    GATE["Secure execution boundary<br/>action catalog / RBAC / risk gates / step-by-step human approval"]
+    EXEC["Execution adapters<br/>Kubernetes / Rancher / MCP / Pod Exec / Node Exec"]
+    VERIFY["Recovery verification and replanning<br/>Rollout / new Pod / Logs / Events / success criteria"]
+    RECORD["Persistent records<br/>incident chains / Skill metrics / effectiveness / models / knowledge base"]
+    OBS["External systems<br/>Prometheus / Loki / Tempo / Grafana / CMDB / eBPF"]
 
     UI --> API
     API --> EVIDENCE
@@ -73,106 +73,106 @@ flowchart TD
     ROUTER --> GATE
     GATE --> EXEC
     EXEC --> VERIFY
-    VERIFY -->|"已恢复"| RECORD
-    VERIFY -->|"未恢复"| EVIDENCE
+    VERIFY -->|"Recovered"| RECORD
+    VERIFY -->|"Not recovered"| EVIDENCE
     OBS --> EVIDENCE
     RECORD --> ROUTER
 ```
 
-### 3.1 前端层
+### 3.1 Frontend Layer
 
-- 技术栈：React 19、TypeScript、Vite。
-- 运维任务采用轮询读取后端真实状态，不在浏览器中假推进步骤。
-- 四阶段进度固定为：采集证据、根因诊断、提交变更、恢复验证。
-- 逐项展示变更目标、YAML Patch/Manifest、Shell 命令、风险和回滚方式。
-- 只有用户勾选并提交与动作指纹绑定的一次性审批凭据，后端才继续执行。
-- 2D 拓扑使用 React Flow/Dagre，3D 拓扑使用 Three.js。
+- Tech stack: React 19, TypeScript, Vite.
+- Ops tasks poll the backend for real state and never fake step progress in the browser.
+- The four-phase progress is fixed as: collect evidence, root cause diagnosis, submit change, recovery verification.
+- Displays change targets, YAML Patch/Manifest, Shell commands, risks, and rollback methods item by item.
+- The backend continues execution only after the user checks and submits one-time approval credentials bound to the action fingerprint.
+- 2D topology uses React Flow/Dagre; 3D topology uses Three.js.
 
-### 3.2 控制面 API
+### 3.2 Control Plane API
 
-- 技术栈：Python、FastAPI、Pydantic、Uvicorn、httpx。
-- 提供集群纳管、资源目录、SRE Run、AI 巡检、运维任务、审批、Skills、模型配置、知识库、发布治理、拓扑和观测接口。
-- 运维任务以同一事故 lineage 串联多轮方案，保存已尝试动作、Skill、变更指纹和失败验证结果。
-- API 副本当前要求保持 1；在引入分布式执行租约前，不把进程内协程映射声明为多副本安全。
+- Tech stack: Python, FastAPI, Pydantic, Uvicorn, httpx.
+- Provides cluster onboarding, the resource catalog, SRE Run, AI Inspection, ops tasks, approvals, Skills, model configuration, Knowledge Base, release governance, topology, and observability interfaces.
+- Ops tasks string multiple rounds of plans together with the same incident lineage, saving attempted actions, Skills, change fingerprints, and failed verification results.
+- API replicas are currently required to stay at 1; before distributed execution leases are introduced, the in-process coroutine mapping is not declared multi-replica safe.
 
-### 3.3 Agent 与规划层
+### 3.3 Agent and Planning Layer
 
-- `agents/sre_graph.py`：SRE Run 诊断图和模型降级逻辑。
-- `agents/remediation_engine.py`：EvidenceRunbookEngine，根据 Kubernetes 证据产生候选根因、取证步骤、动作和恢复判据。
-- `backend/app/services/ops_skill_registry.py`：Skill 包加载、语义/证据/历史成效联合评分和生命周期统计。
-- `backend/app/services/ops_skill_runtime.py`：把已选中的内置可执行 Skill 物化为具体变更。
-- `backend/app/services/ops_execution.py`：带心跳、取消和硬超时的有界异步执行原语。
-- `agents/effectiveness.py`：记录模型、Skill、方案和最终恢复效果。
+- `agents/sre_graph.py`: the SRE Run diagnostic graph and model degradation logic.
+- `agents/remediation_engine.py`: EvidenceRunbookEngine, which produces candidate root causes, forensics steps, actions, and recovery criteria from Kubernetes evidence.
+- `backend/app/services/ops_skill_registry.py`: Skill package loading, joint semantic/evidence/historical-effectiveness scoring, and lifecycle statistics.
+- `backend/app/services/ops_skill_runtime.py`: materializes the selected built-in executable Skills into concrete changes.
+- `backend/app/services/ops_execution.py`: bounded asynchronous execution primitives with heartbeat, cancellation, and hard timeouts.
+- `agents/effectiveness.py`: records models, Skills, plans, and final recovery outcomes.
 
-### 3.4 集群与基础设施接入层
+### 3.4 Cluster and Infrastructure Access Layer
 
-- Rancher：通过 URL、Bearer Token 和集群 ID 访问下游 Kubernetes API。
-- kubeconfig：加密保存到 SQLite 注册表，支持连接探测、资源读取、Token 刷新和删除集群。
-- Kubernetes Python Client：读取对象、日志和 Events，执行结构化资源变更。
-- MCP：提供标准化 Kubernetes 运维工具接口。
-- Node Exec：使用受限 DaemonSet/执行容器进入节点，仍受动作目录和人工审批约束。
-- Cloud/Infrastructure Adapter：为数据库、虚拟机、存储、中间件和云资源提供统一扩展契约。
+- Rancher: accesses downstream Kubernetes APIs via URL, Bearer Token, and cluster ID.
+- kubeconfig: stored encrypted in the SQLite registry, supporting connection probes, resource reads, token refresh, and cluster deletion.
+- Kubernetes Python Client: reads objects, logs, and Events, and executes structured resource changes.
+- MCP: provides a standardized Kubernetes operations tool interface.
+- Node Exec: enters nodes via a restricted DaemonSet/execution container, still constrained by the action catalog and human approval.
+- Cloud/Infrastructure Adapter: provides a unified extension contract for databases, virtual machines, storage, middleware, and cloud resources.
 
-## 4. 智能运维核心流程
+## 4. Core Intelligent Operations Workflow
 
-### 4.1 证据优先级
+### 4.1 Evidence Priority
 
-证据按成本和诊断价值渐进采集：
+Evidence is collected progressively by cost and diagnostic value:
 
-1. 目标 Pod 状态、current logs、previous logs。
-2. ERROR/FATAL/PANIC/WARNING 和语义致命错误摘要。
-3. Workload 模板、容器状态、lastState、securityContext、volumeMount。
-4. Events、PVC/PV、StorageClass/CSI、节点状态。
-5. Service/Endpoint、最近变更、发布信息。
-6. 只有本地证据无法闭环时才扩大到 CMDB、依赖拓扑、指标、链路和 eBPF 流量。
+1. Target Pod status, current logs, previous logs.
+2. ERROR/FATAL/PANIC/WARNING and semantic fatal error summaries.
+3. Workload template, container status, lastState, securityContext, volumeMount.
+4. Events, PVC/PV, StorageClass/CSI, and node status.
+5. Service/Endpoint, recent changes, and release information.
+6. Escalate to CMDB, dependency topology, metrics, tracing, and eBPF traffic only when local evidence cannot close the loop.
 
-CMDB 或可选观测系统失败不会阻塞已经由本地 Kubernetes 证据证明的修复。
+CMDB or optional observability system failures do not block remediation already proven by local Kubernetes evidence.
 
-### 4.2 LLM 与确定性引擎分工
+### 4.2 Division of Labor Between the LLM and the Deterministic Engine
 
-LLM 接收真实证据、动作目录、匹配 Skill 摘要、历史失败指纹和上一轮恢复验证结果，返回结构化 JSON：
+The LLM receives real evidence, the action catalog, matched Skill summaries, historical failure fingerprints, and the previous round's recovery verification result, and returns structured JSON:
 
-- 多个候选根因与置信度；
-- 支持证据和反证；
-- 仍需补充的区分性证据；
-- 主 Skill、可选辅助 Skill 和依赖门禁；
-- 一个候选动作及理由。
+- Multiple candidate root causes with confidence scores;
+- Supports evidence and counter-evidence;
+- Discriminative evidence still to be collected;
+- The primary Skill, optional auxiliary Skills, and dependency gates;
+- One candidate action with its rationale.
 
-模型输出不能直接执行。平台随后进行：
+Model output cannot be executed directly. The platform then performs:
 
-1. JSON 结构校验。
-2. 动作目录校验。
-3. 目标和参数补全。
-4. 风险等级和回滚策略注入。
-5. 已失败动作/参数指纹去重。
-6. Skill 证据契约和允许动作校验。
-7. 人工审批。
+1. JSON structure validation.
+2. Action catalog validation.
+3. Target and parameter completion.
+4. Risk level and rollback strategy injection.
+5. Deduplication of failed action/parameter fingerprints.
+6. Skill evidence contract and allowed action validation.
+7. Human approval.
 
-当模型不可用或超时时，EvidenceRunbookEngine 继续提供确定性候选；如果模型和确定性路径都无法证明安全变更，系统会明确结束本轮诊断并保留证据缺口，不会假装成功。
+When the model is unavailable or times out, EvidenceRunbookEngine continues to provide deterministic candidates; if neither the model nor the deterministic path can prove a safe change, the system explicitly ends the current diagnosis round and preserves the evidence gap instead of pretending success.
 
-### 4.3 Skill 路由算法
+### 4.3 Skill Routing Algorithm
 
-Skill Router 使用上下文贝叶斯效用排序，综合：
+The Skill Router ranks candidates with contextual Bayesian utility, combining:
 
-- 模型候选根因先验；
-- 当前证据覆盖度；
-- 症状和语义相关性；
-- Skill 历史成功/失败的 Beta 后验；
-- 当前故障链已失败 Skill/动作惩罚；
-- 变更风险；
-- 证据不确定性。
+- Model candidate root cause priors;
+- Current evidence coverage;
+- Symptom and semantic relevance;
+- The Beta posterior of Skill historical successes/failures;
+- Penalties for Skills/actions already failed in the current failure chain;
+- Change risks;
+- Evidence uncertainty.
 
-执行规则：
+Execution rules:
 
-- 同一时刻只执行最高效用主 Skill。
-- 置信度或证据不足时，只执行该 Skill 的只读取证步骤，补采后重新排序。
-- 通用 CrashLoop Skill 只做分流，不能拥有写动作，也不能成为事故终态。
-- 只有模型提供明确的跨域依赖、原因和 gate evidence，才串行启用辅助 Skill。
-- “匹配、选中、计划、请求审批、执行、成功、失败、回滚”分别计数。
+- Only the highest-utility primary Skill executes at any given moment.
+- When confidence or evidence is insufficient, execute only the Skill's read-only forensics steps and re-rank after supplementing evidence.
+- The generic CrashLoop Skill only performs triage; it must not own write actions, nor become the incident terminal state.
+- Auxiliary Skills are enabled serially only when the model provides explicit cross-domain dependencies, reasons, and gate evidence.
+- "Matched, selected, planned, approval requested, executed, succeeded, failed, rolled back" are counted separately.
 
-### 4.4 防卡死状态机
+### 4.4 Anti-Hang State Machine
 
-5.0.0 将根因诊断拆成独立可观测阶段：
+5.0.0 splits root cause diagnosis into independently observable phases:
 
 ```text
 root_cause_diagnosing
@@ -184,215 +184,215 @@ root_cause_diagnosing
   → diagnosis_done
 ```
 
-关键工程措施：
+Key engineering measures:
 
-- LLM 在线程中调用并受独立硬超时约束。
-- Skill Router 的同步注册表和指标存储也放入独立线程，默认 18 秒硬超时。
-- 无 LLM 的确定性重规划默认 20 秒硬超时。
-- 外层根因诊断预算至少覆盖 LLM、Router 和收尾时间。
-- 进度落库自身最多等待 1 秒，不能反向阻塞修复。
-- 后台协程异常退出必须写入终态。
-- 查询到“任务仍运行但执行协程已丢失”时，自动废除旧审批并从实时证据恢复。
-- 前端不再把缺失的计时字段错误显示成“已用 0 秒、剩余 0 秒”。
+- The LLM is invoked in a thread and bounded by an independent hard timeout.
+- The Skill Router's synchronous registry and metrics storage also run in an independent thread with a default 18-second hard timeout.
+- Deterministic replanning without the LLM defaults to a 20-second hard timeout.
+- The outer root cause diagnosis budget must cover at least the LLM, the Router, and wrap-up time.
+- Persisting progress itself waits at most 1 second and must never block remediation in reverse.
+- Abnormal exits of background coroutines must write a terminal state.
+- When a query finds "task still running but the execution coroutine is lost", old approvals are automatically revoked and recovery restarts from live evidence.
+- The frontend no longer misrenders missing timing fields as "0 seconds elapsed, 0 seconds remaining".
 
-## 5. 安全与审批设计
+## 5. Security and Approval Design
 
-### 5.1 模型不可越过的边界
+### 5.1 Boundaries the Model Must Not Cross
 
-- 只允许动作目录中注册的动作。
-- 命名空间和资源范围受 RBAC、Allowlist 和目标发现约束。
-- 所有 Kubernetes 写操作、Shell、Pod Exec、Node Exec 必须人工逐项审批。
-- 每次审批绑定 `approval_id + change_fingerprint + change_index`，一次性消费。
-- 新证据导致动作变化时，旧审批自动失效。
-- API/RBAC/证书/网络执行通道失败不会被误判为业务恢复。
-- 日志、审计和 API 响应执行统一敏感字段脱敏。
+- Only actions registered in the action catalog are allowed.
+- Namespace and resource scopes are constrained by RBAC, the Allowlist, and target discovery.
+- All Kubernetes write operations, Shell, Pod Exec, and Node Exec require per-item human approval.
+- Each approval is bound to `approval_id + change_fingerprint + change_index` and consumed once.
+- When new evidence changes the actions, old approvals are automatically invalidated.
+- API/RBAC/certificate/network execution channel failures are never misjudged as business recovery.
+- Logs, audits, and API responses apply unified sensitive-field redaction.
 
-### 5.2 回滚与验证
+### 5.2 Rollback and Verification
 
-- 每个动作必须携带回滚说明；支持的动作可带结构化回滚 Patch。
-- 变更后等待 rollout，重新定位替换 Pod。
-- 验证 Ready、重启次数、终止原因、日志错误、Events 和原始成功判据。
-- 仅当 `verification.recovered=true` 时，事故状态才能进入 `completed`。
-- 未恢复时保存 `_last_failure` 和动作指纹，禁止只改写理由后重复同一无效方案。
+- Every action must carry rollback instructions; supported actions may include structured rollback patches.
+- After the change, wait for the rollout and re-locate the replacement Pod.
+- Verifies Ready status, restart counts, termination reasons, log errors, Events, and the original success criteria.
+- Incident status can enter `completed` only when `verification.recovered=true`.
+- When not recovered, save `_last_failure` and the action fingerprint; rewriting only the rationale and repeating the same ineffective plan is forbidden.
 
-### 5.3 灰度发布的 SRE 落地
+### 5.3 SRE Implementation of Canary Releases
 
-5.0.0 把原有“展示灰度策略、一次性 patch Deployment”升级为真实 Argo Rollouts canary：
+5.0.0 upgrades the original "display the canary strategy and patch the Deployment in one shot" into a real Argo Rollouts canary:
 
-1. 现有 BFS 依赖图算法计算故障域、可达节点、关键依赖和 blast radius。
-2. 发布风险算法根据错误预算、近期异常、依赖影响面和变更通道选择首批比例、增长步长、最大比例和观察窗口。
-3. 副本离散化算法计算一个 Pod 对应的真实最小权重；若超过批准上限则阻断，不隐式扩大爆炸半径。
-4. Argo 在每个 `setWeight` 后运行一次 AnalysisRun，实时回调 OpsForge 查询 SLO 状态和 Prometheus 错误率/P99。
-5. 指标缺失是 inconclusive，硬性阈值违规是 failed；二者都不能继续扩大。
-6. 达到算法上限后无限暂停，必须由操作员二次批准 `promoteFull`。
-7. 失败时先恢复 stableRS，再从该 ReplicaSet 恢复源 Deployment template；运行态和声明态同时恢复才关闭回滚链。
+1. The existing BFS dependency graph algorithm computes the failure domain, reachable nodes, critical dependencies, and blast radius.
+2. The release risk algorithm selects the initial canary percentage, growth step, maximum percentage, and observation window based on the error budget, recent anomalies, dependency impact scope, and the change channel.
+3. The replica discretization algorithm computes the true minimum weight per Pod; if it exceeds the approved cap, it blocks instead of implicitly expanding the blast radius.
+4. Argo runs an AnalysisRun after each `setWeight` and calls back to OpsForge in real time to query SLO status and the Prometheus error rate/P99.
+5. Missing metrics are inconclusive; hard threshold violations are failed; neither may continue to expand.
+6. Pause indefinitely after reaching the algorithm's cap; a second operator approval is required for `promoteFull`.
+7. On failure, restore the stableRS first, then restore the source Deployment template from that ReplicaSet; the rollback chain closes only when both the runtime state and the declared state are restored.
 
-这套设计体现了 SRE 的错误预算门禁、渐进式交付、最小爆炸半径、自动回退、人工高风险审批和可验证恢复，而不只是 Kubernetes RollingUpdate。
+This design embodies SRE error budget gates, progressive delivery, minimal blast radius, automatic fallback, human approval for high risk, and verifiable recovery, rather than just a Kubernetes RollingUpdate.
 
-### 5.4 权限故障的恢复与合规分层
+### 5.4 Recovery and Compliance Layering for Permission Faults
 
-`runAsUser/runAsGroup/fsGroup=0` 是业务恢复手段，不是长期安全基线。权限 Skill 按以下边界执行：
+`runAsUser/runAsGroup/fsGroup=0` is a business recovery measure, not a long-term security baseline. Permission Skills execute within the following boundaries:
 
-1. 先证明错误路径、volumeMount、运行 UID/GID 与 ERROR/WARNING 日志属于同一故障链；数据库打开失败等应用包装错误本身不能直接授权 root。
-2. 优先使用镜像声明的业务 UID/GID、`fsGroup`、`supplementalGroups` 或存储侧属主/ACL，使容器继续以非 root 运行。
-3. 完整非 root 方案已实际发布且新 Pod 仍报告同一错误时，才展示完整 root 补丁；该步骤必须重新人工审批，不能复用上一阶段审批。
-4. root 方案同时保持 `allowPrivilegeEscalation=false`，保存变更前快照并限制在单个 Workload；成功后记录残余风险，另行提出可回滚的非 root 加固计划。
-5. 若 root 后仍失败，禁止重复同值 Patch；系统转向 `readOnly`、NFS `root_squash`、CSI 权限、容量、I/O、数据库损坏或后端目录 ACL，并明确要求对应存储管理员处理。
+1. First prove that the error path, volumeMount, runtime UID/GID, and ERROR/WARNING logs belong to the same failure chain; application-wrapped errors such as database open failures alone cannot directly authorize root.
+2. Prefer the image-declared business UID/GID, `fsGroup`, `supplementalGroups`, or storage-side ownership/ACL so the container keeps running as non-root.
+3. The full root patch is presented only after the complete non-root plan has actually been rolled out and the new Pod still reports the same error; this step requires fresh human approval and must not reuse the previous stage's approval.
+4. The root plan keeps `allowPrivilegeEscalation=false`, saves a pre-change snapshot, and is limited to a single Workload; after success, residual risk is recorded and a separately proposed rollback-capable non-root hardening plan follows.
+5. If it still fails after going root, repeating identical patches is forbidden; the system turns to `readOnly`, NFS `root_squash`, CSI permissions, capacity, I/O, database corruption, or backend directory ACLs, and explicitly requires the corresponding storage administrator to handle it.
 
-扩展到全量集群风险时，不使用“统一改 root”的自动化规则。OOM、探针、镜像、ConfigMap/Secret、PVC/PV、网络、节点压力和发布失败分别由证据最匹配的 Skill 负责；每个 Skill 都受目标范围、爆炸半径、动作白名单、逐项审批、回滚和恢复判据约束。扫描发现风险只会创建待处置事故，不会自动获得写权限。
+When extending to full-cluster risk, no "uniformly switch to root" automation rule is used. OOM, probes, images, ConfigMap/Secret, PVC/PV, networking, node pressure, and release failures are each owned by the Skill whose evidence matches best; every Skill is constrained by target scope, blast radius, the action allowlist, per-item approval, rollback, and recovery criteria. Risks found by scanning only create pending incidents and never automatically gain write permissions.
 
-## 6. 数据与持久化
+## 6. Data and Persistence
 
-| 数据 | 默认生产路径 | 用途 |
+| Data | Default production path | Purpose |
 |---|---|---|
-| 集群注册表 | `/var/lib/opsforge/clusters.db` | 加密 kubeconfig、连接状态 |
-| 运维任务 | `/var/lib/opsforge/ops-jobs.json` | 事故链、事件、计划、审批状态 |
-| Skills | `/var/lib/opsforge/ops-skills/` | 标准 Skill 包与引用资料 |
-| Skill 指标 | Skill 根目录下 `_usage.json` | 生命周期计数、事故解决率 |
-| 运维成效 | `/var/lib/opsforge/effectiveness-state.json` | 模型/Skill/方案恢复效果 |
-| 可靠性状态 | `/var/lib/opsforge/reliability-state.json` | SLO、错误预算、发布治理 |
-| 模型配置 | `/var/lib/opsforge/model-profiles.json` | 多模型 Profile 和路由 |
-| 知识库 | `/var/lib/opsforge/knowledge-base.json` | 上传材料与运维知识 |
+| Cluster registry | `/var/lib/opsforge/clusters.db` | encrypted kubeconfigs, connection states |
+| Ops tasks | `/var/lib/opsforge/ops-jobs.json` | incident chains, events, plans, approval states |
+| Skills | `/var/lib/opsforge/ops-skills/` | standard Skill packages and reference materials |
+| Skill metrics | `_usage.json` in the Skill root directory | lifecycle counts and incident resolution rate |
+| Ops effectiveness | `/var/lib/opsforge/effectiveness-state.json` | model/Skill/plan recovery outcomes |
+| Reliability state | `/var/lib/opsforge/reliability-state.json` | SLOs, error budgets, release governance |
+| Model configuration | `/var/lib/opsforge/model-profiles.json` | multi-model Profiles and routing |
+| Knowledge Base | `/var/lib/opsforge/knowledge-base.json` | uploaded materials and operations knowledge |
 
-生产部署需要把 `/var/lib/opsforge` 挂载到可写 PVC。集群凭据、模型密钥、Rancher Token 和加密密钥应使用 Kubernetes Secret，不应写入 ConfigMap 或代码仓库。
+Production deployment requires mounting `/var/lib/opsforge` to a writable PVC. Cluster credentials, model keys, Rancher tokens, and encryption keys should use Kubernetes Secrets and must not be written into ConfigMaps or the code repository.
 
-## 7. 工程实现
+## 7. Engineering Implementation
 
-### 7.1 主要技术栈
+### 7.1 Primary Tech Stack
 
-| 层次 | 技术 |
+| Layer | Technology |
 |---|---|
 | Web | React 19、TypeScript、Vite、React Flow、Dagre、Three.js |
 | API | Python 3.11+、FastAPI、Pydantic、Uvicorn、httpx |
 | Agent/LLM | LangGraph、LangChain、OpenAI-compatible API、OAuth Client Credentials |
 | Kubernetes | Kubernetes Python Client、kubectl、Rancher API、MCP |
-| 数据 | SQLite、JSON 原子文件、Fernet 加密 |
-| 可观测 | Prometheus、Loki、Tempo、Grafana、Langfuse、eBPF/Beyla |
-| 交付 | Docker 多阶段构建、Docker Compose、Helm、Kubernetes YAML |
-| 测试 | pytest/unittest、真实 Kind/K3s、httpx、kubectl、TypeScript Compiler、Vite |
+| Data | SQLite, atomic JSON files, Fernet encryption |
+| Observability | Prometheus, Loki, Tempo, Grafana, Langfuse, eBPF/Beyla |
+| Delivery | Docker multi-stage build, Docker Compose, Helm, Kubernetes YAML |
+| Testing | pytest/unittest, real Kind/K3s, httpx, kubectl, TypeScript Compiler, Vite |
 
-### 7.2 代码结构
+### 7.2 Code Structure
 
 ```text
-agents/                  SRE 图、LLM 客户端、修复引擎、成效记录
-backend/app/             控制面 API、状态机、Schema、领域和服务
-backend/app/services/    集群注册、Skill、证据、执行、资源和可靠性服务
+agents/                  SRE graph, LLM clients, remediation engine, effectiveness records
+backend/app/             control plane API, state machines, schemas, domain models, and services
+backend/app/services/    cluster registration, Skill, evidence, execution, resource, and reliability services
 mcp_servers/             Kubernetes MCP Server
-cmdb/                    本地 CMDB 与拓扑服务
-cloud/                   基础设施适配器接口
-frontend/modern/         React 运维控制台
-charts/opsforge/         生产 Helm Chart
-manifests/               原生 Kubernetes 部署清单
-scripts/                 构建、镜像同步、Linux/Windows 部署工具
-tests/                   单元、状态机和真实 Kubernetes E2E
+cmdb/                    local CMDB and topology services
+cloud/                   infrastructure adapter interfaces
+frontend/modern/         React operations console
+charts/opsforge/         production Helm Chart
+manifests/               native Kubernetes deployment manifests
+scripts/                 build, image sync, and Linux/Windows deployment tools
+tests/                   unit, state machine, and real Kubernetes E2E
 ```
 
-### 7.3 镜像与运行形态
+### 7.3 Images and Runtime Shape
 
-- 主镜像使用 Docker 多阶段构建：Node 阶段编译前端，Python 阶段安装带哈希锁定的依赖并打包后端与全部 Agent。
-- 默认运行用户为非 root `10001:10001`。
-- 生产 Helm/YAML 可在一个 Pod 内启动 API、观测、Healing、Incident、Postmortem、Adapter 和 MCP 容器，共享运行时存储。
-- Node Exec 使用独立镜像和单独的受控权限边界。
-- 国内网络可通过镜像代理和自定义 npm/PyPI/Debian 源完成构建及拉取。
+- The main image uses a Docker multi-stage build: the Node stage compiles the frontend, and the Python stage installs hash-pinned dependencies and packages the backend with all Agents.
+- The default runtime user is non-root `10001:10001`.
+- Production Helm/YAML can start API, observability, Healing, Incident, Postmortem, Adapter, and MCP containers within a single Pod, sharing runtime storage.
+- Node Exec uses a separate image and its own controlled permission boundary.
+- China-region networks can complete builds and pulls via registry mirrors and custom npm/PyPI/Debian sources.
 
-## 8. 本次版本验证证据
+## 8. Verification Evidence for This Release
 
-5.3.0 已完成：
+5.3.0 completed:
 
-- Python 全量测试：229 passed + 25 subtests（含 11 个常见 Kubernetes 可执行 Skill 的统一执行契约矩阵）；标准库 unittest 门禁为 229 tests。
-- 前端生产构建：TypeScript 校验和 Vite build 通过。
-- 新增 `ResumableSREHarness/v1`：阶段检查点、工具/变更回执、重复轨迹停滞检测和确定性完成判定均随 OpsJob 持久化；模型不能自行把任务标记为恢复。
-- HTTP 并发门禁改为排队而不是 1.5 秒后返回“运维过载”；任务创建、状态读取、逐项审批和中断属于优先控制链路，不会被看板或慢清单请求饿死。
-- Beyla 与 Alloy 均按兼容 Linux 节点全覆盖调度并容忍所有污点；Alloy 写入 cluster/node Loki 标签，拓扑页分别展示采集器覆盖率和当前窗口真实 flow 节点，缺失节点可直接定位；Loki 无数据时还会经 Rancher/kubeconfig 对每个 collector Pod 做限时只读日志兜底，不再把转发链故障误报成没有 eBPF。
-- 常见 Kubernetes 故障已从“Skill 名称匹配”升级为 12 个版本化服务端执行器：卷/SQLite 写权限、PVC/PV、OOM、探针慢启动、镜像鉴权与架构、ConfigMap 引用、Service/Endpoint、发布回归、节点压力、PDB 死锁、CPU 容量和 DNS/CNI；调度/配额/准入与证书/Webhook 使用独立高风险 Skill，在没有批准目标值、Secret 或 PKI 制品时只诊断不编造变更。
-- 运维并发改为实际 Kubernetes 写入租约：证据采集和人工审批等待不占执行槽，超过全局写入上限的任务进入队列，同一资源保持 single-flight，消除遗留审批任务导致的“自动运维并发达到保护阈值”。
-- 3D 拓扑新增默认自动环绕、暂停/恢复控制、实时状态标识和深色星空层次；本地模拟 6 节点/6 条关系边验证了 Three.js 渲染和持续旋转，浏览器控制台无 warning/error。
-- 运维成效默认仅展示 `verification.recovered=true` 的已解决问题，摘要直接显示问题数、恢复 Workload 和恢复 Pod。
-- 单条记录可展开根因、匹配 Skill、最终策略、审批后变更、差异化换路历史和恢复验证证据；失败或只读诊断不再混入成效清单。
-- 真实 DeepSeek 路径：11.32 秒完成 `llm_planning → llm_planning_done → skill_router_processing → skill_router_done`，模型来源为 `llm+EvidenceRunbookEngine`。
-- Skill Router 卡死模拟：LLM 返回后 Router 人为阻塞，任务在独立硬超时内产生 `skill_router_timeout` 并安全返回。
-- 孤儿任务模拟：运行状态存在但执行协程丢失时，查询触发从新证据恢复并废除旧审批。
-- 真实 Kind Kubernetes 权限故障闭环（SQLite 文件打开失败、mkdir 权限拒绝、GID 不匹配三种场景）：
-  - 创建非 root securityContext 导致文件和 SQLite 数据库创建失败的 CrashLoop Pod；
-  - 产品通过公开 API 采集真实 Kubernetes 证据；
-  - 动态匹配权限恢复 Skill；
-  - 两次独立人工审批；
-  - 第一次非 root 方案验证失败后自动升级为单独审批的完整 root 方案；
-  - 同一阶段已被 API 接受后立即记录，不再因同进程重规划而重复提交同值 Patch；
-  - 实际 Patch Deployment 并滚动生成新 Pod；
-  - 旧 Pod 被 ReplicaSet 删除后，自动按 Workload owner 重定位新 Pod，记录 Pod lineage 并续采日志；
-  - 恢复验证仅判定最新 controller revision，旧 CrashLoop Pod 不再永久否决已收敛的新 ReplicaSet；
-  - 新 Pod Ready 后使用有界的 Pod/日志/Workload 证据，不再重新执行整套慢速深度取证；
-  - 新 Pod Ready，原错误消失，最终 `completed/recovered=true`；
-  - root 仍失败时不重复 Patch，转为只读卷、NFS `root_squash`、CSI、容量或存储后端的显式管理员边界。
-- kubeconfig 脱离 Rancher 闭环：通过 `/api/clusters` 加密纳管真实 K3s，完整执行 LLM 诊断、Skill 匹配、两次审批、Deployment Patch、滚动更新和恢复验证。
-- 双入口纳管兼容性：页面可选择 Rancher URL/Token 或 kubeconfig；已有 ConfigMap/Secret Rancher 配置在仅替换镜像时保持默认生效，页面新配置验证成功后才加密覆盖，删除覆盖后自动回退。
-- 状态感知日志证据：容器尚未启动时不再把 Kubernetes log HTTP 400 当作终点，保留 waiting reason/message，并在 Workload 范围内补采证据优先级最高的异常 Pod current/previous 日志。
-- eBPF/Beyla 拓扑：兼容 `namespace/pod/container` 与 `namespace_name/pod_name/container_name` 标签、纯文本与 JSON 包装 flow 日志；CMDB 降级时仍融合真实观测边。
-- 信息架构：核心入口收敛为 SRE Run、AI 巡检、拓扑影响、Skill 库；运行总览、资源事件和运维成效归入平台能力。
+- Full Python test suite: 229 passed + 25 subtests (including a unified execution contract matrix for 11 common Kubernetes executable Skills); the standard-library unittest gate is 229 tests.
+- Frontend production build: TypeScript checks and the Vite build pass.
+- New `ResumableSREHarness/v1`: phase checkpoints, tool/change receipts, repeated-trajectory stall detection, and deterministic completion determination are all persisted with the OpsJob; the model cannot mark a task as recovered on its own.
+- The HTTP concurrency gate now queues instead of returning "operations overload" after 1.5 seconds; task creation, status reads, per-item approvals, and interruptions belong to the priority control path and are never starved by dashboard or slow list requests.
+- Both Beyla and Alloy are scheduled for full coverage across compatible Linux nodes and tolerate all taints; Alloy writes cluster/node Loki labels, and the topology page shows collector coverage and real flow nodes for the current window separately, so missing nodes can be located directly; when Loki has no data, a time-limited read-only log fallback runs for each collector Pod via Rancher/kubeconfig, so forwarding-chain failures are no longer misreported as "no eBPF".
+- Common Kubernetes faults have been upgraded from "Skill name matching" to 12 versioned server-side executors: volume/SQLite write permissions, PVC/PV, OOM, probe slow start, image auth and architecture, ConfigMap references, Service/Endpoint, release regression, node pressure, PDB deadlock, CPU capacity, and DNS/CNI; scheduling/quota/admission and certificate/Webhook use separate high-risk Skills that only diagnose and never fabricate changes without approved target values, Secrets, or PKI artifacts.
+- Ops concurrency is now based on actual Kubernetes write leases: evidence collection and human approval waits do not occupy execution slots, tasks beyond the global write cap are queued, and the same resource stays single-flight, eliminating the legacy "automated operations concurrency reached the protection threshold" caused by pending approval tasks.
+- The 3D topology adds default auto-orbit, pause/resume controls, real-time status indicators, and a dark starfield backdrop; a local simulation with 6 nodes and 6 relationship edges verified Three.js rendering and continuous rotation, with no warning/error in the browser console.
+- Ops effectiveness shows by default only resolved issues with `verification.recovered=true`; the summary directly displays the issue count, recovered Workloads, and recovered Pods.
+- A single record can be expanded to show root causes, matched Skills, the final strategy, post-approval changes, differentiated rerouting history, and recovery verification evidence; failures and read-only diagnoses are no longer mixed into the effectiveness list.
+- Real DeepSeek path: completed `llm_planning → llm_planning_done → skill_router_processing → skill_router_done` in 11.32 seconds, with model source `llm+EvidenceRunbookEngine`.
+- Skill Router hang simulation: after the LLM returns, the Router is artificially blocked; the task produces `skill_router_timeout` within an independent hard timeout and returns safely.
+- Orphan task simulation: when run state exists but the execution coroutine is lost, a query triggers recovery from fresh evidence and revokes old approvals.
+- Real Kind Kubernetes permission fault closed loops (three scenarios: SQLite file open failure, mkdir permission denied, and GID mismatch):
+  - Create CrashLoop Pods where a non-root securityContext causes file and SQLite database creation failures;
+  - The product collects real Kubernetes evidence through public APIs;
+  - Dynamically match the permission recovery Skill;
+  - Two independent human approvals;
+  - After the first non-root plan fails verification, automatically escalate to a separately approved full root plan;
+  - Once a stage has been accepted by the API, it is recorded immediately, and identical patches are no longer resubmitted due to same-process replanning;
+  - Actually patch the Deployment and roll out new Pods;
+  - After old Pods are deleted by the ReplicaSet, new Pods are automatically re-located by Workload owner, Pod lineage is recorded, and log collection continues;
+  - Recovery verification judges only the latest controller revision; old CrashLoop Pods no longer permanently veto a converged new ReplicaSet;
+  - After the new Pod is Ready, use bounded Pod/log/Workload evidence instead of re-running the full slow deep forensics;
+  - New Pod Ready, original error gone, finally `completed/recovered=true`;
+  - When root still fails, do not repeat the patch; switch to read-only volumes, NFS `root_squash`, CSI, capacity, or the explicit administrator boundary of the storage backend.
+- kubeconfig decoupled from the Rancher loop: real K3s clusters are onboarded encrypted via `/api/clusters`, fully executing LLM diagnosis, Skill matching, two approvals, the Deployment patch, rolling updates, and recovery verification.
+- Dual-entry onboarding compatibility: the page can choose Rancher URL/Token or kubeconfig; existing ConfigMap/Secret Rancher configurations remain in default effect when only the image is replaced, a page-provided new configuration overwrites them encrypted only after successful validation, and removing the override automatically falls back.
+- Status-aware log evidence: when a container has not started, the Kubernetes log HTTP 400 is no longer treated as the end point; the waiting reason/message is retained, and current/previous logs of the anomalous Pod with the highest evidence priority are supplemented within the Workload scope.
+- eBPF/Beyla topology: compatible with both `namespace/pod/container` and `namespace_name/pod_name/container_name` labels and with plain-text and JSON-wrapped flow logs; still merges real observed edges when CMDB is degraded.
+- Information architecture: core entries are consolidated into SRE Run, AI Inspection, Topology Impact, and the Skill library; operations overview, resource events, and ops effectiveness are grouped under Platform Capabilities.
 
-## 9. 项目过程中使用的工具
+## 9. Tools Used During the Project
 
-### 9.1 需求与设计
+### 9.1 Requirements and Design
 
-- PowerPoint：作为原始业务目标、页面效果和功能闭环基线。
-- Mermaid：整理控制面、证据流、审批和恢复验证架构。
-- Codex：代码库分析、跨模块实现、测试编排、问题定位和技术材料整理。
+- PowerPoint: serves as the baseline for the original business goals, page effects, and functional closed loops.
+- Mermaid: documenting the control plane, evidence flow, approval, and recovery verification architecture.
+- Codex: codebase analysis, cross-module implementation, test orchestration, issue localization, and technical documentation organization.
 
-### 9.2 开发与调试
+### 9.2 Development and Debugging
 
-- Git、GitHub：版本控制、历史脱敏、发布和公共仓库交付。
-- ripgrep：跨仓库定位调用链、环境变量、镜像和敏感字段。
-- Python、pytest/unittest：后端、算法、状态机和异常分支测试。
-- npm、TypeScript Compiler、Vite：前端类型检查和生产构建。
-- Docker：多阶段镜像构建、运行环境和离线镜像验证。
-- Kubernetes/kubectl、K3s：真实 Workload 故障注入、Patch、rollout 和恢复证明。
-- httpx/curl：API、模型网关和健康检查。
-- DeepSeek OpenAI-compatible API：真实结构化根因规划与 Skill 路由输入验证。
+- Git, GitHub: version control, history redaction, releases, and public repository delivery.
+- ripgrep: locating call chains, environment variables, images, and sensitive fields across repositories.
+- Python, pytest/unittest: backend, algorithm, state machine, and exception branch testing.
+- npm, TypeScript Compiler, Vite: frontend type checking and production builds.
+- Docker: multi-stage image builds, runtime environments, and offline image verification.
+- Kubernetes/kubectl and K3s: real Workload fault injection, patching, rollouts, and recovery proof.
+- httpx/curl: API, model gateway, and health checks.
+- DeepSeek OpenAI-compatible API: real structured root cause planning and Skill routing input validation.
 
-### 9.3 生产与交付
+### 9.3 Production and Delivery
 
-- Helm 和原生 YAML：集群部署与配置覆盖。
-- Docker Registry/GHCR 及国内代理：公共镜像发布和公司私有仓库同步。
-- Kubernetes Secret：模型凭据、Rancher Token、集群加密密钥和第三方凭据。
-- Prometheus、Loki、Tempo、Grafana、Langfuse：指标、日志、链路和模型调用观测。
+- Helm and native YAML: cluster deployment and configuration overrides.
+- Docker Registry/GHCR and China-region mirrors: public image publishing and company private registry synchronization.
+- Kubernetes Secret: model credentials, Rancher tokens, cluster encryption keys, and third-party credentials.
+- Prometheus, Loki, Tempo, Grafana, Langfuse: metrics, logs, tracing, and model call observability.
 
-## 10. 可用于汇报或答辩的材料清单
+## 10. Materials for Reports or Defenses
 
-建议按以下顺序组织汇报：
+It is recommended to organize the report in the following order:
 
-1. 一页项目背景：传统告警、聊天建议和脚本自动化为什么不能证明恢复。
-2. 一页目标：可纳管、可诊断、可审批、可执行、可验证、可沉淀。
-3. 一页总体技术架构图。
-4. 一页 AgenticOps 状态机和安全边界。
-5. 一页证据优先级与智能根因诊断。
-6. 一页 Skill 动态路由算法和一主多辅规则。
-7. 一页权限故障案例：日志 → YAML → Skill → 两次审批 → Deployment Patch → 新 Pod 恢复。
-8. 一页 PVC/PV 案例：Pending/Event → PVC → PV/StorageClass/CSI → 变更与验证。
-9. 一页记录与指标：事故 lineage、Skill 生命周期、成功率、解决数。
-10. 一页工程实现：技术栈、代码结构、镜像和部署形态。
-11. 一页安全设计：RBAC、Secret、动作目录、审批指纹、回滚。
-12. 一页测试结果和真实 Kubernetes 证据。
-13. 一页生产部署与后续演进路线。
+1. A one-page project background: why traditional alerting, chat suggestions, and script automation cannot prove recovery.
+2. A one-page goals summary: onboardable, diagnosable, approvable, executable, verifiable, and knowledge-retentive.
+3. A one-page overall technical architecture diagram.
+4. A one-page AgenticOps state machine and security boundaries.
+5. A one-page evidence priority and intelligent root cause diagnosis.
+6. A one-page Skill dynamic routing algorithm and the one-primary-multi-auxiliary rules.
+7. A one-page permission fault case: logs → YAML → Skill → two approvals → Deployment patch → new Pod recovery.
+8. A one-page PVC/PV case: Pending/Event → PVC → PV/StorageClass/CSI → change and verification.
+9. A one-page records and metrics summary: incident lineage, Skill lifecycle, success rate, and resolved count.
+10. A one-page engineering implementation: tech stack, code structure, images, and deployment topology.
+11. A one-page security design: RBAC, Secrets, the action catalog, approval fingerprints, and rollback.
+12. A one-page test results summary with real Kubernetes evidence.
+13. A one-page production deployment and future evolution roadmap.
 
-### 10.1 推荐演示脚本
+### 10.1 Recommended Demo Script
 
-1. 打开一个因 securityContext 不匹配而 CrashLoop 的 Deployment。
-2. 在 SRE Run 或巡检中发起深度分析。
-3. 展示 ERROR/WARNING、Pod YAML、Workload 和存储证据。
-4. 展示 LLM 已返回、Skill Router 已完成和主 Skill。
-5. 核对第一轮非 root Patch 并人工批准。
-6. 展示新 Pod 仍失败，平台没有宣称成功。
-7. 展示差异化 root 兜底 Patch，并进行第二次独立审批。
-8. 展示 Deployment 的真实 generation/ReplicaSet 变化。
-9. 展示新 Pod Ready、成功日志和 `verification.recovered=true`。
-10. 打开 Records/Skills 页面，查看同一事故链和 Skill 成效统计。
+1. Open a Deployment that is CrashLooping due to a securityContext mismatch.
+2. Initiate deep analysis from an SRE Run or an Inspection.
+3. Present ERROR/WARNING logs, Pod YAML, Workload, and storage evidence.
+4. Show that the LLM has returned, that the Skill Router has completed, and the primary Skill.
+5. Review the first-round non-root patch and grant human approval.
+6. Show that the new Pod still fails; the platform does not claim success.
+7. Present the differentiated root fallback patch and perform a second independent approval.
+8. Show the Deployment's real generation/ReplicaSet changes.
+9. Show the new Pod Ready, success logs, and `verification.recovered=true`.
+10. Open the Records/Skills page to view the same incident chain and Skill effectiveness statistics.
 
-## 11. 后续演进建议
+## 11. Recommendations for Future Evolution
 
-- 引入分布式任务租约和队列后再支持 API 多副本执行。
-- 将 JSON 状态逐步迁移到事务型数据库，同时保留可导出的 Skill 包。
-- 为不同 CSI、数据库、虚拟机和中间件增加更多经过真实 E2E 验证的可执行 Skill。
-- 增加基于事故回放集的模型/Skill 离线评测和发布门禁。
-- 将 eBPF 流量、Service/Endpoint 和 CMDB 关系做持续一致性校验。
-- 对高风险 root 兜底建立按命名空间、镜像和业务等级分层的策略审批。
+- Support multi-replica API execution only after introducing distributed task leases and queues.
+- Gradually migrate JSON state to a transactional database while keeping exportable Skill packages.
+- Add more executable Skills verified by real E2E tests for different CSIs, databases, virtual machines, and middleware.
+- Add offline model/Skill evaluation and release gates based on incident replay sets.
+- Run continuous consistency checks across eBPF traffic, Service/Endpoint, and CMDB relationships.
+- Establish policy approvals for high-risk root fallbacks, tiered by namespace, image, and business criticality.
