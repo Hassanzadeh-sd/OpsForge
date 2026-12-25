@@ -2881,3 +2881,13 @@ button.ghost { border-radius: 7px; }
   font-size: 13px;
 }
 .about-links a:hover { text-decoration: underline; }
+/* About hero action column */
+.about-hero-actions {
+  margin-left: auto;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.about-hero-actions small { color: var(--muted); font-size: 11px; }
