@@ -1,86 +1,86 @@
-# OpsForge 代码架构、团队协作与扩展接入指南
+# OpsForge code architecture, team collaboration and extension guide
 
-本文是 OpsForge 的团队开发基线。目标是让 Kubernetes、数据库、VM、存储、中间件、云平台和网络团队能够并行开发，也让 AI/Vibe Coding 工具在不知道全部历史的情况下，通过稳定合同完成局部修改而不破坏生产闭环。
+This document is the team development baseline of OpsForge. The goal is to let Kubernetes, database, VM, storage, middleware, cloud platform and network teams work in parallel, and to let AI/vibe-coding tools make local changes through stable contracts without knowing the full history and without breaking the production closed loop.
 
-当前属于 Plugin-first 过渡架构：插件运行时和团队合同已具备，历史兼容组合根仍在逐步缩小。目标架构、可信内核边界和迁移阶段见 [`PLUGIN_FIRST_REFACTOR_ROADMAP.md`](./PLUGIN_FIRST_REFACTOR_ROADMAP.md)。
+The current state is a plugin-first transition architecture: the plugin runtime and team contracts exist, while the historical compatibility composition root keeps shrinking. Target architecture, trusted kernel boundaries and migration phases: [`PLUGIN_FIRST_REFACTOR_ROADMAP.md`](./PLUGIN_FIRST_REFACTOR_ROADMAP.md).
 
-## 1. 当前能力边界
+## 1. Current capability boundaries
 
-| 运维域 | 当前状态 | 已有能力 | 产品连接器工作 |
+| Ops domain | Current state | Existing capabilities | Product connector work |
 |---|---|---|---|
-| Kubernetes | 内置完整能力 | Rancher / Kubeconfig / ServiceAccount 纳管，证据、Skill、审批、写后回读、Rollout/新 Pod/日志验证 | 持续增加 Skill 与回归场景 |
-| 数据库 | 扩展合同就绪 | 统一入口、库存、发现、巡检、Skill、OpsJob、审批、外部执行器、验证合同 | 各数据库团队实现只读 Adapter 和批准动作执行器 |
-| VM / 主机 | 扩展合同就绪 | 同上 | OS/虚拟化团队接 Agent、云管、堡垒机或 AWX |
-| 企业存储 | 扩展合同就绪 | 同上 | 存储团队接阵列、CSI、NFS/SAN/Ceph API |
-| 中间件 | 扩展合同就绪 | 同上 | 中间件团队按产品实现 Adapter |
-| 云资源 | 扩展合同就绪 | 同上 | 云平台团队接工作负载身份、云监控和云管执行器 |
-| 网络 | 扩展合同就绪 | 同上 | 网络团队接交换/路由、负载均衡、DNS、ACL/安全策略和链路平台 |
+| Kubernetes | Full built-in capability | Rancher / kubeconfig / ServiceAccount onboarding; evidence, skills, approvals, read-after-write, Rollout/new Pod/log verification | Skills and regression scenarios keep growing |
+| Database | Extension contract ready | Unified entry, inventory, discovery, inspection, skills, OpsJob, approvals, external executors, verification contracts | Each database team implements a read-only adapter and an approved action executor |
+| VM / Host | Extension contract ready | Same as above | OS/virtualization teams connect agents, cloud management, bastions or AWX |
+| Enterprise storage | Extension contract ready | Same as above | Storage teams connect arrays, CSI, NFS/SAN/Ceph APIs |
+| Middleware | Extension contract ready | Same as above | Middleware teams implement adapters per product |
+| Cloud resources | Extension contract ready | Same as above | Cloud teams connect workload identity, cloud monitoring and cloud management executors |
+| Network | Extension contract ready | Same as above | Network teams connect switches/routing, load balancers, DNS, ACL/security policy and link platforms |
 
-“合同就绪”不是“厂商已经连接”。UI 会显示资源数和 Adapter 状态，不会伪造健康数据。
+"Contract ready" is not "vendor connected". The UI shows resource counts and adapter status and never fabricates health data.
 
-## 2. 用户入口与统一闭环
+## 2. User entry points and the unified closed loop
 
-SRE Run 和 AI 巡检进入时，先选择要解决的基础设施风险域。选择 Kubernetes 后进入现有集群/Namespace/Workload 流程；选择数据库、VM、存储等域后进入对应资源工作台。顶部下拉可随时切换域。
+On entering SRE Run or AI Inspection, first pick the infrastructure risk domain to solve. Choosing Kubernetes enters the existing cluster/Namespace/Workload flow; choosing databases, VMs, storage and other domains enters the matching resource workbench. The dropdown at the top switches domains at any time.
 
 ```mermaid
 flowchart LR
-  ENTRY["SRE Run / AI 巡检"] --> DOMAIN{"选择风险域"}
-  DOMAIN -->|Kubernetes| K8S["集群 → Namespace → Workload"]
-  DOMAIN -->|数据库| DB["数据库实例 / 集群"]
-  DOMAIN -->|VM| VM["主机 / 虚拟机"]
-  DOMAIN -->|存储| ST["存储系统 / 池 / 卷"]
-  DOMAIN -->|中间件 / 云| EXT["对应资源目录"]
-  DOMAIN -->|网络| NET["网络设备 / 链路 / 策略 / DNS / LB"]
+  ENTRY["SRE Run / AI Inspection"] --> DOMAIN{"Select a risk domain"}
+  DOMAIN -->|Kubernetes| K8S["Cluster → Namespace → Workload"]
+  DOMAIN -->|Database| DB["Database instances / clusters"]
+  DOMAIN -->|VM| VM["Hosts / Virtual machines"]
+  DOMAIN -->|Storage| ST["Storage systems / pools / volumes"]
+  DOMAIN -->|Middleware / cloud| EXT["Matching resource directory"]
+  DOMAIN -->|Network| NET["Network devices / links / policy / DNS / LB"]
 
-  K8S --> EVIDENCE["新鲜证据合同"]
+  K8S --> EVIDENCE["Fresh evidence contract"]
   DB --> EVIDENCE
   VM --> EVIDENCE
   ST --> EVIDENCE
   EXT --> EVIDENCE
   NET --> EVIDENCE
-  EVIDENCE --> ROOT["多假设根因判断"]
-  ROOT --> SKILL["单一主 Skill 优先，必要时组合"]
-  SKILL --> GATE["风险 + 爆炸半径 + 人工审批"]
-  GATE --> EXEC["领域执行器"]
-  EXEC --> READBACK["同目标写后回读"]
-  READBACK --> VERIFY{"恢复判据通过？"}
-  VERIFY -->|否| ROOT
-  VERIFY -->|是| RECORD["闭环 + Records + Skill 成效"]
+  EVIDENCE --> ROOT["Multi-hypothesis root cause judgment"]
+  ROOT --> SKILL["One primary skill first, combined only when needed"]
+  SKILL --> GATE["Risk + blast radius + human approval"]
+  GATE --> EXEC["Domain executor"]
+  EXEC --> READBACK["Read-back on the same target after the write"]
+  READBACK --> VERIFY{"Recovery criteria passed?"}
+  VERIFY -->|No| ROOT
+  VERIFY -->|Yes| RECORD["Closed loop + Records + skill effectiveness"]
 ```
 
-所有域共用同一完成语义：模型说“完成”、执行 API 返回 2xx、旧实例仍健康，都不能证明恢复。只有对真实目标重新取证并满足恢复判据，任务才能闭环。
+All domains share the same completion semantics: the model saying "done", the executor API returning 2xx, or the old instance still being healthy never proves recovery. The job closes only when fresh evidence from the real target satisfies the recovery criteria.
 
-## 3. 系统分层
+## 3. System layering
 
 ```mermaid
 flowchart TB
   subgraph WEB["OpsForge Console · React/TypeScript"]
     SELECTOR["OperationsDomainSelector"]
     CHAT["SRE Run"]
-    INSPECT["AI 巡检"]
-    TOPO["拓扑 / 爆炸半径"]
-    LIB["Skill 库 / 运维成效"]
+    INSPECT["AI Inspection"]
+    TOPO["Topology / blast radius"]
+    LIB["Skill library / ops effectiveness"]
   end
 
-  subgraph API["FastAPI 协议层"]
-    FEATURES["api/features · 路由所有权"]
-    SCHEMAS["api/schemas · 输入合同"]
+  subgraph API["FastAPI protocol layer"]
+    FEATURES["api/features · route ownership"]
+    SCHEMAS["api/schemas · input contracts"]
   end
 
-  subgraph CORE["领域编排与 Harness"]
-    SERVICES["services · 取证/规划/状态/执行编排"]
+  subgraph CORE["Domain orchestration and harness"]
+    SERVICES["services · evidence/planning/state/execution orchestration"]
     HARNESS["Durable Harness + Plugin Harness"]
-    AGENTS["agents · 模型推理/算法"]
+    AGENTS["agents · model reasoning / algorithms"]
     SKILLS["Skill Registry / Runtime / Memory"]
   end
 
-  subgraph ADAPTERS["资源与传输适配"]
+  subgraph ADAPTERS["Resource and transport adapters"]
     KTRANSPORT["Rancher / Kubeconfig / MCP"]
     IADAPTER["DB / VM / Storage / Middleware / Cloud Adapter"]
-    EXECUTOR["受控外部执行器"]
+    EXECUTOR["Controlled external executor"]
   end
 
-  subgraph DATA["状态与证据"]
+  subgraph DATA["State and evidence"]
     STORE["Job / Audit / Records / Knowledge"]
     OBS["Logs / Events / Metrics / Trace / eBPF / CMDB"]
   end
@@ -97,127 +97,127 @@ flowchart TB
   HARNESS <--> STORE
 ```
 
-核心原则：**模型负责理解和建议，Harness 负责状态和门禁，Adapter 负责事实，Executor 负责受控副作用，Verifier 负责证明恢复。**
+Core principle: **the model understands and suggests, the harness owns state and gates, adapters own facts, executors own controlled side effects, and the verifier proves recovery.**
 
-## 4. 代码目录与所有权
+## 4. Code directories and ownership
 
 ```text
 repository/
-├── AGENTS.md                         # 人和 AI 编码代理必须遵守的仓库规则
+├── AGENTS.md                         # Repository rules for humans and AI coding agents
 ├── backend/app/
-│   ├── main.py                       # 兼容启动入口，不放业务逻辑
-│   ├── application.py                # 旧组合根；只迁出，不继续堆 Provider 分支
-│   ├── kernel/                       # 稳定 Port、版本合同与规模化就绪检查
+│   ├── main.py                       # Compatibility entrypoint; no business logic
+│   ├── application.py                # Legacy composition root; migrate out only, do not keep adding provider branches
+│   ├── kernel/                       # Stable ports, versioned contracts and the scale readiness check
 │   ├── api/
-│   │   ├── features/                 # 按能力声明路由
-│   │   ├── schemas/                  # Pydantic 请求/响应合同
-│   │   └── reliability.py            # 可靠性 API 的依赖注入边界
+│   │   ├── features/                 # Routes declared per capability
+│   │   ├── schemas/                  # Pydantic request/response contracts
+│   │   └── reliability.py            # Dependency injection boundary of the reliability API
 │   ├── services/
-│   │   ├── cluster_registry.py       # Rancher/Kubeconfig 集群纳管
-│   │   ├── ops_harness.py            # 持久状态机和唯一完成语义
-│   │   ├── harness_plugins.py        # 可插拔 Planner/Skill/Gate/Executor/Verifier
-│   │   ├── harness_packages.py       # 外置插件包、服务依赖、Profile/Bundle/Patch 与权限
-│   │   ├── harness_scaffold.py       # 完整团队插件工程生成器
-│   │   ├── harness_events.py         # 追加式事件、哈希链、回放、分支、恢复、子会话
-│   │   ├── ops_execution.py          # 执行编排与防并发重复
-│   │   ├── ops_skill_*.py            # Skill 注册、运行、统计
-│   │   ├── infrastructure_providers.py # 兼容库存/外部 Adapter 编排
-│   │   ├── progressive_delivery.py   # SRE 发布治理
-│   │   ├── ebpf_flows.py             # 流数据归一化
-│   │   └── reliability_store.py      # SLO/记录/状态持久化
+│   │   ├── cluster_registry.py       # Rancher/Kubeconfig cluster onboarding
+│   │   ├── ops_harness.py            # Persistent state machine and unique completion semantics
+│   │   ├── harness_plugins.py        # Pluggable Planner/Skill/Gate/Executor/Verifier
+│   │   ├── harness_packages.py       # External plugin packages, service dependencies, Profile/Bundle/Patch and permissions
+│   │   ├── harness_scaffold.py       # Complete team plugin project generator
+│   │   ├── harness_events.py         # Append-only events, hash chains, replay, forks, recovery, sub-sessions
+│   │   ├── ops_execution.py          # Execution orchestration and duplicate prevention
+│   │   ├── ops_skill_*.py            # Skill registration, execution, statistics
+│   │   ├── infrastructure_providers.py # Compatibility inventory/external adapter orchestration
+│   │   ├── progressive_delivery.py   # SRE release governance
+│   │   ├── ebpf_flows.py             # Flow data normalization
+│   │   └── reliability_store.py      # SLO/records/state persistence
 │   └── adapters/
-│       ├── contracts.py              # v1 强类型资源/证据/验证合同
-│       ├── registry.py               # 进程内 Adapter 注册表
-│       ├── domains.py                # 风险域目录
-│       ├── database/                 # 数据库团队目录
-│       ├── virtual_machine/          # OS/虚拟化团队目录
-│       ├── storage/                  # 存储团队目录
-│       ├── middleware/               # 中间件团队目录
-│       ├── cloud_service/            # 云平台团队目录
-│       └── network/                  # 网络团队目录
-├── agents/                            # 模型调用、诊断、算法；不持有写权限
-├── mcp_servers/                       # Kubernetes 类型化读写工具与白名单
-├── plugins/                           # 各团队独立维护的公共/领域插件
+│       ├── contracts.py              # v1 strongly typed resource/evidence/verification contracts
+│       ├── registry.py               # In-process adapter registry
+│       ├── domains.py                # Risk domain catalog
+│       ├── database/                 # Database team directory
+│       ├── virtual_machine/          # OS/virtualization team directory
+│       ├── storage/                  # Storage team directory
+│       ├── middleware/               # Middleware team directory
+│       ├── cloud_service/            # Cloud platform team directory
+│       └── network/                  # Network team directory
+├── agents/                            # Model calls, diagnosis, algorithms; holds no write permissions
+├── mcp_servers/                       # Kubernetes typed read/write tools and the allowlist
+├── plugins/                           # Shared/domain plugins maintained independently per team
 ├── frontend/modern/src/
-│   ├── main.tsx                       # 应用装配与顶级导航
-│   ├── UnifiedPages.tsx               # 共享能力页面
+│   ├── main.tsx                       # App assembly and top-level navigation
+│   ├── UnifiedPages.tsx               # Shared capability pages
 │   ├── components/OperationsDomainSelector.tsx
 │   ├── components/OpsPlanPanel.tsx
-│   └── lib/api.ts                     # 前端 API 边界
-├── manifests/                         # 原生 Kubernetes 部署
-├── charts/                             # Helm 发布
-├── deploy/                             # 可选控制器/依赖组件
-├── tests/                              # 合同、单元、回归和 E2E
-├── scripts/                            # 构建、部署、故障注入与检查
-└── docs/                               # 架构、部署和开发文档
+│   └── lib/api.ts                     # Front-end API boundary
+├── manifests/                         # Native Kubernetes deployment
+├── charts/                             # Helm releases
+├── deploy/                             # Optional controllers/dependencies
+├── tests/                              # Contract, unit, regression and E2E
+├── scripts/                            # Build, deploy, fault injection and checks
+└── docs/                               # Architecture, deployment and development documents
 ```
 
-### 4.1 不应继续扩大的部分
+### 4.1 What not to expand any further
 
-`backend/app/application.py` 是历史兼容组合根，保留它是为了不改变生产启动命令和旧测试补丁点。新增能力应按以下顺序落位：
+`backend/app/application.py` is the historical compatibility composition root, kept so the production start command and legacy test patch points stay unchanged. New capabilities land in this order:
 
-1. 在 `schemas/` 定义输入输出；
-2. 在 `services/` 或 `adapters/<domain>/` 实现；
-3. 在 `api/features/` 注册路由；
-4. 只在组合根完成最小依赖装配；
-5. 为接口和失败路径增加合同测试。
+1. Define inputs and outputs in `schemas/`;
+2. Implement in `services/` or `adapters/<domain>/`;
+3. Register routes in `api/features/`;
+4. Perform minimal dependency wiring only in the composition root;
+5. Add contract tests for the interface and failure paths.
 
-禁止再向组合根加入某厂商的 SDK 调用、SQL、SSH、字段分支或大段业务算法。
+Never add vendor SDK calls, SQL, SSH, field branches or large business algorithms to the composition root again.
 
-`kernel/` 是可信内核的稳定 ABI。领域插件只依赖 `opsforge.kernel.ports/v1`，不得直接绑定文件存储、进程内锁或某个队列客户端。多副本部署前必须通过 `/api/harness/scalability`；事件、租约、队列和快照四项必须全部使用分布式实现。
+`kernel/` is the stable ABI of the trusted kernel. Domain plugins depend only on `opsforge.kernel.ports/v1` and must not bind directly to file storage, in-process locks or a specific queue client. Before multi-replica deployment, `/api/harness/scalability` must pass; events, lease, queue and snapshot must all use distributed implementations.
 
-## 5. Kubernetes 现有闭环（不可破坏）
+## 5. The existing Kubernetes closed loop (do not break it)
 
 ```text
-选择集群/Namespace/Workload
-  -> 当前 Pod 状态；当前日志优先，取不到才读 --previous
-  -> Events + Workload 实时 YAML + 存储/依赖证据
-  -> LLM 多假设判断 + Skill Router
-  -> 最小非 root 方案；失败且证据支持时才升级 root 等下一策略
-  -> 每项人工审批
-  -> Rancher / Kubeconfig / MCP 在真实目标执行
-  -> 同通道读取 UID/resourceVersion/generation 和补丁字段
-  -> 等待新 ReplicaSet/Pod
-  -> 验证新 Pod Ready、rollout 收敛、重启稳定、当前错误消失、业务探针
-  -> 未恢复则换策略；恢复才写入 Records
+Select cluster/Namespace/Workload
+  -> Current Pod state; current logs first, --previous only when unavailable
+  -> Events + live Workload YAML + storage/dependency evidence
+  -> LLM multi-hypothesis judgment + skill router
+  -> Minimal non-root approach; escalate to root and further strategies only on failure with supporting evidence
+  -> Step-by-step human approval
+  -> Rancher / kubeconfig / MCP execute against the real target
+  -> Read UID/resourceVersion/generation and patched fields over the same channel
+  -> Wait for the new ReplicaSet/Pods
+  -> Verify the new Pod is Ready, the rollout converged, restarts stable, current errors gone, business probes healthy
+  -> If not recovered, switch strategy; only recovery writes Records
 ```
 
-验证阶段只用 `--previous` 日志追溯根因，不把旧日志当作新 Pod 仍失败。若 Rancher 当前日志端点返回 400，但新 Pod 身份、Ready、Workload rollout 和重启稳定均成立，允许由这些实时状态证据替代日志传输证据。Kubernetes 尚未过期的历史 Warning Event 也不能永久阻塞闭环；连续稳定窗口会重新采样 Pod 状态、rollout 和重启数，真实复发会立即撤销恢复结论。
+Verification only uses `--previous` logs to trace the root cause, and never treats old logs as the new Pod still failing. If the Rancher current-log endpoint returns 400 while the new Pod identity, Ready state, Workload rollout and restart stability all hold, those live state evidence pieces may replace log transport evidence. Kubernetes Warning Events that have not expired cannot permanently block the loop either; the continuous stability window re-samples Pod state, rollout and restart counts, and a real relapse immediately revokes the recovery conclusion.
 
-传输必须始终使用任务绑定的 `cluster_id`。写后回读必须使用与变更相同的通道，不能变更走 Rancher、验证走本地集群。
+Transport must always use the job-bound `cluster_id`. Read-after-write must use the same channel as the change; the change must not go through Rancher while verification goes through the local cluster.
 
-## 6. 非 Kubernetes Adapter 合同
+## 6. The non-Kubernetes adapter contract
 
-权威实现与示例见 [`backend/app/adapters/README.md`](../backend/app/adapters/README.md)。机器可读合同：
+The authoritative implementation and examples are in [`backend/app/adapters/README.md`](../backend/app/adapters/README.md). Machine-readable contract:
 
 ```http
 GET /api/infrastructure/contracts
 GET /api/operations/domains
 ```
 
-协议版本：
+Protocol versions:
 
-| 合同 | 版本 | 含义 |
+| Contract | Version | Meaning |
 |---|---|---|
-| Adapter | `opsforge.infrastructure.adapter/v1` | Adapter 身份、领域、能力和只读约束 |
-| Resource | `opsforge.infrastructure.resource/v1` | 统一资产身份与非敏感事实 |
-| Evidence | `opsforge.infrastructure.evidence/v1` | 有时间戳的信号、指标、事件、依赖和采集错误 |
-| Verification | `opsforge.infrastructure.verification/v1` | 真实回读后的逐项恢复判据 |
+| Adapter | `opsforge.infrastructure.adapter/v1` | Adapter identity, domain, capabilities and the read-only constraint |
+| Resource | `opsforge.infrastructure.resource/v1` | Unified asset identity and non-sensitive facts |
+| Evidence | `opsforge.infrastructure.evidence/v1` | Timestamped signals, metrics, events, dependencies and collection errors |
+| Verification | `opsforge.infrastructure.verification/v1` | Itemized recovery criteria after real read-back |
 
-### 6.1 领域证据与恢复合同
+### 6.1 Domain evidence and recovery contracts
 
-| 领域 | 至少采集 | 至少验证 |
+| Domain | Collect at least | Verify at least |
 |---|---|---|
-| 数据库 | 连通性、角色、连接/会话、慢 SQL、锁、复制、容量、备份、最近变更 | 连通性、复制/锁/容量对应指标、业务读写探针、错误率 |
-| VM | Agent、CPU/内存、磁盘/inode、服务、网络、系统日志、基线、最近变更 | Agent 在线、服务健康、压力解除、业务探针、错误率 |
-| 存储 | 系统/池/卷/路径、容量、时延/IOPS、ACL、快照、复制、最近变更 | 路径/卷在线、容量安全、时延恢复、消费端挂载、业务探针 |
-| 中间件 | 集群健康、积压、客户端错误、容量、最近变更 | 集群健康、积压恢复、生产/消费业务探针 |
-| 云资源 | 状态、配额、网络策略、监控、最近变更 | 资源健康、配额安全、网络/业务探针 |
-| 网络 | 拓扑、接口/链路、丢包/时延、路由、DNS、LB、ACL/策略、最近变更 | 路径可达、链路质量、策略命中、DNS/LB 健康、业务连通 |
+| Database | Connectivity, role, connections/sessions, slow SQL, locks, replication, capacity, backup, recent changes | Connectivity, replication/lock/capacity metrics, business read/write probes, error rate |
+| VM | Agent, CPU/memory, disk/inode, services, network, system logs, baseline, recent changes | Agent online, services healthy, pressure relieved, business probes, error rate |
+| Storage | System/pool/volume/path, capacity, latency/IOPS, ACL, snapshots, replication, recent changes | Path/volume online, capacity safe, latency recovered, consumer mounts, business probes |
+| Middleware | Cluster health, backlog, client errors, capacity, recent changes | Cluster health, backlog recovery, producer/consumer probes |
+| Cloud resources | State, quotas, network policy, monitoring, recent changes | Resource health, quota safety, network/business probes |
+| Network | Topology, interfaces/links, loss/latency, routing, DNS, LB, ACL/policy, recent changes | Path reachable, link quality, policy hits, DNS/LB health, business connectivity |
 
-### 6.2 接入方式 A：CMDB/资产平台推送
+### 6.2 Integration A: CMDB/asset platform push
 
-适合先完成资源纳管，不要求把厂商 SDK 装进 OpsForge。
+It fits onboarding resources first, without installing vendor SDKs into OpsForge.
 
 ```http
 POST /api/infrastructure/resources/sync
@@ -244,11 +244,11 @@ Content-Type: application/json
 }
 ```
 
-请求不得包含密码、Token、API Key、私钥或可还原的 DSN 凭据。
+Requests must not contain passwords, tokens, API keys, private keys or reconstructable DSN credentials.
 
-### 6.3 接入方式 B：独立 HTTP Adapter
+### 6.3 Integration B: standalone HTTP adapter
 
-适合各领域团队独立部署、独立升级。在服务端 ConfigMap 中登记白名单：
+It fits independent deployment and upgrade per domain team. Register the allowlist in the server ConfigMap:
 
 ```json
 [
@@ -265,7 +265,7 @@ Content-Type: application/json
 ]
 ```
 
-OpsForge 调用 Adapter 的请求：
+The request with which OpsForge calls an adapter:
 
 ```json
 {
@@ -278,15 +278,15 @@ OpsForge 调用 Adapter 的请求：
 }
 ```
 
-`auth_env` 指向 Secret 注入的环境变量；浏览器和调用请求都不携带凭据。
+`auth_env` points at a Secret-injected environment variable; neither the browser nor the request carries credentials.
 
-### 6.4 接入方式 C：进程内 Python Adapter
+### 6.4 Integration C: in-process Python adapter
 
-实现 `ReadOnlyInfrastructureAdapter` 的 `discover`、`collect_evidence`、`verify`，并由组合根显式注册。强类型注册表会拒绝写能力、错误类型和包含敏感字段的事实。它适合依赖较小的只读连接器，不适合加载冲突严重或高权限的厂商 SDK。
+Implement the `discover`, `collect_evidence` and `verify` of `ReadOnlyInfrastructureAdapter` and register it explicitly from the composition root. The strongly typed registry rejects write capabilities, wrong types and facts containing sensitive fields. It fits low-dependency read-only connectors, not conflicting or high-privilege vendor SDKs.
 
-## 7. 统一变更执行器合同
+## 7. The unified change executor contract
 
-非 K8s Adapter 没有写方法。批准后的动作由 `INFRASTRUCTURE_ACTION_WEBHOOK_URL` 接收：
+Non-K8s adapters have no write methods. Approved actions are received by `INFRASTRUCTURE_ACTION_WEBHOOK_URL`:
 
 ```json
 {
@@ -298,9 +298,9 @@ OpsForge 调用 Adapter 的请求：
     "provider": "enterprise-dba-platform"
   },
   "parameters": {"approved_profile_id": "db-profile-17"},
-  "reason": "连接数持续超过安全阈值，证据指向参数不足",
+  "reason": "connections keep exceeding the safe threshold; evidence points to insufficient parameters",
   "risk": "high",
-  "rollback": "恢复审批前参数快照",
+  "rollback": "Restore the parameter snapshot from before the approval",
   "operator": "authenticated-operator",
   "plan_id": "ops-job-id",
   "evidence": {"connections_percent": 94},
@@ -308,7 +308,7 @@ OpsForge 调用 Adapter 的请求：
 }
 ```
 
-执行器返回：
+The executor returns:
 
 ```json
 {
@@ -321,95 +321,95 @@ OpsForge 调用 Adapter 的请求：
 }
 ```
 
-执行器只能接受动作目录中的 ID 和结构化参数，不能接受任意 SQL/Shell。回执只是“动作完成”的证据；OpsForge 仍需调用 Adapter 重新取证，才能判断“故障恢复”。
+The executor only accepts action catalog IDs with structured parameters, never arbitrary SQL/shell. A receipt is evidence that "the action completed"; OpsForge still calls the adapter to re-collect evidence before judging "the incident recovered".
 
-## 8. 稳定 API 清单
+## 8. The stable API list
 
-| API | 用途 | 兼容性 |
+| API | Purpose | Compatibility |
 |---|---|---|
-| `GET /api/operations/domains` | 前端风险域菜单、资源数、接入状态 | v1 可加可选字段 |
-| `GET /api/infrastructure/contracts` | Adapter 机器可读合同 | 版本化 |
-| `GET /api/infrastructure/providers` | 资源类型、Provider、Adapter 与配置摘要 | 旧客户端兼容 |
-| `GET /api/infrastructure/resources?resource_type=...` | 查询非 K8s 资源 | 旧客户端兼容 |
-| `POST /api/infrastructure/resources/sync` | 推送非敏感资产 | 最大 5000 条/次 |
-| `POST /api/infrastructure/discover` | 调用服务端配置的只读发现 Adapter | URL/凭据不可由请求指定 |
-| `POST /api/infrastructure/scan` | 只读探测、Finding、Skill 与预演 | 不直接执行变更 |
-| `POST /api/ops/jobs` | 建立持久运维任务 | 所有域共用 |
-| `POST /api/ops/jobs/{id}/approve-step` | 逐项批准 | 旧批准不可复用于变化后的补丁 |
-| `POST /api/ops/jobs/{id}/cancel` | 人工中断 | 审计保留 |
-| `GET /api/harness/runtime` | 插件、服务、Profile、权限与事件存储实时状态 | 只读 |
-| `GET /api/harness/profiles` | Profile/Bundle/外置包目录 | 只读 |
-| `POST /api/harness/profiles/activate` | 组合层切换 | 默认关闭，显式开启且审计 |
-| `POST /api/harness/plugins/reload` | 重新发现挂载目录 | 不加载任意进程内代码 |
-| `POST /api/harness/plugins/scaffold` | 下载 Provider + Skill + tests + Docker/K8s 的完整插件工程 | 生成代码默认只读且未实现，不授予生产写权限 |
-| `POST /api/harness/services/{service}/invoke` | 调用签名 remote Provider 声明的只读操作 | 固定目标、操作白名单、超时/大小限制 |
-| `GET /api/harness/sessions/{id}/events` | 事件、哈希完整性与子会话 | 脱敏 |
-| `POST /api/harness/sessions/{id}/fork` | 从事件边界创建分支 | 不复用变更审批 |
-| `POST /api/harness/sessions/{id}/resume` | 从持久事件恢复投影 | 不自动批准写操作 |
+| `GET /api/operations/domains` | Front-end risk domain menu, resource counts, integration status | v1 allows additive fields |
+| `GET /api/infrastructure/contracts` | Machine-readable adapter contract | Versioned |
+| `GET /api/infrastructure/providers` | Resource types, providers, adapters and configuration summary | Compatible with old clients |
+| `GET /api/infrastructure/resources?resource_type=...` | Query non-K8s resources | Compatible with old clients |
+| `POST /api/infrastructure/resources/sync` | Push non-sensitive assets | Max 5000 per call |
+| `POST /api/infrastructure/discover` | Call server-configured read-only discovery adapters | URL/credentials cannot be specified by the request |
+| `POST /api/infrastructure/scan` | Read-only probes, findings, skills and dry runs | Never executes changes directly |
+| `POST /api/ops/jobs` | Create a persistent ops job | Shared by all domains |
+| `POST /api/ops/jobs/{id}/approve-step` | Approve step by step | Old approvals are never reused for changed patches |
+| `POST /api/ops/jobs/{id}/cancel` | Human interruption | Audit retained |
+| `GET /api/harness/runtime` | Live state of plugins, services, profiles, permissions and the event store | Read-only |
+| `GET /api/harness/profiles` | Profile/Bundle/external package catalog | Read-only |
+| `POST /api/harness/profiles/activate` | Switch the composition layer | Off by default; explicit opt-in and audited |
+| `POST /api/harness/plugins/reload` | Rediscover mounted directories | Loads no arbitrary in-process code |
+| `POST /api/harness/plugins/scaffold` | Download a complete plugin project: Provider + skills + tests + Docker/K8s | Generated code is read-only and unimplemented by default; no production write permissions |
+| `POST /api/harness/services/{service}/invoke` | Call a read-only operation declared by a signed remote provider | Pinned targets, operation allowlist, timeout/size limits |
+| `GET /api/harness/sessions/{id}/events` | Events, hash integrity and sub-sessions | Redacted |
+| `POST /api/harness/sessions/{id}/fork` | Branch from an event boundary | Does not reuse change approvals |
+| `POST /api/harness/sessions/{id}/resume` | Restore the projection from persisted events | Does not auto-approve writes |
 
-兼容规则：v1 中只能新增可选字段；不能重命名字段、改变默认值语义、放宽审批或重新解释 `completed/recovered`。破坏性变更并行新增 `/v2`，v1 至少保留一个完整发布线。
+Compatibility rule: v1 only allows additive optional fields; renaming fields, changing default semantics, weakening approvals or reinterpreting `completed/recovered` is not allowed. Breaking changes ship as a parallel `/v2`, and v1 stays for at least one full release line.
 
-## 9. 团队并行开发边界
+## 9. Parallel team development boundaries
 
-| 团队 | 可独立修改 | 需要核心组评审 |
+| Team | Can modify independently | Needs core team review |
 |---|---|---|
-| K8s SRE | Kubernetes Skill、证据解析、K8s E2E | action catalog、审批、完成语义、传输合同 |
-| 数据库 | `adapters/database/`、DB Skill、DB 测试/文档 | 新动作 ID、执行器合同、公共 Resource 字段 |
-| VM/OS | `adapters/virtual_machine/`、VM Skill、VM 测试/文档 | Shell 动作、主机高权限、重启/快照风险策略 |
-| 存储 | `adapters/storage/`、Storage Skill、测试/文档 | 删除/恢复/切换等高风险动作 |
-| 中间件 | `adapters/middleware/`、产品 Skill | 公共合同和跨域依赖语义 |
-| 云平台 | `adapters/cloud_service/`、云资源 Skill | 身份、配额、安全组和高风险动作 |
-| 网络 | `adapters/network/`、网络 Skill | 拓扑、链路、路由、DNS、LB、ACL 与受控网络动作 |
-| 前端 | 风险域工作台和领域组件 | 顶级路由、OpsJob 状态语义、审批交互 |
-| 平台核心 | Harness、合同、执行、验证、记录、版本 | — |
+| K8s SRE | Kubernetes skills, evidence parsing, K8s E2E | Action catalog, approvals, completion semantics, transport contracts |
+| Database | `adapters/database/`, DB skills, DB tests/docs | New action IDs, executor contracts, common Resource fields |
+| VM/OS | `adapters/virtual_machine/`, VM skills, VM tests/docs | Shell actions, host high privileges, restart/snapshot risk policy |
+| Storage | `adapters/storage/`, storage skills, tests/docs | Delete/restore/switch and other high-risk actions |
+| Middleware | `adapters/middleware/`, product skills | Public contracts and cross-domain dependency semantics |
+| Cloud platform | `adapters/cloud_service/`, cloud resource skills | Identity, quotas, security groups and high-risk actions |
+| Network | `adapters/network/`, network skills | Topology, links, routing, DNS, LB, ACL and controlled network actions |
+| Front end | Risk domain workbenches and domain components | Top-level routing, OpsJob state semantics, approval interactions |
+| Platform core | Harness, contracts, execution, verification, records, versioning | — |
 
-领域团队的 PR 不应同时重构 Harness、顶级导航和另一个领域 Adapter。跨域能力先写设计记录，再拆成可独立合并的合同、后端、前端和连接器 PR。
+A domain team's PR should not refactor the harness, the top-level navigation and another domain adapter at once. Cross-domain capabilities start with a design record, then split into independently mergeable contract, backend, front-end and connector PRs.
 
-## 10. AI / Vibe Coding 安全工作流
+## 10. The AI / vibe-coding safety workflow
 
-仓库根目录 `AGENTS.md` 是给 Codex、Claude Code 等编码代理的最小上下文。每次任务应明确“领域、合同版本、允许修改目录、验收测试”，推荐提示词：
+The repository root `AGENTS.md` is the minimal context for Codex, Claude Code and similar coding agents. Every task should state "domain, contract version, allowed directories, acceptance tests"; recommended prompt:
 
 ```text
-在 OpsForge 仓库为 <产品> 增加只读 <domain> Adapter。
-先阅读 AGENTS.md、TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE.md 和对应 Adapter README。
-只修改 backend/app/adapters/<domain>/、对应 tests 和 docs；不得修改审批、执行和完成语义。
-实现 discover/collect_evidence/verify，凭据只能用 Secret 引用。
-添加成功、超时、脱敏、返回类型和恢复失败测试，最后运行完整 pytest。
+Add a read-only <domain> adapter for <product> in the OpsForge repository.
+First read AGENTS.md, TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE.md and the matching adapter README.
+Only modify backend/app/adapters/<domain>/, the matching tests and docs; approval, execution and completion semantics must not change.
+Implement discover/collect_evidence/verify; credentials resolve only through Secret references.
+Add tests for success, timeout, redaction, return types and recovery failure, then run the full pytest suite.
 ```
 
-编码代理不得自行做以下决定：
+Coding agents must not decide the following on their own:
 
-- 绕过人工审批或把高风险动作改成自动执行；
-- 把 Adapter 变成可写连接器；
-- 根据 API 2xx 宣布恢复；
-- 把 SQL/Shell/URL 直接交给模型执行；
-- 改变 v1 字段含义、删除旧环境变量或迁移生产持久化路径；
-- 在代码、文档、测试中写真实内网信息和密钥；
-- 覆盖其他人的未提交修改。
+- Bypassing human approval or turning high-risk actions automatic;
+- Turning the adapter into a writable connector;
+- Declaring recovery from an API 2xx;
+- Handing SQL/shell/URLs to the model for execution;
+- Changing the meaning of v1 fields, removing old environment variables or migrating production persistence paths;
+- Writing real intranet information and keys into code, documents or tests;
+- Overwriting other people's uncommitted changes.
 
-## 11. 新 Adapter 的 Definition of Done
+## 11. Definition of Done for a new adapter
 
-每个连接器只有满足以下条件才算完成：
+A connector only counts as complete when:
 
-- 资源 ID 稳定，重复发现不会产生重复资产；
-- `discover` 只读且支持超时、分页、限流和部分失败；
-- `collect_evidence` 有采集时间、来源、单位、错误和新鲜度；
-- Evidence 不包含凭据，错误消息经过脱敏；
-- Skill 声明所需证据、允许动作、风险、回滚和恢复判据；
-- 所有写动作进入 OpsJob 和逐项人工审批；
-- 执行器具备幂等键、审计 ID、超时和回滚提示；
-- `verify` 重新读取真实目标，能区分成功、失败和未知；
-- Records 能展示问题、目标、Skill、动作、审批人、耗时和验证证据；
-- 单元/合同/超时/脱敏/失败/E2E 测试通过；
-- `python -m pytest tests` 与前端 `npm run build` 通过；
-- 文档和示例不包含组织内部信息。
+- Resource IDs are stable; repeated discovery creates no duplicate assets;
+- `discover` is read-only and supports timeout, pagination, rate limiting and partial failure;
+- `collect_evidence` carries collection time, source, units, errors and freshness;
+- Evidence never contains credentials and error messages are redacted;
+- The skill declares required evidence, allowed actions, risk, rollback and recovery criteria;
+- All write actions enter OpsJob with step-by-step human approval;
+- The executor carries idempotency keys, audit IDs, timeouts and rollback hints;
+- `verify` re-reads the real target and distinguishes success, failure and unknown;
+- Records can show the incident, target, skill, action, approver, duration and verification evidence;
+- Unit/contract/timeout/redaction/failure/E2E tests pass;
+- `python -m pytest tests` and the frontend `npm run build` pass;
+- Documents and examples contain no organizational internal information.
 
-## 12. 推荐演进顺序
+## 12. Recommended evolution order
 
-1. 数据库团队先通过库存同步纳管资产，再实现一个只读数据库 Adapter 和 3 个高频 Skill（连接耗尽、复制延迟、锁等待）。
-2. VM 团队接企业 Agent 或云管平台，先覆盖磁盘满、服务退出、CPU/内存压力。
-3. 存储团队先接容量/路径/时延，再增加扩容、ACL、快照类批准动作与消费端验证。
-4. 各域稳定后，把通用 `infrastructure_providers.py` 中对应兼容逻辑逐步迁移到独立 Adapter；迁移期间保持旧 API 与环境变量可用。
-5. 最后为跨域故障增加编排 Skill，例如“数据库慢源于存储时延”或“VM 故障影响 K8s 外部依赖”，但仍按阶段审批，避免扩大爆炸半径。
+1. The database team first onboards assets through inventory sync, then implements one read-only database adapter and 3 high-frequency skills (connection exhaustion, replication lag, lock waits).
+2. The VM team connects an enterprise agent or cloud management platform, covering disk-full, service exit and CPU/memory pressure first.
+3. The storage team connects capacity/paths/latency first, then adds approved actions for expansion, ACLs and snapshots plus consumer-side verification.
+4. Once each domain stabilizes, migrate the matching compatibility logic from the shared `infrastructure_providers.py` into standalone adapters; keep the old API and environment variables working during the migration.
+5. Finally add orchestration skills for cross-domain incidents such as "database slowness caused by storage latency" or "a VM incident affecting a K8s external dependency", still with staged approval so the blast radius does not grow.
 
-这条路线允许团队今天开始分工，也不要求一次性重写现有 Kubernetes 生产链路。
+This route lets teams divide work today without rewriting the existing Kubernetes production chain at once.

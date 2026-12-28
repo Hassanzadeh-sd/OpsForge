@@ -1,47 +1,47 @@
-# OpsForge 插件团队接入手册
+# OpsForge plugin team onboarding handbook
 
-本文给数据库、VM/主机、存储、中间件、云平台和网络团队使用。目标不是让各团队修改 OpsForge 核心，而是独立交付一个 Provider 插件、一组 Skills 和一个受控执行适配器。
+This document is for database, VM/host, storage, middleware, cloud platform and network teams. The goal is not to modify the OpsForge core, but to independently deliver a provider plugin, a set of skills and a controlled execution adapter.
 
-## 1. 与官方 DeepSeek Harness 的对应关系
+## 1. Mapping to the official DeepSeek harness
 
-OpsForge 采用官方 DeepSeek Harness 的关键组合原则：Everything is a Plugin、Service Definition / Provider / Consumer 能力 seam、`provides` / `requires` 依赖注入、事件驱动、可逆生命周期、Profile / Bundle / Patch、热重载和仅追加会话事实流。
+OpsForge adopts the key composition principles of the official DeepSeek harness: everything is a plugin, the Service Definition / Provider / Consumer capability seam, `provides` / `requires` dependency injection, event-driven design, reversible lifecycles, Profile / Bundle / Patch, hot reload and an append-only session fact stream.
 
-生产 SRE 场景额外收紧了两条边界：
+Production SRE scenarios tighten two more boundaries:
 
-- 官方动态包使用 JavaScript VM，但官方也明确说明 VM 不是安全边界；OpsForge 不把外置代码动态导入 API 进程，只接受声明式插件或隔离的远程只读 Provider。
-- 插件没有 Kubernetes、数据库或主机的直接写权限。真实变更必须经过 typed action、策略、逐项人工审批、受控执行器、同目标回读和恢复验证。
+- The official dynamic packages use a JavaScript VM, but the official documentation also states the VM is not a security boundary; OpsForge never imports external code dynamically into the API process and only accepts declarative plugins or isolated remote read-only providers.
+- Plugins hold no direct write permissions to Kubernetes, databases or hosts. Real changes always pass a typed action, policy, step-by-step human approval, a controlled executor, same-target read-back and recovery verification.
 
-因此，团队开发体验保持“加插件、不改核心”，而生产执行权不会随插件一起扩散。
+Team development therefore keeps the "add a plugin, do not touch the core" experience, while production execution rights never spread with plugins.
 
-## 2. 一个领域插件应拆成什么
+## 2. What a domain plugin should contain
 
 ```text
 team-<domain>-sre-plugin/
-├── manifest.yaml              # 插件 ID、版本、provides/requires、scope、权限
-├── provider/                  # 独立容器；只读 discover/evidence/verify
+├── manifest.yaml              # Plugin ID, version, provides/requires, scope, permissions
+├── provider/                  # Standalone container; read-only discover/evidence/verify
 │   ├── Containerfile
 │   ├── service.*
 │   └── tests/
 ├── skills/
 │   └── <incident-type>/
-│       ├── SKILL.md           # 触发、取证、诊断、动作、回滚、验证合同
+│       ├── SKILL.md           # Trigger, evidence, diagnosis, actions, rollback, verification contract
 │       └── references/
-├── action-catalog.yaml        # 允许的类型化动作；禁止任意 SQL/Shell
-├── contract-tests/            # 成功、依赖缺失、权限拒绝、超时、回滚
-└── README.md                  # 产品范围、限制、值班归属、升级兼容性
+├── action-catalog.yaml        # Allowed typed actions; arbitrary SQL/shell is forbidden
+├── contract-tests/            # Success, missing dependencies, permission denied, timeout, rollback
+└── README.md                  # Product scope, limitations, on-call ownership, upgrade compatibility
 ```
 
-每项能力都按三个角色设计：
+Every capability is designed around three roles:
 
-| 角色 | 团队负责 | OpsForge 负责 |
+| Role | Team owns | OpsForge owns |
 |---|---|---|
-| Service Definition | 稳定数据合同和 SemVer | 依赖解析与兼容门禁 |
-| Provider | 厂商 API、指标和领域知识 | 生命周期、作用域、超时、审计 |
-| Consumer | Skill、动作目录、恢复判据 | 模型路由、审批、执行、回读、成效记录 |
+| Service Definition | Stable data contracts and SemVer | Dependency resolution and compatibility gates |
+| Provider | Vendor APIs, metrics and domain knowledge | Lifecycle, scope, timeouts, audit |
+| Consumer | Skills, action catalog, recovery criteria | Model routing, approval, execution, readback, effectiveness recording |
 
-## 3. 插件 manifest
+## 3. The plugin manifest
 
-在“平台能力 → 插件中心 → 导入插件”选择数据库、VM 或存储模板。最小 manifest：
+In "Platform → Plugin hub → Import plugin", pick the database, VM or storage template. Minimal manifest:
 
 ```yaml
 apiVersion: opsforge.io/v1alpha1
@@ -76,7 +76,7 @@ spec:
   ui: {group: database, title: Database SRE Provider}
 ```
 
-声明式插件用于注册合同和 UI 贡献。需要实时访问厂商 API 时，把 runtime 改为隔离远程 Provider：
+Declarative plugins register contracts and UI contributions. When live vendor API access is needed, switch runtime to an isolated remote provider:
 
 ```yaml
 runtime:
@@ -88,68 +88,68 @@ runtime:
     - {id: verify, read_only: true}
 ```
 
-远程 Provider 需要 `network:egress`，镜像/manifest 摘要必须加入 `HARNESS_TRUSTED_PLUGIN_DIGESTS`，目标主机必须属于集群 `.svc` 或 `HARNESS_REMOTE_ALLOWED_HOSTS`。即使受信，它也拿不到 `ops:execute`、`kubernetes:mutate` 或 `secrets:read`。
+Remote providers require `network:egress`; the image/manifest digest must be added to `HARNESS_TRUSTED_PLUGIN_DIGESTS` and the target host must belong to the cluster `.svc` space or `HARNESS_REMOTE_ALLOWED_HOSTS`. Even trusted, they never get `ops:execute`, `kubernetes:mutate` or `secrets:read`.
 
-## 4. 数据合同
+## 4. Data contracts
 
-机器可读合同可从 `GET /api/infrastructure/contracts` 获取。团队必须实现：
+Machine-readable contracts are available from `GET /api/infrastructure/contracts`. Teams must implement:
 
-- `discover`：返回 `opsforge.infrastructure.resource/v1`；稳定资源 ID、领域、厂商、环境、位置和非敏感 facts。
-- `collect_evidence`：返回 `opsforge.infrastructure.evidence/v1`；采集时间、健康状态、signals、metrics、events、dependencies 和 collection_errors。
-- `verify`：返回 `opsforge.infrastructure.verification/v1`；逐项 checks、`status` 和 `recovered`。只有 `status=completed` 才允许 `recovered=true`。
+- `discover`: returns `opsforge.infrastructure.resource/v1`; stable resource IDs, domain, vendor, environment, location and non-sensitive facts.
+- `collect_evidence`: returns `opsforge.infrastructure.evidence/v1`; collection time, health, signals, metrics, events, dependencies and collection_errors.
+- `verify`: returns `opsforge.infrastructure.verification/v1`; itemized checks, `status` and `recovered`. `recovered=true` is only allowed with `status=completed`.
 
-凭据只从 Kubernetes Secret、工作负载身份或企业凭据服务解析。请求、事件、manifest、日志和回执都不能包含密码、token、私钥或 API key。
+Credentials resolve only from Kubernetes Secrets, workload identity or the enterprise credential service. Requests, events, manifests, logs and receipts must never contain passwords, tokens, private keys or API keys.
 
-## 5. 数据库组怎么做
+## 5. How the database team starts
 
-数据库 Provider 至少覆盖：
+Database providers must cover at least:
 
-- 资产：实例、集群、主从角色、引擎版本、业务归属、备份策略；
-- 证据：连通性、连接利用率、慢 SQL 摘要、锁等待、长事务、复制延迟、表空间/磁盘、备份新鲜度；
-- Skills：连接耗尽、锁阻塞、复制延迟、容量风险、备份失败、参数漂移；
-- 类型化动作：`db_kill_session`、`db_apply_parameter_profile`、`db_failover`、`db_expand_storage` 等审批动作 ID；
-- 验证：连接率回落、阻塞链消失、复制延迟回归、空间高水位解除、业务探针恢复且稳定窗口通过。
+- Assets: instances, clusters, primary/replica roles, engine versions, business ownership, backup policy;
+- Evidence: connectivity, connection utilization, slow SQL summary, lock waits, long transactions, replication lag, tablespace/disk, backup freshness;
+- Skills: connection exhaustion, lock blocking, replication lag, capacity risk, backup failure, parameter drift;
+- Typed actions: approved action IDs such as `db_kill_session`, `db_apply_parameter_profile`, `db_failover`, `db_expand_storage`;
+- Verification: connection rate falls, blocking chains disappear, replication lag returns to normal, high-space watermark resolved, business probes recover and the stability window passes.
 
-动作参数只能引用审批后的 profile、session ID 或资源 ID，不能传任意 SQL。数据库组的执行服务接收 `INFRASTRUCTURE_ACTION_WEBHOOK_URL` 发来的已审批合同，返回 `audit_id`、脱敏 evidence 和 rollback_hint；OpsForge 随后再次调用数据库 Provider 验证。
+Action parameters may only reference the approved profile, session ID or resource ID, never arbitrary SQL. The database team's execution service receives the approved contract sent to `INFRASTRUCTURE_ACTION_WEBHOOK_URL` and returns an `audit_id`, redacted evidence and a rollback_hint; OpsForge then calls the database provider again to verify.
 
-## 6. VM/主机组怎么做
+## 6. How the VM/host team starts
 
-VM Provider 至少覆盖：
+VM providers must cover at least:
 
-- 资产：主机/虚机、操作系统、资源池、业务归属、网络区、Agent 状态；
-- 证据：CPU/内存/磁盘/ inode、进程与 systemd、系统日志摘要、网络连通性、文件句柄、内核/OOM、快照状态；
-- Skills：磁盘满、inode 耗尽、服务退出、OOM、文件句柄耗尽、网络不可达、时间漂移、证书过期；
-- 类型化动作：`vm_restart_service`、`vm_expand_disk`、`vm_apply_sysctl_profile`、`vm_revert_snapshot` 等动作 ID；
-- 验证：目标服务 active、业务端口/探针正常、原始错误消失、资源水位恢复、稳定窗口内无重复异常。
+- Assets: hosts/VMs, OS, resource pools, business ownership, network zones, agent status;
+- Evidence: CPU/memory/disk/inodes, processes and systemd, system log summary, network connectivity, file handles, kernel/OOM, snapshot state;
+- Skills: disk full, inode exhaustion, service exit, OOM, file handle exhaustion, network unreachable, time drift, certificate expiry;
+- Typed actions: action IDs such as `vm_restart_service`, `vm_expand_disk`, `vm_apply_sysctl_profile`, `vm_revert_snapshot`;
+- Verification: target service active, business port/probe healthy, original error gone, resource levels restored, no repeated anomaly within the stability window.
 
-VM 插件不能接收任意 Shell。真实执行由堡垒机、Ansible/AWX、SaltStack、虚拟化平台或企业脚本平台按动作目录完成。
+VM plugins cannot receive arbitrary shell. Real execution is done by bastions, Ansible/AWX, SaltStack, the virtualization platform or the enterprise script platform, following the action catalog.
 
-## 7. Skill 合同
+## 7. The skill contract
 
-每个问题类型一个 Skill，至少声明：
+One skill per incident type, declaring at least:
 
-1. `symptoms` 与适用资源；
-2. `evidence_required`、可区分候选根因的渐进取证顺序和证据失败策略；
-3. 根因判据及反证；
-4. `allowed_actions`、风险、最小变更、幂等键；
+1. `symptoms` and the resources they apply to;
+2. `evidence_required`, a progressive evidence order that distinguishes candidate root causes, and an evidence failure policy;
+3. Root-cause criteria and counter-evidence;
+4. `allowed_actions`, risk, minimal change, idempotency keys;
 5. rollback；
-6. `success_criteria`、稳定窗口和未恢复时的换路策略。
+6. `success_criteria`, stability windows and the fallback strategy when recovery fails.
 
-路由默认先选一个最高匹配主 Skill；只有主 Skill 明确缺少另一个领域能力时，才串行组合辅助 Skill。调用次数按一次实际执行链记录，而不是按 UI 刷新或候选匹配次数累计。
+Routing first picks a single best-matching primary skill; auxiliary skills are combined serially only when the primary skill clearly lacks another domain's capability. Invocations are counted once per real execution chain, not per UI refresh or candidate match.
 
-网络团队按相同合同接入：Provider 至少提供拓扑、接口/链路状态、丢包/时延、路由、DNS、负载均衡、ACL/安全策略和最近变更证据；动作使用 `network_apply_policy`、`network_switch_route`、`network_update_load_balancer` 等类型化 ID，禁止任意设备命令；验证必须重新读取路径、策略命中、链路质量和业务连通性。
+The network team connects with the same contract: the provider provides at least topology, interface/link state, loss/latency, routing, DNS, load balancing, ACL/security policy and recent change evidence; actions use typed IDs such as `network_apply_policy`, `network_switch_route` and `network_update_load_balancer`, and arbitrary device commands are forbidden; verification must re-read path reachability, policy hits, link quality and business connectivity.
 
-## 8. 本地与联调验收
+## 8. Local and integration acceptance
 
-团队交付前必须通过：
+Teams must pass before delivery:
 
-1. manifest schema、SemVer、依赖和权限校验；
-2. Provider 在无凭据、超时、厂商 API 5xx 和部分数据时 fail-closed；
-3. 插件卸载后服务与事件监听完全释放；
-4. Profile 切换和热重载不重启 SRE 核心；
-5. 动作未经审批不可执行，审批后的参数与目标不能被替换；
-6. 变更回执后必须重新采集，不以“API 2xx”冒充恢复；
-7. 只有 `verification.recovered=true` 才进入运维成效；
-8. 全链路记录插件、Skill、动作、审批人、回执、恢复判据和最终结果。
+1. Manifest schema, SemVer, dependency and permission validation;
+2. Providers fail closed on missing credentials, timeouts, vendor API 5xx and partial data;
+3. Uninstalling a plugin fully releases its services and event listeners;
+4. Profile switching and hot reload do not restart the SRE core;
+5. Unapproved actions cannot execute, and approved parameters and targets cannot be swapped;
+6. After the change receipt, evidence must be re-collected; an "API 2xx" never impersonates recovery;
+7. Only `verification.recovered=true` enters operational effectiveness;
+8. The full chain records plugin, skill, action, approver, receipt, recovery criteria and final result.
 
-生产首次启用前，在 ConfigMap 设置 `HARNESS_PACKAGE_RUNTIME_WRITE_ENABLED=true` 才能从页面安装；Profile 在线切换另需 `HARNESS_PROFILE_RUNTIME_WRITE_ENABLED=true`。如果不希望开放页面写入，则保持 false，由平台组把 manifest 挂载到 `HARNESS_PLUGIN_ROOT` 后执行热重载。
+Before first production enablement, set `HARNESS_PACKAGE_RUNTIME_WRITE_ENABLED=true` in the ConfigMap to install from the UI; online profile switching additionally needs `HARNESS_PROFILE_RUNTIME_WRITE_ENABLED=true`. If you do not want UI writes, keep both false and let the platform team mount manifests into `HARNESS_PLUGIN_ROOT` and trigger a hot reload.
