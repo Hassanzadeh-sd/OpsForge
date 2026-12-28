@@ -1,54 +1,54 @@
-# OpsForge 技术架构与可扩展设计
+# OpsForge technical architecture and extensible design
 
-> OpsForge（Cloud Infrastructure Site Reliability Engine）是一套面向 Kubernetes、云资源、数据库、虚拟机、中间件和存储的智能可靠性控制面。模型负责理解证据、提出假设与动态选择 Skill；确定性 Harness 负责状态、权限、审批、执行、回读和恢复判定。
+> OpsForge (Cloud Infrastructure Site Reliability Engine) is an intelligent reliability control plane for Kubernetes, cloud resources, databases, VMs, middleware and storage. The model understands evidence, proposes hypotheses and dynamically selects skills; the deterministic harness owns state, permissions, approvals, execution, read-back and recovery judgment.
 
-## 总体架构图
+## Overall architecture diagram
 
 ```mermaid
 flowchart TB
-  subgraph UX["体验层 · OpsForge Console"]
+  subgraph UX["Experience layer · OpsForge console"]
     CHAT["SRE Run"]
-    INSPECT["AI 巡检"]
-    TOPO["3D 拓扑 / 爆炸半径"]
-    SKILLS["Skill 库 / 成效 Records"]
-    PLATFORM["平台能力 / 全栈资源"]
+    INSPECT["AI Inspection"]
+    TOPO["3D topology / blast radius"]
+    SKILLS["Skill library / effectiveness records"]
+    PLATFORM["Platform capabilities / full-stack resources"]
   end
 
-  subgraph CP["控制面 · FastAPI"]
-    API["统一 API / SSE / 健康状态"]
+  subgraph CP["Control plane · FastAPI"]
+    API["Unified API / SSE / health"]
     ROUTER["Contextual Bayesian Skill Router"]
     PLANNER["DeepSeek Root-Cause Planner"]
-    MEMORY["Skill Memory / RAG / 成效学习"]
-    TOPOLOGY["CMDB + eBPF 拓扑算法"]
+    MEMORY["Skill memory / RAG / effectiveness learning"]
+    TOPOLOGY["CMDB + eBPF topology algorithms"]
   end
 
   subgraph HARNESS["OpsForgeDurableHarness/v3 + OpsForgePluginHarness/v1"]
-    E["1 新鲜证据合同"] --> H["2 多假设诊断"]
-    H --> S["3 单 Skill 优先 / 必要时组合"]
-    S --> G["4 风险与爆炸半径门禁"]
-    G --> A["5 人工审批检查点"]
-    A --> X["6 幂等执行"]
-    X --> R["7 同通道写后回读"]
-    R --> V["8 Rollout + Pod + 业务验证"]
-    V -->|"恢复"| DONE["闭环 / Records / Skill 成效"]
-    V -->|"未恢复"| H
+    E["1 Fresh evidence contract"] --> H["2 Multi-hypothesis diagnosis"]
+    H --> S["3 Single primary skill / combined when needed"]
+    S --> G["4 Risk and blast-radius gate"]
+    G --> A["5 Human approval checkpoint"]
+    A --> X["6 Idempotent execution"]
+    X --> R["7 Same-channel read-after-write"]
+    R --> V["8 Rollout + Pod + business verification"]
+    V -->|"Recovered"| DONE["Closed loop / records / skill effectiveness"]
+    V -->|"Not recovered"| H
   end
 
-  subgraph TRANSPORT["执行与观测传输层"]
+  subgraph TRANSPORT["Execution and observation transport"]
     RANCHER["Rancher Proxy"]
-    KCFG["加密 Kubeconfig"]
+    KCFG["Encrypted kubeconfig"]
     MCP["Kubernetes MCP"]
-    INFRA["基础设施 Adapter Contract"]
+    INFRA["Infrastructure adapter contract"]
   end
 
-  subgraph TARGETS["受管资源"]
+  subgraph TARGETS["Managed resources"]
     K8S["Kubernetes / Argo Rollouts"]
-    ALI["阿里云 ECS/ACK/RDS/PolarDB/SLS/ARMS..."]
-    DOMESTIC["华为云 / 腾讯云 / 国产数据库"]
-    DC["VM / 中间件 / 国产存储 / 私有云"]
+    ALI["Alibaba Cloud ECS/ACK/RDS/PolarDB/SLS/ARMS..."]
+    DOMESTIC["Huawei Cloud / Tencent Cloud / domestic databases"]
+    DC["VM / middleware / domestic storage / private cloud"]
   end
 
-  subgraph EVIDENCE["证据与状态"]
+  subgraph EVIDENCE["Evidence and state"]
     OBS["Prometheus / Loki / Tempo / Alloy / eBPF"]
     CMDB["CMDB / Service / EndpointSlice / Events"]
     STORE["Job Checkpoint / Audit / Records / Knowledge"]
@@ -74,51 +74,51 @@ flowchart TB
   CMDB --> E
 ```
 
-## 为什么实际变更现在能够被证明
+## Why real changes can now be proven
 
-以前 Kubernetes API 返回 2xx 就会形成 `completed` 回执。这只能证明请求被 API 接收，不能证明它写入了正确集群、正确 Deployment，也不能证明补丁字段真实持久化。
+In the past, a Kubernetes API 2xx produced a `completed` receipt. That only proves the API accepted the request — not that it wrote to the right cluster and Deployment, nor that the patched fields truly persisted.
 
-当前每项 Workload 变更采用以下事务式证据链：
+Every workload change today follows this transactional evidence chain:
 
-1. 使用即将执行变更的同一传输通道读取目标对象，记录 UID、resourceVersion 和 generation。
-2. 固化本轮审批后的完整 Patch；时间戳和默认字段只生成一次，避免执行与验证使用不同载荷。
-3. 按目标集群类型选择 Rancher、加密 kubeconfig 或本地 MCP 执行。
-4. API 返回后，仍通过同一通道重新读取同一 UID 的对象。
-5. 对审批 Patch 做递归逐字段比对，并验证 resourceVersion 是否前进。
-6. 写后条件不满足时，本轮标记为失败，不进入“已提交成功”的假闭环。
-7. 再等待 controller observedGeneration、rollout、新 Pod Ready、日志/Events 和业务探针稳定。
+1. Read the target object through the same transport that will execute the change, recording UID, resourceVersion and generation.
+2. Freeze the complete patch approved this round; timestamps and default fields are generated once so execution and verification use the same payload.
+3. Choose Rancher, encrypted kubeconfig or local MCP execution based on the target cluster type.
+4. After the API returns, re-read the same UID through the same channel.
+5. Recursively compare the approved patch field by field and verify resourceVersion moved forward.
+6. When the post-write condition fails, the round is marked failed and never enters the false "submitted successfully" loop.
+7. Then wait for the controller observedGeneration, the rollout, new Pod readiness, logs/Events and stable business probes.
 
-这套机制同样支持幂等：如果实时对象已经等于审批 Patch，则记录 `already_applied`，不会重复滚动 Workload。
+The mechanism is also idempotent: if the live object already equals the approved patch, it records `already_applied` without rolling the workload again.
 
-## Harness 技术融合
+## Harness technology fusion
 
-OpsForge 没有把通用 Coding Agent 的 Shell 自治直接搬进生产集群，而是吸收其成熟运行时能力，并用 SRE 风险边界重写：
+OpsForge did not transplant the shell autonomy of a generic coding agent into production clusters; it absorbed the mature runtime capabilities and rewrote them with SRE risk boundaries:
 
-| 前沿能力 | OpsForge 落点 | SRE 限制 |
+| Cutting-edge capability | Where OpsForge lands it | SRE constraints |
 |---|---|---|
-| 持久任务 / Todo / mode | `OpsForgeDurableHarness/v3` 的 phase contracts、typed events、todos、checkpoint、resume token | 只能按证据→根因→变更→验证推进 |
-| Everything is a Plugin | `OpsForgePluginHarness/v1` 的作用域服务、四类事件、可逆 Effect、外置 package 和依赖激活 | Planner、Skill、审批、执行、回读、验证都可独立替换且不绕过门禁 |
-| Profile / Bundle / Patch | `HarnessPackageManager` 的有序组合、配置覆盖与 Provider 切换 | 生产在线切换默认关闭，开启后每次操作进入审计流 |
-| Service definitions | 插件显式声明 provides/requires、版本约束、scope 和权限 | 依赖或权限不满足时 fail closed，不带病激活 |
-| DeepSeek Harness 兼容 | 官方架构同构插件层；上游 Python SDK/JSON-RPC 仅预留为可选 Planner | 上游运行时不持有 Kubernetes 写权限，Developer Preview 不替换现有执行面 |
-| Tool loop | 动态 Skill 与受控 action catalog | 模型不能创造未注册动作 |
-| Human interrupt/resume | 审批检查点、approval ledger、等待时释放执行槽 | 所有变更默认需要本人确认 |
-| Durable execution | Job Store 快速投影 + JSONL 追加事件、哈希链、replay/fork/resume/child lineage | 副作用必须幂等且可回读；分支不继承写审批 |
-| Sandboxing / permission | 外置代码不进入 API 进程，声明式 Provider 按权限授予；Shell 仍在受控执行器边界 | 外置插件永远不能取得 K8s mutation、Ops execute 或 Secret read |
-| Context compaction | 有界事件、模型调用、回执与尝试窗口 | 原始证据保留在记录，模型上下文只装载相关片段 |
-| Loop evaluator | RecoveryVerifier + Skill success criteria | 只有实时恢复证据可以结束，不接受模型自报完成 |
-| Skills progressive loading | Skill Router 先选单一主 Skill，证据需要时再组合 | 防止一次调用大量 Skill、统计失真 |
-| Eval / observability | Skill 成功率、解决问题数、失败阶段、审计与追踪 | 按故障链去重，不按 UI 轮询次数计数 |
+| Durable jobs / todo / mode | `OpsForgeDurableHarness/v3` stage contracts, typed events, todos, checkpoints and resume tokens | Progress only along evidence → root cause → change → verification |
+| Everything is a plugin | The scoped services, four event types, reversible effects, external packages and dependency activation of `OpsForgePluginHarness/v1` | Planner, skills, approvals, execution, read-back and verification are all replaceable without bypassing the gates |
+| Profile / Bundle / Patch | Ordered composition, config overrides and provider switching via `HarnessPackageManager` | Production online switching is off by default; once enabled every operation enters the audit stream |
+| Service definitions | Plugins explicitly declare provides/requires, version constraints, scope and permissions | Missing dependencies or permissions fail closed; no degraded activation |
+| DeepSeek harness compatibility | Architecture-isomorphic plugin layer; the upstream Python SDK/JSON-RPC is reserved as an optional planner only | The upstream runtime holds no Kubernetes write permissions; the Developer Preview does not replace the existing execution plane |
+| Tool loop | Dynamic skills and the controlled action catalog | The model cannot invent unregistered actions |
+| Human interrupt/resume | Approval checkpoints, the approval ledger and execution slots released while waiting | Every change needs personal confirmation by default |
+| Durable execution | Job store fast projection + JSONL append-only events, hash chains, replay/fork/resume/child lineage | Side effects must be idempotent and read back; branches do not inherit write approvals |
+| Sandboxing / permissions | External code never enters the API process; declarative providers get permissions by grant; shell stays at the controlled executor boundary | External plugins can never obtain K8s mutation, ops execution or secret read |
+| Context compaction | Bounded window of events, model calls, receipts and attempts | Raw evidence stays in records; model context only loads relevant fragments |
+| Loop evaluator | RecoveryVerifier + skill success criteria | Only live recovery evidence can end a run; model self-reports are not accepted |
+| Skills progressive loading | The skill router picks a single primary skill first and combines only when evidence requires | Prevents loading many skills per call and skewed statistics |
+| Eval / observability | Skill success rate, incidents solved, failed stages, audit and tracing | Deduplicated by fault chain, not counted per UI poll |
 
-采用依据包括：
+Adoption rationale includes:
 
-- Microsoft Agent Framework Harness：工具循环、逐调用历史持久化、压缩、Todo、模式、审批、OTel、Skills 与 completion evaluator。
-- LangGraph：带 checkpointer 的 interrupt/resume，以及副作用必须幂等的恢复规则。
-- Temporal：长任务在进程、网络或主机故障后从确定位置恢复的 durable execution 思想。
-- Anthropic：简单可组合 workflow、路由、evaluator-optimizer，以及每一步从环境读取 ground truth。
-- DeepSeek 官方 Harness：Everything is a Plugin、Cordis service/event/effect、Profile/Bundle/Patch 和 append-only SessionEvent。
+- The Microsoft Agent Framework harness: tool loops, per-call history persistence, compaction, todos, modes, approvals, OTel, skills and a completion evaluator.
+- LangGraph: interrupt/resume with a checkpointer, and recovery rules that require side effects to be idempotent.
+- Temporal: durable execution — long tasks recover from a deterministic point after process, network or host failures.
+- Anthropic: simple composable workflows, routing, evaluator-optimizer, and reading ground truth from the environment at every step.
+- The official DeepSeek harness: everything is a plugin, Cordis service/event/effect, Profile/Bundle/Patch and append-only session events.
 
-设计参考：
+Design references:
 
 - [Microsoft Agent Framework Harness](https://learn.microsoft.com/en-us/agent-framework/agents/harness)
 - [Microsoft Agent Framework Durable Extension](https://learn.microsoft.com/en-us/agent-framework/integrations/durable-extension)
@@ -127,50 +127,50 @@ OpsForge 没有把通用 Coding Agent 的 Shell 自治直接搬进生产集群�
 - [Temporal Durable Execution](https://docs.temporal.io/)
 - [Anthropic: Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents)
 - [Anthropic: Measuring AI Agent Autonomy in Practice](https://www.anthropic.com/research/trustworthy-agents)
-- [DeepSeek Harness 官方仓库](https://github.com/deepseek-ai/deepseek-harness)
-- [DeepSeek Harness 官方架构](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md)
+- [DeepSeek harness official repository](https://github.com/deepseek-ai/deepseek-harness)
+- [DeepSeek harness official architecture](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md)
 
-## 拓扑与爆炸半径
+## Topology and blast radius
 
-拓扑由 Kubernetes Owner/Service/EndpointSlice/存储关系、CMDB 依赖与真实 eBPF 流边合并。影响分析对有向图执行上下游遍历、关键路径与中心性计算，并结合业务权重、流量和资源健康形成 impact score。
+Topology merges Kubernetes Owner/Service/EndpointSlice/storage relationships, CMDB dependencies and real eBPF flow edges. Impact analysis runs upstream/downstream traversal, critical path and centrality on the directed graph, combining business weight, traffic and resource health into an impact score.
 
-3D 渲染采用自适应质量：
+3D rendering uses adaptive quality:
 
-- 自动环绕始终启用，拖拽节点时短暂让出控制，松开后自动恢复；
-- 根据节点/边数量和 `deviceMemory` 调整几何精度、粒子数量与 pixel ratio；
-- 边曲线只在初始化或拖拽时重建，不再每帧创建曲线和 Buffer；
-- 画布不可见或浏览器在后台时暂停渲染；前台限制为 24/30 FPS；
-- Canvas 标签纹理从 768×176 降到 384×88，并在销毁时释放 texture/material/geometry。
+- Auto-orbit stays enabled, briefly yields control while dragging nodes and resumes automatically on release;
+- Adjust geometry precision, particle counts and pixel ratio based on node/edge counts and `deviceMemory`;
+- Edge curves rebuild only on initialization or drag, no longer creating curves and buffers every frame;
+- Canvas rendering pauses when invisible or in a background tab; foreground is capped at 24/30 FPS;
+- Canvas label textures dropped from 768×176 to 384×88, releasing texture/material/geometry on destruction.
 
-## 全栈资源扩展合同
+## Full-stack resource extension contract
 
-完整的代码目录、团队边界、风险域入口、Adapter 示例、API 请求响应和 AI/Vibe Coding 约束见
-[OpsForge 代码架构、团队协作与扩展接入指南](TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE.md)。
+The complete code directory, team boundaries, risk-domain entry, adapter examples, API request/response and AI/vibe-coding constraints are in
+[The OpsForge code architecture, team collaboration and extension guide](TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE.md).
 
-三组稳定接口将云厂商和产品细节隔离在 Adapter 之外：
+Three stable interfaces isolate cloud vendors and product details outside the adapters:
 
-| 接口 | 用途 | 安全边界 |
+| Interface | Purpose | Security boundary |
 |---|---|---|
-| `POST /api/infrastructure/resources/sync` | CMDB/资产平台推送数据库、VM、中间件、存储、云资源库存 | 拒绝任何 password/token/key 字段；管理员模式 |
-| `POST /api/infrastructure/discover` | 调用 ConfigMap 白名单中的只读发现 Adapter | URL 只能由服务端配置；凭据只从 Secret/env 解析 |
-| `POST /api/infrastructure/scan` | 探测、指标判定、根因与 Skill 预演 | 默认只读 |
-| `INFRASTRUCTURE_ACTION_WEBHOOK_URL` | 将已审批动作交给 DBA/云管/ITSM/脚本平台 | 人工审批、审计、回滚元数据、恢复验证 |
+| `POST /api/infrastructure/resources/sync` | CMDB/asset platforms push database, VM, middleware, storage and cloud inventory | Rejects any password/token/key fields; admin mode |
+| `POST /api/infrastructure/discover` | Call read-only discovery adapters allowlisted in the ConfigMap | URLs are server-configured only; credentials resolve from Secrets/env |
+| `POST /api/infrastructure/scan` | Probes, metric judgment, root cause and skill dry runs | Read-only by default |
+| `INFRASTRUCTURE_ACTION_WEBHOOK_URL` | Hands approved actions to DBA/cloud-management/ITSM/script platforms | Human approval, audit, rollback metadata, recovery verification |
 
-内置目录覆盖阿里云、华为云、腾讯云、OceanBase/GaussDB/TiDB/达梦/人大金仓、RocketMQ/Nacos/Redis/Kafka、华为/深信服/浪潮存储，以及 OpenStack/HCI/虚拟化。目录只定义标准能力，不伪造已经连接；实际状态来自 `INFRASTRUCTURE_ADAPTERS_JSON`。
+The built-in catalog covers Alibaba Cloud, Huawei Cloud, Tencent Cloud, OceanBase/GaussDB/TiDB/Dameng/KingbaseES, RocketMQ/Nacos/Redis/Kafka, Huawei/Sangfor/Inspur storage, and OpenStack/HCI/virtualization. The catalog only declares standard capabilities and never fakes a connection; real status comes from `INFRASTRUCTURE_ADAPTERS_JSON`.
 
-## 维护与扩展原则
+## Maintenance and extension principles
 
-- **模型可替换**：Planner 只依赖 OpenAI-compatible profile；执行状态不存于模型上下文。
-- **Skill 可扩展**：新增问题优先新增标准 Skill、evidence contract、allowed action 和 success criteria，不往主流程堆关键词分支。
-- **传输可替换**：Rancher、kubeconfig、MCP 实现同一资源读写合同；写后回读强制使用同一传输。
-- **Provider 可扩展**：厂商 SDK 或企业 API 封装在独立 Adapter，输出统一资源 schema。
-- **UI 可扩展**：核心功能保持一级导航，平台能力为可折叠子菜单；页面按能力模块独立加载。
-- **向后兼容**：生产 Deployment 的 ConfigMap/Secret、旧 PVC 路径和现有镜像升级方式继续生效；品牌迁移不改变存储契约。
-- **完成语义唯一**：模型、API 2xx、旧 Pod Ready 都不能单独宣布成功；只有新鲜证据合同通过才能闭环。
+- **Replaceable models**: the planner depends only on an OpenAI-compatible profile; execution state is not stored in model context.
+- **Extensible skills**: new problems add a standard skill, an evidence contract, allowed actions and success criteria instead of keyword branches in the main flow.
+- **Replaceable transports**: Rancher, kubeconfig and MCP implement the same resource read/write contract; read-after-write always uses the same transport.
+- **Extensible providers**: vendor SDKs or enterprise APIs are wrapped in standalone adapters that emit a unified resource schema.
+- **Extensible UI**: core features stay in the top-level navigation while platform capabilities are a collapsible submenu; pages load independently per capability module.
+- **Backward compatible**: the production Deployment's ConfigMap/Secret, old PVC paths and the current image upgrade flow keep working; the brand migration does not change storage contracts.
+- **A single completion semantics**: the model, an API 2xx, or an old Pod being Ready cannot alone declare success; only passing the fresh evidence contract closes the loop.
 
-## 后续演进
+## Future evolution
 
-1. 将当前单副本 JSON Job Store 替换为 PostgreSQL/Redis lease 或 Temporal-compatible durable backend，支持 API 多副本。
-2. 为基础设施 Adapter 发布独立 SDK 与 OpenAPI schema，补齐阿里云 RAM Role 参考实现。
-3. 将 Harness events、model calls、tool receipts 和 Skill eval 统一导出 OpenTelemetry GenAI semantic conventions。
-4. 建立故障注入基准集：权限、PVC/PV、OOM、探针、镜像、DNS/CNI、节点压力、发布回退、数据库与云资源案例。
+1. Replace the single-replica JSON job store with a PostgreSQL/Redis lease or a Temporal-compatible durable backend, enabling multiple API replicas.
+2. Publish a standalone SDK and OpenAPI schema for infrastructure adapters and add the Aliyun RAM Role reference implementation.
+3. Unify harness events, model calls, tool receipts and skill evaluations into the OpenTelemetry GenAI semantic conventions export.
+4. Build a fault-injection baseline: permissions, PVC/PV, OOM, probes, images, DNS/CNI, node pressure, release rollback, database and cloud resource cases.

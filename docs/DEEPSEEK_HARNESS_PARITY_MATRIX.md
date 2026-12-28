@@ -1,37 +1,37 @@
-# OpsForge 与官方 DeepSeek Harness 能力对照矩阵
+# OpsForge vs the official DeepSeek harness capability matrix
 
-更新时间：2026-08-14  
-官方参考：[`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness)，OpsForge 审计基线 `0.1.0-rc.5`。
+Updated: 2026-08-14  
+Official reference: [`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness), with the OpsForge audit baseline `0.1.0-rc.5`.
 
-## 结论
+## Conclusion
 
-OpsForge 采用官方 Harness 的组合与运行时思想，但不复制其生产权限模型。通用 Agent 能力通过插件服务组合；企业基础设施 mutation 永远留在 OpsForge 的可信内核和人工审批链中。这样各领域团队可以只交付插件和 Skill，同时不把 kubeconfig、数据库管理员账号、云凭据或任意 Bash 暴露给动态代码。
+OpsForge adopts the official harness's composition and runtime ideas without copying its production permission model. Generic agent capabilities compose through plugin services; enterprise infrastructure mutations always stay inside OpsForge's trusted kernel and human approval chain. Domain teams then deliver only plugins and skills without exposing kubeconfigs, DBA accounts, cloud credentials or arbitrary bash to dynamic code.
 
-## 对照
+## Comparison
 
-| 能力 | OpsForge 5.6.0 | 企业约束 |
+| Capability | OpsForge 5.6.0 | Enterprise constraints |
 |---|---|---|
-| Everything is a Plugin | 公共插件、领域插件、Domain Agent、Planner、Skill Router、Executor、Verifier 都有 Manifest 与稳定服务名 | 历史组合根继续收缩；新增领域能力不得堆入核心 |
-| Provider / Consumer 与依赖注入 | `provides` / `requires`、SemVer 约束、作用域和优先级解析；内置服务已绑定真实可调用 Provider | 缺失依赖保持 pending，禁止缺省全权限 |
-| Profile / Bundle / Patch | 有序组合、环境覆盖、启停和 Provider 替换 | 生产在线写默认关闭，变更全审计 |
-| 事件驱动 | observe、serial、parallel、waterfall typed events | 门禁只能增加限制，不能短路审批 |
-| 可逆 Effect / 生命周期 | mount、unmount、reload、逆序释放、依赖重新解析 | 资源释放失败不吞掉审计事实 |
-| Agent Loop | 有界证据→计划→动作→验证循环、失败换路、停止条件和 owner-scoped jobs | 模型输出不能直接执行 |
-| 多 Agent 编排 | Domain Agent + 公共能力 + 本域插件/Skills；支持有界委派、join、cancel | 子 Agent 继承更窄权限和目标范围 |
-| Context Injection / Compaction | 重要度压缩，优先保存 ERROR/WARNING、Pod/Workload、PVC/PV、审批和失败动作 | Token、kubeconfig 和完整私有思维链不注入 |
-| Tool pipeline | typed action → risk/blast radius → approval → target guard → executor | 任意 Bash/SQL/HTTP mutation 不是插件合同 |
-| Event sourcing | 追加事件、哈希链、replay、fork、resume、子会话、审计墓碑 | 删除是可追溯墓碑，不抹掉根会话事实 |
-| Trace | Input/Model/Tool 时间轴、上下文摘要、模型决策摘要、Skill、插件、审批、执行和恢复 Span | 展示可审计决策，不展示隐藏思维链或密钥 |
-| Sandbox / 权限 | 外置 Provider 独立容器、只读根文件系统、权限清单、摘要信任、网络白名单 | `kubernetes:mutate`、`ops:execute`、`secrets:read` 永不下放 |
-| 模型辅助插件开发 | 表单或兼容模型生成 Manifest，Schema/权限校验后可下载完整源码工程 | 生成工程默认 `implemented: false`，不能冒充已接入 |
-| 插件市场基础 | 包目录、版本、依赖、Profile、加载/卸载、详情、调用记录与团队分类 | 企业内部先做审核目录，再考虑开放市场 |
-| Kubernetes 闭环 | Rancher/kubeconfig 取证、单主 Skill、逐项审批、真实 Patch、同通道写后回读、新 Pod/rollout/重启/日志/Events 稳定验证 | HTTP 2xx、旧 Pod 健康或模型声明都不是成功 |
+| Everything is a plugin | Shared plugins, domain plugins, domain agents, planner, skill router, executor and verifier all have manifests and stable service names | The historical composition root keeps shrinking; new domain capabilities must not pile into the core |
+| Provider / consumer and dependency injection | `provides` / `requires`, SemVer constraints, scope and priority resolution; built-in services bind to real callable providers | Missing dependencies stay pending; default full permissions are forbidden |
+| Profile / Bundle / Patch | Ordered composition, environment overrides, enable/disable and provider replacement | Production online writes are off by default; all changes audited |
+| Event-driven | observe, serial, parallel and waterfall typed events | Gates can only add restrictions; approvals cannot be short-circuited |
+| Reversible effects / lifecycle | mount, unmount, reload, reverse-order release, dependency re-resolution | Failed resource release never swallows audit facts |
+| Agent loop | Bounded evidence→plan→action→verify loop, failure fallback, stop conditions and owner-scoped jobs | Model output cannot execute directly |
+| Multi-agent orchestration | Domain agents + shared capabilities + domain plugins/skills; bounded delegation, join and cancel | Sub-agents inherit narrower permissions and target scopes |
+| Context injection / compaction | Importance compression, prioritizing ERROR/WARNING, Pod/Workload, PVC/PV, approvals and failed actions | Tokens, kubeconfigs and full private reasoning chains are never injected |
+| Tool pipeline | Typed action → risk/blast radius → approval → target guard → executor | Arbitrary bash/SQL/HTTP mutations are not part of the plugin contract |
+| Event sourcing | Append-only events, hash chains, replay, fork, resume, sub-sessions, audit tombstones | Deletion is a traceable tombstone that never erases root-session facts |
+| Trace | Input/model/tool timeline, context summaries, model decision summaries, skills, plugins, approvals, execution and recovery spans | Shows auditable decisions; never shows hidden reasoning chains or keys |
+| Sandbox / permissions | External providers run in separate containers with read-only root filesystems, permission manifests, digest trust and network allowlists | `kubernetes:mutate`, `ops:execute` and `secrets:read` are never delegated |
+| Model-assisted plugin development | Forms or a compatible model generate manifests; after schema/permission validation the full source project is downloadable | Generated projects default to `implemented: false` and cannot impersonate a real integration |
+| Plugin marketplace foundation | Package catalog, versions, dependencies, profiles, load/unload, details, invocation records and team categories | Enterprise internal reviewed catalog first; a public market comes later |
+| Kubernetes closed loop | Rancher/kubeconfig evidence, single primary skill, item-by-item approval, real patches, same-channel read-after-write, stable verification with new Pod/rollout/restarts/logs/events | HTTP 2xx, old Pod health or a model claim are never success |
 
-## 不直接替换为官方运行时的原因
+## Why we do not simply replace it with the official runtime
 
-1. 官方当前仍是 Developer Preview，版本和插件 ABI 可能破坏性变化。
-2. 官方面向通用 Agent；OpsForge 还必须处理生产凭据、真实基础设施写权限、爆炸半径、逐项审批、同目标回读和 SRE 恢复证明。
-3. 动态代码隔离不等于安全边界。OpsForge 把外置 Provider 放进独立容器，只让它返回只读事实和类型化 proposal。
-4. OpsForge 已有 Rancher/kubeconfig、Skill 记忆、变更执行、恢复验证、Records 和企业部署资产；整体重写会重复建设并引入迁移风险。
+1. The official project is still a Developer Preview; versions and the plugin ABI may change in breaking ways.
+2. The official project targets generic agents; OpsForge must also handle production credentials, real infrastructure write permissions, blast radius, step-by-step approval, same-target read-back and SRE recovery proof.
+3. Dynamic code isolation is not a security boundary. OpsForge puts external providers into separate containers and only lets them return read-only facts and typed proposals.
+4. OpsForge already has Rancher/kubeconfig, skill memory, change execution, recovery verification, records and enterprise deployment assets; a full rewrite would duplicate work and add migration risk.
 
-官方 Harness 可以继续作为可选的 Planner/实验运行时接入，但不拥有任何生产 mutation authority。
+The official harness can stay connected as an optional planner/experimental runtime but holds no production mutation authority.

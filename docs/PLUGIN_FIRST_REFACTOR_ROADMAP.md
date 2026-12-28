@@ -1,127 +1,127 @@
-# OpsForge Plugin-first 重构路线
+# The OpsForge plugin-first refactor roadmap
 
-## 结论
+## Conclusion
 
-OpsForge 应重构为插件优先的 AI SRE 应用，但不应把所有代码都做成插件，也不应一次性推倒重写。
+OpsForge should refactor into a plugin-first AI SRE application, but not everything should become a plugin, and it should not be rewritten from scratch in one go.
 
-目标形态是“稳定内核 + 可替换插件 + 领域 Skill”：</n+
-- 内核只负责 Agent Loop、事件存储、能力依赖、任务状态、权限策略、人工审批、目标冻结、审计和恢复完成语义；
-- 公共插件负责模型、上下文、知识、Trace、通知、CMDB 等跨域能力；
-- 领域插件负责 Kubernetes、数据库、VM、存储、中间件、云和网络的发现、证据、动作适配与验证；
-- Skill 负责某一类问题的触发、渐进取证、根因分流、动作选择、回滚和成功判据；
-- Executor 是隔离的真实副作用边界，不能由普通插件或模型直接替代。
+The target shape is "stable kernel + replaceable plugins + domain skills":
+- The kernel only owns the agent loop, event storage, capability dependencies, job state, permission policy, human approval, target freezing, audit and recovery completion semantics;
+- Shared plugins cover cross-domain capabilities: models, context, knowledge, traces, notifications and CMDB;
+- Domain plugins cover discovery, evidence, action adaptation and verification for Kubernetes, databases, VMs, storage, middleware, cloud and network;
+- A skill owns the trigger, progressive evidence, root-cause branching, action selection, rollback and success criteria for one incident class;
+- The executor is the isolated real-side-effect boundary and cannot be replaced by ordinary plugins or the model.
 
 ```text
-Domain Agent = Agent Loop + 公共插件 + 本域插件 + 匹配到的 Skills
+Domain agent = agent loop + shared plugins + domain plugins + matched skills
 ```
 
-## 为什么仍需要重构
+## Why a refactor is still needed
 
-当前版本已经具备插件 Manifest、`provides/requires`、Profile/Bundle/Patch、事件、权限和热重载，并能从 UI 创建、校验和安装声明式插件。Kubernetes 闭环已经可执行；其他资源域具备合同和工作台。
+The current version already has plugin manifests, `provides/requires`, profile/bundle/patch, events, permissions and hot reload, and can create, validate and install declarative plugins from the UI. The Kubernetes loop is executable; other resource domains have contracts and workbenches.
 
-但它仍是过渡架构：
+But it remains a transition architecture:
 
-- `backend/app/application.py` 仍承载历史兼容组合和部分业务函数；
-- Kubernetes Provider、Executor 与 Verifier 虽已登记为领域插件，部分实现仍由既有服务模块提供；
-- 非 Kubernetes 域只有标准合同，具体产品插件需要各专业组交付；
-- JSONL 会话存储适合单副本，规模化前需要可并发的事件后端和分布式执行租约。
+- `backend/app/application.py` still carries the historical compatibility composition and some business functions;
+- The Kubernetes provider, executor and verifier are registered as domain plugins, but parts of their implementations still come from existing service modules;
+- Non-Kubernetes domains only have the standard contract; concrete product plugins need each specialist group to deliver;
+- JSONL session storage fits a single replica; scale-out needs a concurrent event backend and distributed execution leases.
 
-因此，“插件中心存在”不等于“全仓库已经插件化”。完成重构的判据是：新增一个产品或一种运维能力时，核心目录无需修改。
+So "a plugin hub exists" does not mean "the whole repository is already pluginized". The refactor is complete when adding a product or an ops capability requires no core directory changes.
 
-## 哪些东西不能插件化
+## What cannot be plugged in
 
-以下能力属于可信计算基（TCB），只能由平台核心维护：
+The following capabilities belong to the trusted computing base (TCB) and are maintained only by the platform core:
 
-1. 凭据解析与脱敏；
-2. 类型化动作目录和目标绑定；
-3. RBAC、风险与爆炸半径门禁；
-4. 逐项人工审批；
-5. 执行租约、幂等和取消；
-6. 同目标写后回读；
-7. 恢复验证和唯一完成语义；
-8. 追加式审计、签名/哈希链和策略执行。
+1. Credential resolution and redaction;
+2. The typed action catalog and target binding;
+3. RBAC, risk and blast-radius gates;
+4. Item-by-item human approval;
+5. Execution leases, idempotency and cancellation;
+6. Read back on the same target after the write;
+7. Recovery verification and the unique completion semantics;
+8. Append-only audit, signature/hash chains and policy enforcement.
 
-插件可以提出动作、提供事实或执行受信 Provider 合同，但不能覆盖或绕过这些门禁。
+Plugins may propose actions, provide facts or fulfill trusted provider contracts, but cannot override or bypass these gates.
 
-## 目标目录
+## Target directory
 
 ```text
-backend/app/kernel/                 # 稳定内核；只有平台核心组修改
-backend/app/plugin_runtime/         # Manifest、DI、事件、生命周期、Profile
+backend/app/kernel/                 # Stable kernel; modified only by the platform core team
+backend/app/plugin_runtime/         # Manifests, DI, events, lifecycles, profiles
 backend/app/contracts/              # Resource/Evidence/Action/Verification v1/v2
 plugins/
-├── shared/                         # 模型、知识、Trace、通知、CMDB
+├── shared/                         # Models, knowledge, traces, notifications, CMDB
 ├── kubernetes/                     # K8s Provider/Executor/Verifier
-├── database/                       # 各数据库产品插件
-├── virtual-machine/                # OS/虚拟化插件
-├── storage/                        # 阵列/CSI/文件存储插件
-├── middleware/                     # MQ/缓存/注册配置插件
-├── cloud/                          # 公有云/私有云插件
-└── network/                        # 交换路由、DNS、LB、ACL/策略插件
+├── database/                       # Per-database-product plugins
+├── virtual-machine/                # OS/virtualization plugins
+├── storage/                        # Array/CSI/file storage plugins
+├── middleware/                     # MQ/cache/registry plugins
+├── cloud/                          # Public/private cloud plugins
+└── network/                        # Switch/routing, DNS, LB, ACL/policy plugins
 ```
 
-插件可以在同一仓库开发，也可以独立仓库发布。生产运行时只认签名 Manifest、服务合同和版本依赖，不依赖源码位置。
+Plugins can be developed in this repository or published in standalone repositories. The production runtime only trusts signed manifests, service contracts and version dependencies — never source locations.
 
-## 渐进迁移
+## Progressive migration
 
-### 阶段 0：冻结合同
+### Stage 0: freeze the contracts
 
-- 冻结 Resource、Evidence、Action、Verification 和 Session Event v1；
-- 冻结 `opsforge.kernel.ports/v1`：Event Journal、Fenced Lease、Durable Queue、CAS Snapshot；
-- 所有新增功能先定义合同，不向组合根添加产品分支；
-- 建立插件兼容矩阵和契约测试。
+- Freeze resource, evidence, action, verification and session event v1;
+- Freeze `opsforge.kernel.ports/v1`: event journal, fenced lease, durable queue, CAS snapshot;
+- All new features define a contract first; no product branches enter the composition root;
+- Build a plugin compatibility matrix and contract tests.
 
-### 阶段 1：抽离只读能力
+### Stage 1: extract read-only capabilities
 
-- 先迁移库存、日志、指标、拓扑和健康证据 Provider；
-- 对现有实现加兼容适配器，API 和生产部署不变；
-- 以数据库或网络插件作为第一个非 K8s 验收样板。
+- Migrate inventory, logs, metrics, topology and health evidence providers first;
+- Add a compatibility adapter to the existing implementation; API and production deployment stay unchanged;
+- Using a database or network plugin as the first non-K8s acceptance template.
 
-### 阶段 2：抽离领域规划与验证
+### Stage 2: extract domain planning and verification
 
-- 将每个域的证据标准化、动作候选和 Verifier 迁入插件；
-- Agent 只依赖 `inventory.*`、`evidence.*`、`verification.*` 服务名；
-- Skill 与插件通过能力声明连接，不引用具体 Python 模块。
+- Move each domain's standardized evidence, action candidates and verifier into plugins;
+- Agents depend only on the `inventory.*`, `evidence.*` and `verification.*` service names;
+- Skills and plugins connect through capability declarations, never by importing concrete Python modules.
 
-### 阶段 3：隔离执行器
+### Stage 3: isolate the executors
 
-- K8s、数据库、VM、网络等执行器均运行在独立身份/进程；
-- 插件只提交类型化动作，核心门禁签发一次性执行许可；
-- 执行回执、写后回读和恢复证据全部进入同一事件链。
+- The K8s, database, VM and network executors all run under separate identities/processes;
+- Plugins only submit typed actions; the core gate issues one-time execution permits;
+- Execution receipts, read-after-write and recovery evidence all enter the same event chain.
 
-### 阶段 4：删除兼容单体
+### Stage 4: delete the compatibility monolith
 
-- 当所有路由和实现都有插件/服务所有者后，逐步缩小 `application.py`；
-- 最终只保留应用装配、兼容重定向和启动生命周期；
-- 以“核心无领域分支”作为重构完成标准。
+- Once all routes and implementations have plugin/service owners, shrink `application.py` step by step;
+- Finally keep only app assembly, compatibility redirects and startup lifecycle;
+- Using "the core holds no domain branches" as the refactor completion criterion.
 
-## 规模增长时不改业务核心
+## Scaling without touching the business core
 
 ```text
-Console / API（无状态，可水平扩展）
+Console / API (stateless, horizontally scalable)
         ↓ durable queue
-Agent / Evidence Worker（按 tenant / cluster / target 分区）
+Agent / evidence workers (sharded by tenant / cluster / target)
         ↓ typed action + approval permit
 Executor Worker（fencing lease + idempotency key）
         ↓ append event / CAS snapshot
 Transactional Event Store + Read Models
 ```
 
-本地文件、进程内锁和内联任务只是这些 Port 的单机实现。规模化时更换基础设施 Adapter，不改变 Agent Loop、插件 Manifest、Skill 或动作/验证合同。多副本启用前必须通过 `GET /api/harness/scalability`；本地后端会被判定为不满足分布式条件，防止误部署。
+Local files, in-process locks and inline jobs are just the single-machine implementations of these ports. At scale, swap the infrastructure adapter without changing the agent loop, plugin manifests, skills or the action/verification contracts. Multi-replica must pass `GET /api/harness/scalability` before enablement; the local backend is judged as not distributed-ready to prevent accidental deployment.
 
-## 团队验收标准
+## Team acceptance criteria
 
-一个插件只有同时满足以下条件才算完成：
+A plugin only counts as complete when all of the following hold:
 
-1. 安装、升级和卸载不修改核心代码；
-2. 声明提供、依赖、适用 Agent、权限和事件；
-3. 缺依赖、无凭据、超时、上游 5xx 时 fail-closed；
-4. 不保存明文凭据，不返回未脱敏原始内容；
-5. 真实动作只能使用平台动作 ID 并逐项审批；
-6. 变更后重新取证，成功判据与原始症状对应；
-7. 合同测试覆盖成功、拒绝、超时、回滚和验证失败；
-8. Trace 能指出由哪个 Agent、插件、Skill 和动作解决了哪个问题。
+1. Install, upgrade and uninstall without modifying core code;
+2. Declare provided services, dependencies, applicable agents, permissions and events;
+3. Fail closed on missing dependencies, missing credentials, timeouts and upstream 5xx;
+4. No plaintext credentials stored and no unredacted raw content returned;
+5. Real actions only use platform action IDs with item-by-item approval;
+6. Re-collect evidence after the change; success criteria map to the original symptoms;
+7. Contract tests cover success, rejection, timeout, rollback and verification failure;
+8. Traces can show which agent, plugin, skill and action solved which problem.
 
-## 这是否算“彻底的 AI 应用”
+## Does this count as "a real AI application"
 
-算，但 AI 不等于把业务逻辑全交给模型。OpsForge 的 AI 部分负责多假设推理、动态 Skill 路由、计划和解释；Harness 负责长期任务和工具编排；插件把真实世界能力提供给 Agent；确定性门禁和 Verifier 约束副作用。这个组合比“LLM + 一堆工具调用”更适合生产 SRE。
+Yes it counts, but AI does not mean handing all business logic to the model. OpsForge's AI handles multi-hypothesis reasoning, dynamic skill routing, planning and explanation; the harness owns long-running tasks and tool orchestration; plugins provide real-world capabilities to agents; deterministic gates and the verifier constrain side effects. This combination suits production SRE better than "an LLM plus a pile of tool calls".
