@@ -1,44 +1,44 @@
-# Linux 导入与新 Rancher 迁移说明
+# Linux import and new Rancher migration guide
 
-本说明用于把 k8s-agent 部署到 Linux 管理机可访问的 Kubernetes 集群，并切换到新的 Rancher 环境。
+This guide deploys k8s-agent to a Kubernetes cluster reachable from a Linux management machine and switches to a new Rancher environment.
 
-## 重要安全处理
+## Important security handling
 
-生产 ConfigMap 中不应出现 `RANCHER_TOKEN`。Bearer Token、OAuth Client Secret、Webhook 和云平台密钥都必须保存在 Kubernetes Secret 或企业 Secret 管理系统中。
+`RANCHER_TOKEN` must not appear in the production ConfigMap. Bearer tokens, OAuth client secrets, webhooks and cloud keys belong in Kubernetes Secrets or the enterprise secret manager.
 
-本发布包不会保存任何真实 Token。部署脚本会在终端关闭回显后读取新 Rancher Token，并写入 `k8s-agent-oauth` Secret。由于 Token 已经出现在聊天内容和旧 ConfigMap 中，应在迁移验证完成后吊销新旧 Token，并生成替换 Token。
+The release package stores no real tokens. The deployment script reads the new Rancher token with terminal echo disabled and writes it into the `k8s-agent-oauth` Secret. Because the token already appeared in chat content and the old ConfigMap, revoke the old and new tokens once migration verification finishes and issue replacements.
 
-## 配置变更
+## Configuration changes
 
-生产 values 位于：
+Production values live in:
 
 ```text
 charts/opsforge/values-production.example.yaml
 ```
 
-关键变化：
+Key changes:
 
-- Rancher 地址切换为新的测试 Rancher。
-- `RANCHER_TOKEN` 从 ConfigMap 删除，改由 `k8s-agent-oauth` Secret 注入。
-- 所有旧版服务地址改为 Helm 自动生成的 `k8s-agent` / `k8s-agent-agents` 服务。
-- `fullnameOverride: k8s-agent`，Deployment 和 Service 使用正式资源名。
-- 华为 NAS StorageClass 保留为 `rwx-storage-class`，访问模式为 `ReadWriteMany`。
-- 内部 vLLM、Embedding、Langfuse、Prometheus、Loki、Tempo、Grafana 地址继续保留。
-- 运行数据路径统一由 Chart 固定到 `/var/lib/opsforge` PVC。
+- The Rancher address switches to the new test Rancher.
+- `RANCHER_TOKEN` was removed from the ConfigMap and is now injected through the `k8s-agent-oauth` Secret.
+- All legacy service addresses become the Helm-generated `k8s-agent` / `k8s-agent-agents` services.
+- `fullnameOverride: k8s-agent`, so Deployment and Service use the production resource names.
+- The Huawei NAS StorageClass stays `rwx-storage-class` with `ReadWriteMany` access.
+- Internal vLLM, Embedding, Langfuse, Prometheus, Loki, Tempo and Grafana addresses stay as they are.
+- Runtime data paths are pinned by the chart to the `/var/lib/opsforge` PVC.
 - `AUTONOMOUS_OPS_ENABLED=false`。
 - `OPS_STEPWISE_CONFIRMATION_REQUIRED=true`。
 - `SKILL_EXECUTION_REQUIRED=true`。
-- `ALLOWED_NAMESPACES=k8s-agent` 按当前生产限制保留；只有明确允许跨 namespace 变更时才改成 `all`。
+- `ALLOWED_NAMESPACES=k8s-agent` stays at the current production limit; change it to `all` only when cross-namespace changes are explicitly allowed.
 
-## 1. 在 Linux 机器上解压
+## 1. Extract on a Linux machine
 
 ```bash
-tar -xzf k8s-agent-linux-<版本>.tar.gz
-cd k8s-agent-linux-<版本>
+tar -xzf k8s-agent-linux-<version>.tar.gz
+cd k8s-agent-linux-<version>
 chmod +x scripts/linux/*.sh
 ```
 
-检查目标环境：
+Check the target environment:
 
 ```bash
 kubectl config current-context
@@ -47,9 +47,9 @@ kubectl get storageclass
 getent hosts rancher.example.com
 ```
 
-## 2. 同步镜像到私库
+## 2. Sync images to the private registry
 
-如果节点都是 `amd64`：
+If the nodes are all `amd64`:
 
 ```bash
 ./scripts/linux/Sync-K8sAgentImages.sh \
@@ -57,12 +57,12 @@ getent hosts rancher.example.com
   --registry registry.example.com
 ```
 
-必需镜像按以下顺序上传：
+Upload the required images in this order:
 
 1. `registry.example.com/platform/opsforge:5.6.0`
 2. `registry.example.com/platform/opsforge-node-exec:1.36`
 
-如果同时部署内置可观测组件：
+If you also deploy the built-in observability components:
 
 ```bash
 ./scripts/linux/Sync-K8sAgentImages.sh \
@@ -72,24 +72,24 @@ getent hosts rancher.example.com
   --include-ebpf
 ```
 
-这会继续上传 Prometheus、kube-state-metrics、Loki、Tempo、Alloy、Grafana 和 Beyla。使用内部 vLLM/DeepSeek 网关时不需要 Ollama 镜像。
+This keeps uploading Prometheus, kube-state-metrics, Loki, Tempo, Alloy, Grafana and Beyla. With an internal vLLM/DeepSeek gateway, the Ollama images are not needed.
 
-## 3. 创建私库拉取 Secret（私库需要认证时）
+## 3. Create the private registry pull Secret (when the registry requires auth)
 
 ```bash
 kubectl create namespace k8s-agent --dry-run=client -o yaml | kubectl apply -f -
 
 kubectl -n k8s-agent create secret docker-registry regcred \
   --docker-server=registry.example.com \
-  --docker-username='<用户名>' \
-  --docker-password='<密码>'
+  --docker-username='<username>' \
+  --docker-password='<password>'
 ```
 
-不要把私库密码写入 Git 或 YAML。
+Never write the private registry password into Git or YAML.
 
-## 4. 部署并切换 Rancher
+## 4. Deploy and switch Rancher
 
-私库无认证：
+Private registry without authentication:
 
 ```bash
 ./scripts/linux/Deploy-K8sAgent.sh \
@@ -98,7 +98,7 @@ kubectl -n k8s-agent create secret docker-registry regcred \
   --registry registry.example.com
 ```
 
-私库需要 `regcred`：
+The private registry requires `regcred`:
 
 ```bash
 ./scripts/linux/Deploy-K8sAgent.sh \
@@ -108,16 +108,16 @@ kubectl -n k8s-agent create secret docker-registry regcred \
   --image-pull-secret regcred
 ```
 
-脚本会依次提示：
+The script prompts in order:
 
-1. 输入 `DEPLOY` 确认当前 kubeconfig context。
-2. 输入新的 Rancher Bearer Token，终端不回显。
-3. 输入内部模型网关 OAuth Client ID。
-4. 输入 OAuth Client Secret，终端不回显。
+1. Type `DEPLOY` to confirm the current kubeconfig context.
+2. Enter the new Rancher Bearer Token; the terminal does not echo it.
+3. Enter the internal model gateway OAuth Client ID.
+4. Enter the OAuth Client Secret; the terminal does not echo it.
 
-Langfuse 的 `public-key` / `secret-key` 仍由独立 Secret `k8s-agent-langfuse` 提供；飞书、钉钉、企业微信、Slack 或通用 Webhook 等通知键也应从原 Secret 管理系统重新注入。不要把这些值复制到 ConfigMap 或发布包。
+Langfuse's `public-key` / `secret-key` still come from the separate `k8s-agent-langfuse` Secret; notification keys such as Lark, DingTalk, WeCom, Slack or generic webhooks should also be re-injected from the original Secret management system. Do not copy those values into ConfigMaps or the release package.
 
-如果目标 namespace 已有正确的 `k8s-agent-oauth`，仅替换 Rancher Token 并复用 OAuth 凭据：
+If the target namespace already has the right `k8s-agent-oauth`, only replace the Rancher token and reuse the OAuth credentials:
 
 ```bash
 ./scripts/linux/Deploy-K8sAgent.sh \
@@ -127,27 +127,27 @@ Langfuse 的 `public-key` / `secret-key` 仍由独立 Secret `k8s-agent-langfuse
   --reuse-oauth-credentials
 ```
 
-如果同一 namespace 已存在旧版手工创建的 `k8s-agent-config` 或 `k8s-agent-sa`，Helm 会拒绝直接接管。脚本会先停止；确认备份和接管无误后增加：
+If an old hand-made `k8s-agent-config` or `k8s-agent-sa` already exists in the same namespace, Helm refuses to adopt it. The script stops first; after you confirm the backup and adoption are correct, add:
 
 ```bash
 --adopt-existing-resources
 ```
 
-脚本会先把旧资源保存到 `migration-backup-时间戳`，再补充 Helm ownership。若旧资源由另一个 Helm release 管理，应先评估旧 release 的卸载/回滚策略，不要直接抢占。
+The script first saves the old resources into `migration-backup-<timestamp>`, then adds Helm ownership. If the old resources belong to another Helm release, evaluate that release's uninstall/rollback strategy first instead of taking over directly.
 
-## 5. YAML 应用顺序
+## 5. YAML application order
 
-核心资源由 Helm 安装，不要重复应用旧的 `manifests/deployment.yaml` 和 `manifests/frontend.yaml`。
+Core resources are installed by Helm; do not re-apply the old `manifests/deployment.yaml` and `manifests/frontend.yaml`.
 
-顺序如下：
+The order is:
 
-1. `charts/opsforge/` + `values-production.example.yaml`：核心 API、Agents、RBAC、PVC、Service。
-2. `manifests/node-executor.yaml`：经过 Skill 匹配和人工批准后的节点命令执行边界。
-3. `manifests/observability-stack.yaml`：可选 CMDB、Prometheus、kube-state-metrics。
-4. `manifests/grafana-observability.yaml`：可选 Loki、Tempo、Alloy、Grafana。
-5. `manifests/ebpf-beyla.yaml`：可选 eBPF 网络流，建议在 Loki/Alloy 可用后部署。
+1. `charts/opsforge/` + `values-production.example.yaml`: core API, Agents, RBAC, PVC, Service.
+2. `manifests/node-executor.yaml`: the node command execution boundary used after skill matching and human approval.
+3. `manifests/observability-stack.yaml`: optional CMDB, Prometheus, kube-state-metrics.
+4. `manifests/grafana-observability.yaml`: optional Loki, Tempo, Alloy, Grafana.
+5. `manifests/ebpf-beyla.yaml`: optional eBPF network flows; deploy after Loki/Alloy are available.
 
-核心 Helm 命令等价于：
+The core Helm command is equivalent to:
 
 ```bash
 helm upgrade --install k8s-agent ./charts/opsforge \
@@ -161,7 +161,7 @@ helm upgrade --install k8s-agent ./charts/opsforge \
 kubectl apply -f manifests/node-executor.yaml
 ```
 
-可选组件必须先完成对应镜像同步。在 Linux 上生成已经替换成私库地址的 YAML：
+Optional components require their image sync first. On Linux, generate the YAML with private registry addresses already substituted:
 
 ```bash
 ./scripts/linux/Prepare-PrivateManifests.sh \
@@ -172,7 +172,7 @@ kubectl apply -f generated-private-manifests/40-grafana-observability.yaml
 kubectl apply -f generated-private-manifests/50-ebpf-beyla.yaml
 ```
 
-## 6. 验证
+## 6. Verification
 
 ```bash
 kubectl -n k8s-agent get pods -o wide
@@ -182,12 +182,12 @@ kubectl -n k8s-agent get configmap k8s-agent-config -o jsonpath='{.data.RANCHER_
 kubectl -n k8s-agent get secret k8s-agent-oauth -o jsonpath='{.data.RANCHER_TOKEN}' | wc -c
 ```
 
-第二条 Token 检查必须为空；Secret 检查应输出大于 1 的长度，但不要解码或打印 Token。
+The second token check must be empty; the Secret check should print a length greater than 1, but never decode or print the token.
 
-确认只保留正式的 Deployment 和 Service；旧版工作负载应在新版本验证成功后按变更流程清理：
+Confirm only the production Deployment and Service remain; clean up legacy workloads through the change process after the new version verifies successfully:
 
 ```bash
 kubectl -n k8s-agent get deploy,svc
 ```
 
-脚本最后会从 API Pod 内使用 Secret 中的 Token 对新 Rancher `/v3/clusters` 发起只读请求，只有返回成功状态才完成。
+The script finishes by making a read-only request to the new Rancher `/v3/clusters` from inside the API Pod using the token in the Secret; it only succeeds when the response is healthy.
