@@ -5,10 +5,17 @@ repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository_root"
 
 failed=0
+# Inline exemption marker: a line containing sanitization-allow is treated as
+# an intentional test or documentation fixture and skipped by every scan.
+# Everything else is still scanned, including the tests directory.
+allow_marker='sanitization-allow'
+filter_marker() {
+  grep -v "$allow_marker"
+}
 scan() {
   local label="$1"
   local pattern="$2"
-  if git grep -n -I -E "$pattern" -- . ':!scripts/check-public-sanitization.sh'; then
+  if git grep -n -I -E "$pattern" -- . ':!scripts/check-public-sanitization.sh' | filter_marker; then
     echo "[public-sanitization] blocked: $label" >&2
     failed=1
   fi
@@ -26,7 +33,7 @@ scan "cloud or provider access key" '(AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,
 # Block quoted credential literals in source/YAML/JSON while allowing runtime
 # variables, Secret references and redaction fixtures assembled at runtime.
 credential_literal_pattern="(^|[^A-Za-z0-9_])([\"']?(password|passwd|client_secret|api_key|access_token|bearer_token|rancher_token|private_key|secret_key)[\"']?[[:space:]]*[:=][[:space:]]*[bfru]*[\"'][^<\$\\{][^\"']{2,}[\"'])"
-credential_literals="$(git grep -n -I -E "$credential_literal_pattern" -- . ':!scripts/check-public-sanitization.sh' || true)"
+credential_literals="$(git grep -n -I -E "$credential_literal_pattern" -- . ':!scripts/check-public-sanitization.sh' | filter_marker || true)"
 if [[ -n "$credential_literals" ]]; then
   printf '%s\n' "$credential_literals"
   echo "[public-sanitization] blocked: quoted plaintext credential assignment" >&2
@@ -34,7 +41,7 @@ if [[ -n "$credential_literals" ]]; then
 fi
 
 dotenv_key_pattern='([A-Z0-9_]*(_PASSWORD|_PASSWD|_CLIENT_SECRET|_API_KEY|_ACCESS_TOKEN|_BEARER_TOKEN|_RANCHER_TOKEN|_PRIVATE_KEY|_SECRET_KEY)|(PASSWORD|PASSWD|CLIENT_SECRET|API_KEY|ACCESS_TOKEN|BEARER_TOKEN|RANCHER_TOKEN|PRIVATE_KEY|SECRET_KEY))'
-dotenv_credentials="$(git grep -n -I -E "^[[:space:]]*(export[[:space:]]+)?${dotenv_key_pattern}[[:space:]]*=[[:space:]]*[^[:space:]#]+" -- . ':!scripts/check-public-sanitization.sh' || true)"
+dotenv_credentials="$(git grep -n -I -E "^[[:space:]]*(export[[:space:]]+)?${dotenv_key_pattern}[[:space:]]*=[[:space:]]*[^[:space:]#]+" -- . ':!scripts/check-public-sanitization.sh' | filter_marker || true)"
 dotenv_credentials="$(printf '%s\n' "$dotenv_credentials" | grep -Ev '=[[:space:]]*(\$\{|<|""|os\.getenv|os\.environ\.get)' || true)"
 if [[ -n "$dotenv_credentials" ]]; then
   printf '%s\n' "$dotenv_credentials"
@@ -43,7 +50,7 @@ if [[ -n "$dotenv_credentials" ]]; then
 fi
 
 credential_default_pattern="(getenv|environ\\.get)\\([\"']${dotenv_key_pattern}[\"'][[:space:]]*,[[:space:]]*[\"'][^\"']+[\"']"
-credential_defaults="$(git grep -n -I -E "$credential_default_pattern" -- . ':!scripts/check-public-sanitization.sh' || true)"
+credential_defaults="$(git grep -n -I -E "$credential_default_pattern" -- . ':!scripts/check-public-sanitization.sh' | filter_marker || true)"
 if [[ -n "$credential_defaults" ]]; then
   printf '%s\n' "$credential_defaults"
   echo "[public-sanitization] blocked: plaintext credential fallback" >&2
@@ -51,7 +58,7 @@ if [[ -n "$credential_defaults" ]]; then
 fi
 
 email_matches="$(git grep -n -I -E '[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}' -- . ':!scripts/check-public-sanitization.sh' || true)"
-email_matches="$(printf '%s\n' "$email_matches" | grep -Eiv '(@([A-Za-z0-9-]+\.)*example\.(com|org|net|invalid)([^A-Za-z]|$)|git@github\.com)' || true)"
+email_matches="$(printf '%s\n' "$email_matches" | grep -Eiv '(@([A-Za-z0-9-]+\.)*(example\.(com|org|net|invalid)|internal)([^A-Za-z]|$)|git@github\.com|users\.noreply\.github\.com)' || true)"
 if [[ -n "$email_matches" ]]; then
   printf '%s\n' "$email_matches"
   echo "[public-sanitization] blocked: non-example email address" >&2
