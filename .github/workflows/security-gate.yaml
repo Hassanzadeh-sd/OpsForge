@@ -38,7 +38,7 @@ jobs:
           # resolvability without re-resolving against live PyPI. Lock
           # refreshes happen through the scheduled deps-refresh workflow.
           python -m pip install --upgrade uv==0.14.0
-          uv pip install --dry-run --require-hashes -r requirements.lock
+          uv pip install --dry-run --system --require-hashes -r requirements.lock
       - name: Lint Python (non-blocking baseline)
         continue-on-error: true
         run: |
