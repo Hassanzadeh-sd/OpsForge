@@ -31,7 +31,7 @@ Any OpenAI-compatible endpoint works: DeepSeek, Gemini and Groq free tiers, Open
 
 ```bash
 LLM_API_BASE=https://api.deepseek.com/v1
-LLM_API_KEY=your-key
+LLM_API_KEY=your-key  # sanitization-allow: placeholder
 LLM_MODEL=deepseek-chat
 ```
 
