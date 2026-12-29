@@ -25,10 +25,11 @@ jobs:
       - name: Python dependency audit
         run: |
           python -m pip install --upgrade pip pip-audit
-          # orjson PYSEC-2026-4403/4405/4406: no fixed release published upstream;
-          # 3.11.9 is the latest orjson. Re-evaluate when a fix ships.
+          # orjson PYSEC-2026-4403/4404/4405/4406: no fixed release published upstream;
+          # 3.13.0 is the latest orjson and is already affected. Re-evaluate when a fix ships.
           pip-audit -r requirements.lock --no-deps --disable-pip \
             --ignore-vuln PYSEC-2026-4403 \
+            --ignore-vuln PYSEC-2026-4404 \
             --ignore-vuln PYSEC-2026-4405 \
             --ignore-vuln PYSEC-2026-4406
       - name: Verify requirements.lock is current
