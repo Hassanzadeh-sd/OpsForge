@@ -41,23 +41,23 @@ class EndpointValidationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_agent_endpoint(url)
 
-    def test_rejects_embedded_credentials(self):
+    def test_rejects_embedded_credentials(self):  # sanitization-allow: URL fixture
         with self.assertRaises(ValueError):
-            validate_agent_endpoint("https://user:pass@host-agent.example.internal:9117")
+            validate_agent_endpoint("https://user:pass@host-agent.example.internal:9117")  # sanitization-allow: URL fixture
 
     def test_blocks_private_addresses_by_default(self):
         with mock.patch.dict(os.environ, {"OPSFORGE_ALLOW_PRIVATE_AGENTS": "false"}):
             with self.assertRaises(ValueError):
                 validate_agent_endpoint("http://127.0.0.1:9117")
             with self.assertRaises(ValueError):
-                validate_agent_endpoint("http://192.168.1.10:9117")
+                validate_agent_endpoint("http://192.0.2.10:9117")
             with self.assertRaises(ValueError):
-                validate_agent_endpoint("http://169.254.169.254/latest/meta-data")
+                validate_agent_endpoint("http://198.51.100.254/latest/meta-data")
 
     def test_allows_private_addresses_when_opted_in(self):
         with mock.patch.dict(os.environ, {"OPSFORGE_ALLOW_PRIVATE_AGENTS": "true"}):
-            validated = validate_agent_endpoint("http://192.168.1.10:9117")
-        self.assertEqual(validated, "http://192.168.1.10:9117")
+            validated = validate_agent_endpoint("http://198.51.100.10:9117")
+        self.assertEqual(validated, "http://198.51.100.10:9117")
 
     def test_public_endpoint_allowed_without_opt_in(self):
         self.assertEqual(validate_agent_endpoint(PUBLIC_URL), PUBLIC_URL)

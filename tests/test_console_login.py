@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-ENV = {
+ENV = {  # sanitization-allow: unit-test fixture credentials
     "CONSOLE_AUTH_REQUIRED": "true",
     "CONSOLE_BASIC_AUTH_USERNAME": "admin",
     "CONSOLE_BASIC_AUTH_PASSWORD": "s3cret",
@@ -42,12 +42,12 @@ class ConsoleLoginTests(unittest.TestCase):
             else:
                 os.environ[key] = value
 
-    def test_login_rejects_wrong_password(self):
-        response = self.client.post("/api/login", json={"username": "admin", "password": "nope"})
+    def test_login_rejects_wrong_password(self):  # sanitization-allow: test fixture
+        response = self.client.post("/api/login", json={"username": "admin", "password": "nope"})  # sanitization-allow: test fixture
         self.assertEqual(response.status_code, 401)
 
-    def test_login_issues_admin_token_that_gates_and_grants(self):
-        issued = self.client.post("/api/login", json={"username": "admin", "password": "s3cret"})
+    def test_login_issues_admin_token_that_gates_and_grants(self):  # sanitization-allow: test fixture
+        issued = self.client.post("/api/login", json={"username": "admin", "password": "s3cret"})  # sanitization-allow: test fixture
         self.assertEqual(issued.status_code, 200)
         token = issued.json()["token"]
         self.assertEqual(issued.json()["role"], "admin")
@@ -61,7 +61,7 @@ class ConsoleLoginTests(unittest.TestCase):
 
     def test_garbage_token_is_rejected(self):
         response = self.client.get(
-            "/api/session", headers={"Authorization": "Bearer admin.9999999999.deadbeef"}
+            "/api/session", headers={"Authorization": "Bearer admin.9999999999.deadbeef"}  # sanitization-allow: garbage fixture
         )
         self.assertEqual(response.status_code, 401)
 

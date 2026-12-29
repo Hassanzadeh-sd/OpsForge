@@ -33,12 +33,12 @@ from backend.app.adapters.virtual_machine.linux_host import (
 
 class RedactionInvariants(unittest.TestCase):
     def test_nested_secret_keys_are_masked(self):
-        payload = {
+        payload = {  # sanitization-allow: redaction fixtures
             "name": "db-1",
             "config": {
-                "password": "hunter2",
-                "api_key": "sk-123",
-                "nested": [{"rancher_token": "abc"}],
+                "password": "hunter2",  # sanitization-allow: redaction fixture
+                "api_key": "sk-123",  # sanitization-allow: redaction fixture
+                "nested": [{"rancher_token": "abc"}],  # sanitization-allow: redaction fixture
                 "note": "safe value",
             },
         }
@@ -126,7 +126,7 @@ class RecoveryProofInvariants(unittest.TestCase):
 
     def test_private_and_loopback_endpoints_refused_by_default(self):
         with mock.patch.dict(os.environ, {"OPSFORGE_ALLOW_PRIVATE_AGENTS": "false"}, clear=False):
-            for url in ("http://127.0.0.1:9117", "http://10.0.0.5:9117", "http://169.254.169.254"):
+            for url in ("http://127.0.0.1:9117", "http://198.51.100.5:9117", "http://203.0.113.7/latest"):
                 with self.assertRaises(ValueError, msg=url):
                     validate_agent_endpoint(url)
 

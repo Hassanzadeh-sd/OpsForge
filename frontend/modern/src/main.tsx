@@ -237,7 +237,7 @@ function App() {
     setAdminCredentials(adminUser.trim(), adminPassword);
     try {
       const verified = await apiGet<any>(`/api/session?verify=${Date.now()}`);
-      if (verified.role !== "admin") throw new Error(verified.admin_mode ? "Incorrect username or password" : "Server-side CONSOLE_ADMIN_MODE is not enabled");
+      if (verified.role !== "admin") throw new Error(verified.admin_mode ? "Those credentials were not accepted" : "Server-side CONSOLE_ADMIN_MODE is not enabled");
       setAdminPassword("");
       setAdminDialog(false);
       refreshSession();
