@@ -1,5 +1,9 @@
 # OpsForge
 
+[![security gate](https://github.com/Hassanzadeh-sd/OpsForge/actions/workflows/security-gate.yaml/badge.svg)](https://github.com/Hassanzadeh-sd/OpsForge/actions/workflows/security-gate.yaml)
+[![docs](https://img.shields.io/badge/docs-hassanzadeh--sd.github.io%2FOpsForge-blue)](https://hassanzadeh-sd.github.io/OpsForge/)
+[![license](https://img.shields.io/badge/license-PolyForm%20NC%201.0.0-orange)](LICENSE)
+
 ![OpsForge](docs/assets/opsforge-banner.png)
 
 **AI-powered infrastructure operations for Kubernetes, Rancher multi-cluster, Linux hosts and hybrid cloud.**
@@ -101,7 +105,28 @@ make verify          # lint + compileall + tests + console build
 make run             # full local service group on 127.0.0.1:8080
 ```
 
-The console needs a model endpoint to reason with, and a cluster to act on: point `LLM_API_BASE` at any OpenAI-compatible endpoint (local Ollama works) and connect Kubernetes via Rancher, a pasted kubeconfig or an in-cluster ServiceAccount. Copy `.env.example` to `.env` for the full option reference. Nothing is executed against a cluster until you connect one and approve a plan.
+The console needs a model endpoint to reason with, and a cluster to act on: point `LLM_API_BASE` at any OpenAI-compatible endpoint and connect Kubernetes via Rancher, a pasted kubeconfig or an in-cluster ServiceAccount. Copy `.env.example` to `.env` for the full option reference. Nothing is executed against a cluster until you connect one and approve a plan.
+
+### Connecting an assistant
+
+Any OpenAI-compatible endpoint works: DeepSeek, Gemini and Groq free tiers, OpenRouter, or a local Ollama. Example for DeepSeek:
+
+```bash
+LLM_API_BASE=https://api.deepseek.com/v1
+LLM_API_KEY=your-key
+LLM_MODEL=deepseek-chat
+```
+
+Without a model endpoint the platform still runs: evidence collection, skill matching, verification and every read-only workflow are deterministic. The model adds root-cause narratives and plan generation on top.
+
+### Testing
+
+```bash
+make verify        # lint + byte-compile + pytest + console build
+make test          # pytest only (301 tests at the time of writing)
+```
+
+The security gate in CI additionally runs pip-audit on the hash-pinned lock, Trivy scans on both built images, the public sanitization check and a dry-run install of the lock.
 
 ## Repository layout
 
@@ -126,17 +151,19 @@ New domain work should land as a plugin, not as a new branch in the core. The ru
 
 ## Documentation
 
-- [Roadmap (EN)](docs/ROADMAP.md)
-- [Architecture and structure roadmap (EN)](docs/ARCHITECTURE.md)
-- [Linux host plugin manual, with real samples (EN)](docs/HOST_LINUX_MANUAL.md)
-- [Linux host plugin (EN)](plugins/host-linux/README.md)
-- [Changelog (EN)](CHANGELOG.md)
-- [Code of conduct (EN)](CODE_OF_CONDUCT.md)
-- [User and deployment handbook (ZH)](docs/USER_DEPLOYMENT_GUIDE.md)
-- [Architecture and extension guide (ZH)](docs/TEAM_ARCHITECTURE_AND_EXTENSION_GUIDE.md)
-- [Harness plugin development (ZH)](docs/HARNESS_PLUGIN_DEVELOPMENT.md)
-- [Plugin-first refactor roadmap (ZH)](docs/PLUGIN_FIRST_REFACTOR_ROADMAP.md)
-- [中文说明](README.zh-CN.md)
+The full documentation set is published at [hassanzadeh-sd.github.io/OpsForge](https://hassanzadeh-sd.github.io/OpsForge/).
+
+- [User and deployment guide](docs/USER_DEPLOYMENT_GUIDE.md)
+- [Linux host agent manual, with real samples](docs/HOST_LINUX_MANUAL.md)
+- [Linux host plugin](plugins/host-linux/README.md)
+- [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md)
+- [Architecture and structure roadmap](docs/ARCHITECTURE.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Harness plugin development](docs/HARNESS_PLUGIN_DEVELOPMENT.md)
+- [DeepSeek harness integration](docs/DEEPSEEK_HARNESS_INTEGRATION.md)
+- [Changelog](CHANGELOG.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
+- A Chinese project summary is also available in [README.zh-CN.md](README.zh-CN.md).
 
 ## Contributing
 

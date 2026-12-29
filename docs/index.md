@@ -23,6 +23,22 @@ cd OpsForge
 
 Open the console on `http://127.0.0.1:8080` and sign in with the credentials you configured. Full walkthroughs live in the [Linux host agent manual](HOST_LINUX_MANUAL.md).
 
+## Connecting an assistant
+
+Any OpenAI-compatible endpoint works: DeepSeek, Gemini and Groq free tiers, OpenRouter, or a local Ollama.
+
+```bash
+LLM_API_BASE=https://api.deepseek.com/v1
+LLM_API_KEY=your-key
+LLM_MODEL=deepseek-chat
+```
+
+Without a model endpoint the platform still runs: evidence collection, skill matching, verification and every read-only workflow are deterministic. The model adds root-cause narratives and plan generation on top. Nothing is executed against a cluster until you connect one and approve a plan.
+
+## Testing your deployment
+
+After the console is up, sign in and check three things: the Skill library shows the built-in ops skills, Full-stack resources lists any connected hosts after discovery, and SRE Run answers with real evidence from the host agent. For development checks, `make verify` runs lint, byte-compile, the test suite and the console build.
+
 ## Where to go next
 
 - [Linux host agent manual](HOST_LINUX_MANUAL.md) — install the agent, connect it, collect evidence, verify recovery.
