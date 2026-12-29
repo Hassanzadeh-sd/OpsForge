@@ -188,7 +188,7 @@ Transport must always use the job-bound `cluster_id`. Read-after-write must use 
 
 ## 6. The non-Kubernetes adapter contract
 
-The authoritative implementation and examples are in [`backend/app/adapters/README.md`](../backend/app/adapters/README.md). Machine-readable contract:
+The authoritative implementation and examples are in [`backend/app/adapters/README.md`](https://github.com/Hassanzadeh-sd/OpsForge/blob/main/backend/app/adapters/README.md). Machine-readable contract:
 
 ```http
 GET /api/infrastructure/contracts
