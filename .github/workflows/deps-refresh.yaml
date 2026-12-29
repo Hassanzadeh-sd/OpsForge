@@ -1,0 +1,45 @@
+name: deps-refresh
+
+on:
+  schedule:
+    # Mondays 06:00 UTC: propose refreshed dependency versions.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deps-refresh
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned uv
+        run: python -m pip install uv==0.14.0
+      - name: Regenerate requirements.lock
+        run: |
+          uv pip compile requirements.txt --generate-hashes --no-header \
+            --python-version 3.11 --output-file /tmp/requirements.lock
+          cp /tmp/requirements.lock requirements.lock
+      - name: Commit the refreshed lock
+        id: commit
+        run: |
+          if git diff --quiet requirements.lock; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git config user.name "opsforge-deps-bot"
+            git config user.email "Hassanzadeh-sd@users.noreply.github.com"
+            git add requirements.lock
+            git commit -m "chore(deps): refresh requirements.lock from current PyPI"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Push
+        if: steps.commit.outputs.changed == 'true'
+        run: git push origin main

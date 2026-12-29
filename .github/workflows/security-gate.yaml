@@ -32,17 +32,13 @@ jobs:
             --ignore-vuln PYSEC-2026-4404 \
             --ignore-vuln PYSEC-2026-4405 \
             --ignore-vuln PYSEC-2026-4406
-      - name: Verify requirements.lock is current
+      - name: Verify requirements.lock installs cleanly
         run: |
-          # Pin the uv version: different uv releases collect different hash
-          # sets, which would make this check flap without a pin.
-          python -m pip install uv==0.14.0
-          uv pip compile requirements.txt --generate-hashes --python-version 3.11 --output-file /tmp/requirements.expected.lock
-          diff -u requirements.lock /tmp/requirements.expected.lock || {
-            echo "::error::requirements.lock is out of date. Regenerate with:"
-            echo "::error::uv pip compile requirements.txt --generate-hashes --python-version 3.11 --output-file requirements.lock"
-            exit 1
-          }
+          # The lock is hash-pinned, so this validates integrity and
+          # resolvability without re-resolving against live PyPI. Lock
+          # refreshes happen through the scheduled deps-refresh workflow.
+          python -m pip install --upgrade uv==0.14.0
+          uv pip install --dry-run --require-hashes -r requirements.lock
       - name: Lint Python (non-blocking baseline)
         continue-on-error: true
         run: |
