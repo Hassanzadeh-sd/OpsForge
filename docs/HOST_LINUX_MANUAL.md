@@ -142,7 +142,7 @@ the console an admin user:
 ```bash
 CONSOLE_ADMIN_MODE=true
 CONSOLE_BASIC_AUTH_USERNAME=demo
-CONSOLE_BASIC_AUTH_PASSWORD=demo-pass
+CONSOLE_BASIC_AUTH_PASSWORD=demo-pass # sanitization-allow: documentation example
 CONSOLE_ADMIN_USERS=demo
 ```
 
@@ -159,7 +159,7 @@ OpsForge host adapters registered: linux-host-cloudzy, linux-host-ops-forge
 
 ```bash
 curl -s -X POST http://127.0.0.1:8080/api/infrastructure/discover \
-  -u demo:demo-pass -H 'Content-Type: application/json' \
+  -u demo:demo-pass -H 'Content-Type: application/json' \ # sanitization-allow: documentation example
   -d '{"adapter_id":"linux-host-ops-forge","account_ref":"demo","persist":true}'
 ```
 
