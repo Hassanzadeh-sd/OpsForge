@@ -54,7 +54,8 @@ jobs:
           bash -n scripts/install.sh scripts/install-macos.sh scripts/install-linux.sh scripts/quickstart.sh scripts/linux/*.sh
           pwsh -NoProfile -Command '$failed = $false; Get-ChildItem "scripts/install-windows.ps1", "scripts/windows/*.ps1" | ForEach-Object { $tokens = $null; $errors = $null; [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors) | Out-Null; if ($errors.Count) { $failed = $true; $errors | ForEach-Object { Write-Error "$($_.Extent.File):$($_.Extent.StartLineNumber): $($_.Message)" } } }; if ($failed) { exit 1 }'
           python scripts/run_local_stack.py --check > /dev/null
-          python -m pip install --require-hashes -r requirements.lock pytest
+          python -m pip install --require-hashes -r requirements.lock
+          python -m pip install pytest
           python -m pytest tests -q
           npm --prefix frontend/modern ci --no-audit --no-fund
           npm --prefix frontend/modern run build
