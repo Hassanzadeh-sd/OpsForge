@@ -2,9 +2,11 @@
 
 **AI-Powered Infrastructure Operations** — understand infrastructure, find root causes, fix problems safely.
 
-OpsForge connects risk discovery, evidence collection, root cause diagnosis, human approval, controlled change execution, recovery verification and operational learning into one auditable closed loop. Agents investigate and recommend; policy checks, human approval, controlled executors and independent verification control every real change.
+OpsForge connects risk discovery, evidence collection, root cause diagnosis, human approval, controlled change execution, recovery verification and operational learning into one auditable closed loop. The model investigates and proposes; a deterministic harness owns state, approvals, execution and recovery proof.
 
 Under the hood: FastAPI control plane, React/TypeScript console, read-only infrastructure adapters, a plugin runtime with typed actions, and a recovery verifier that only closes an incident when fresh evidence from the real target satisfies the recovery contract.
+
+> **Why this fork exists.** OpsForge is developed from CISRE (Flawless) 5.6.0 with a different center of gravity: a working Linux and ZFS investigation domain, an English-first console and guides, and a raised quality bar enforced in CI. The full story and a concrete difference table are in [Why we forked](WHY_FORK.md).
 
 ## Highlights
 

@@ -1,5 +1,5 @@
 site_name: OpsForge
-site_description: AI-powered infrastructure operations for Kubernetes, Linux hosts and hybrid cloud
+site_description: AI-powered infrastructure operations for Kubernetes, Linux hosts and hybrid cloud. A CISRE (Flawless) fork focused on evidence-driven investigation and provable recovery.
 site_author: OpsForge Contributors
 site_url: https://hassanzadeh-sd.github.io/OpsForge/
 repo_url: https://github.com/Hassanzadeh-sd/OpsForge
@@ -35,6 +35,7 @@ theme:
 
 nav:
   - Home: index.md
+  - Why we forked: WHY_FORK.md
   - Guides:
       - Linux host agent manual: HOST_LINUX_MANUAL.md
       - SRE execution harness and eBPF coverage: sre-harness-and-ebpf.md

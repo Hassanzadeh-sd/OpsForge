@@ -24,7 +24,8 @@ An API returning 200, a model claiming success or the old pod still being health
 > gratitude. It is distributed under the PolyForm Noncommercial License 1.0.0, the upstream license.
 > That is source-available software, not OSI-approved open source: personal, research and internal
 > business use is free, commercial redistribution or commercial productization needs written
-> permission from the maintainers. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+> permission from the maintainers. See [LICENSE](LICENSE) and [NOTICE](NOTICE), and
+> [Why we forked](docs/WHY_FORK.md) for the full story and difference table.
 
 ## What it does
 
@@ -153,6 +154,7 @@ New domain work should land as a plugin, not as a new branch in the core. The ru
 
 The full documentation set is published at [hassanzadeh-sd.github.io/OpsForge](https://hassanzadeh-sd.github.io/OpsForge/).
 
+- [Why we forked — story and difference table](docs/WHY_FORK.md)
 - [User and deployment guide](docs/USER_DEPLOYMENT_GUIDE.md)
 - [Linux host agent manual, with real samples](docs/HOST_LINUX_MANUAL.md)
 - [Linux host plugin](plugins/host-linux/README.md)
